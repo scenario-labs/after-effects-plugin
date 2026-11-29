@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 
 from conftest import TOKEN, BridgeError, aio
-from scenario_after_effects import catalog, tools_change
+from scenario_after_effects import catalog, probe, tools_change
 
 PROV = {"asset_id": "asset_abc123", "job_id": "job_1", "model_name": "Model X"}
 BASE = {"comp_id": 3, "layer_ids": [7], "names": ["Layer"], "item_ids": [], "files_written": [], "changes": ["done"], "warnings": []}
@@ -988,3 +988,17 @@ async def test_a_full_disk_is_said_as_such_and_nothing_starts(world, tmp_path, m
         e = await no(srv, name, a, "DiskFull")
         assert e.content()["outcome"] == "not_started" and e.content()["changed"] is False
     assert b.ran == [] and world.ls("inbox") == []
+
+
+@aio
+async def test_import_result_layer_split_warns_on_a_share_that_rounds_down_to_the_limit(world, tmp_path):
+    # 52 pixels of 100 000 are covered by no layer: 0.00052, above the 0.0005 limit, shown as 0.0005
+    srv, b = on(world)
+    b.handlers["import_result"] = imported
+    b.env_extra["import_result"] = DONE
+    real = os.path.realpath(str(tmp_path))
+    front = png(os.path.join(real, "front.png"), frame(400, 250, (0, 0, 400, 249)))
+    back = png(os.path.join(real, "back.png"), frame(400, 250, (0, 0, 348, 250)))
+    assert probe.uncovered_fraction([front, back]) == pytest.approx(0.00052)
+    out = await ok(srv, "import_result", {"kind": "layer_split", "paths": [front, back]})
+    assert out["uncovered_fraction"] == 0.0005 and [w["code"] for w in out["warnings"]] == ["uncovered_area"]

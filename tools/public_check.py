@@ -53,7 +53,7 @@ def tracked():
         if names:
             return names
     except (OSError, subprocess.CalledProcessError):
-        pass
+        pass        # no git here: walk the folder instead
     names = []
     for base, folders, files in os.walk(REPO):
         folders[:] = [f for f in folders if f not in (".git", "node_modules", ".venv", "__pycache__", "dist", "vendor")]

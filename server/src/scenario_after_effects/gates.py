@@ -122,6 +122,9 @@ def _skip(reason):
     return {"pass": None, "skipped": reason}
 
 
+NO_FOOT = "the element has no resting column in the middle of its width"
+
+
 def _boxmean(img, box):
     x, y, w, h = [int(float(v)) for v in box]
     return img[y:y + h, x:x + w].reshape(-1, img.shape[-1]).mean(0) if img.ndim == 3 else img[y:y + h, x:x + w].mean()
@@ -463,8 +466,11 @@ def _measure(v, a, cancelled):
     fp, (top, bot, x0, x1) = footprint(mb)
     objh = float(bot - top + 1)
     elem_w = float(x1 - x0 + 1)
+    # a leaning element whose lowest point sits in the outer tenths of its width has no resting column: the shadow has
+    # no start to measure from, so the gates that need one (length, softness, contact) say so and are skipped
+    nofoot = sn is not None and fp.size == 0
     u = None
-    if sn is not None:
+    if sn is not None and not nofoot:
         sy_, sx_ = np.nonzero(sn > 0.25)
         wts = sn[sy_, sx_]
         fc = fp.mean(0)
@@ -488,8 +494,12 @@ def _measure(v, a, cancelled):
             cc, pc = comp[sc].mean(0), plate[sc].mean(0)
             cast_shift = (cc[2] / max(cc[0], 1e-4)) / (pc[2] / max(pc[0], 1e-4))
             plate_shift = (ps[2] / max(ps[0], 1e-4)) / (pl[2] / max(pl[0], 1e-4))
-            hg = abs(math.log(cast_shift / plate_shift))
-            g["hue"] = _gate(hg, LIMITS["hue"], hg <= LIMITS["hue"], cast=r3(cast_shift), plate=r3(plate_shift))
+            if not (math.isfinite(cast_shift) and math.isfinite(plate_shift) and cast_shift > 0 and plate_shift > 0):
+                # a pure black shadow core, or a plate box with no blue or no red, has no blue to red ratio to compare
+                g["hue"] = _skip("the shadow core or a plate box has no colour to compare")
+            else:
+                hg = abs(math.log(cast_shift / plate_shift))
+                g["hue"] = _gate(hg, LIMITS["hue"], hg <= LIMITS["hue"], cast=r3(cast_shift), plate=r3(plate_shift))
 
     # 6, 7: length and softness
     lengthinfo = None
@@ -506,7 +516,7 @@ def _measure(v, a, cancelled):
         lengthinfo = (start, L, clipped)
     if only is None or "length" in only:
         if lengthinfo is None or not a["plate_length"]:
-            g["length"] = _skip("needs a shadow and plate_length")
+            g["length"] = _skip(NO_FOOT if nofoot else "needs a shadow and plate_length")
         else:
             start, L, clipped = lengthinfo
             ratio = L / objh
@@ -523,7 +533,7 @@ def _measure(v, a, cancelled):
     if only is None or "softness" in only:
         _check(cancelled)
         if lengthinfo is None:
-            g["softness"] = _skip("needs a shadow (the shadow view, or one derived from the plate)")
+            g["softness"] = _skip(NO_FOOT if nofoot else "needs a shadow (the shadow view, or one derived from the plate)")
         else:
             start, L, clipped = lengthinfo
             yy, xx = np.mgrid[0:H, 0:W]
@@ -544,7 +554,7 @@ def _measure(v, a, cancelled):
     if only is None or "contact" in only:
         _check(cancelled)
         if sn is None or u is None:
-            g["contact"] = _skip("needs a shadow (the shadow view, or one derived from the plate)")
+            g["contact"] = _skip(NO_FOOT if nofoot else "needs a shadow (the shadow view, or one derived from the plate)")
         else:
             sfull = np.clip(s / max(np.quantile(s[s > 0], 0.99), 1e-4), 0, 1)
             gaps, sampled = [], fp[::2]
@@ -632,7 +642,8 @@ def _measure(v, a, cancelled):
             cl8 = luma(srgb_lin(comp[core]))
             nl8 = luma(srgb_lin(neutral[core]))
             lit_ok = nl8 >= 0.05
-            q_light = float(np.quantile(cl8[lit_ok] / nl8[lit_ok], 0.01)) / es if lit_ok.sum() > 50 else None
+            # a ground box that reads pure black gives no shade light to divide by: the occlusion test is left out
+            q_light = float(np.quantile(cl8[lit_ok] / nl8[lit_ok], 0.01)) / es if lit_ok.sum() > 50 and es > 0 else None
             clip = float((lc[core] <= 1.5 / 255).mean())
             floor = enc(bp)
             crushed = eblack < floor - LIMITS["black"] and (clip > LIMITS["clipShare"] or (q_light is not None and q_light < LIMITS["occFloor"]))

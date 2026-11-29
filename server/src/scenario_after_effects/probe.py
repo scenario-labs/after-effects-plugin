@@ -135,7 +135,7 @@ def _hold(paths):
             try:
                 os.close(files.pop(p))
             except OSError:
-                pass
+                pass        # already closed
 
 
 def _open(path):
@@ -615,10 +615,12 @@ def _ffmpeg():
 
 
 def _run_ffmpeg(fmt, path, tail_args):
-    """ffmpeg on one input, as an argument list. Returns (head, tail) of its report on stderr, or None when the run passed
-    its time limit. A non-zero exit is expected for a run without an output. ffmpeg reads the file through a copy of the
-    descriptor the probe holds, passed to it and named /dev/fd/<n> (macOS gives a copy of that descriptor, not a new lookup
-    of the path): it reads the file the probe checked, whatever is renamed over the path meanwhile."""
+    """ffmpeg on one input, as an argument list. Returns (head, tail, exit code), head and tail being those of its report on
+    stderr, or None when the run passed its time limit. A non-zero exit is expected for a run without an output; a counting
+    or loudness run that exits non-zero stopped before the end of the file, and its figures are not used. ffmpeg reads the
+    file through a copy of the descriptor the probe holds, passed to it and named /dev/fd/<n> (macOS gives a copy of that
+    descriptor, not a new lookup of the path): it reads the file the probe checked, whatever is renamed over the path
+    meanwhile."""
     exe = _ffmpeg()
     fd = _open_fd(path) if _held_fd(path) is None else os.dup(_held_fd(path))
     try:
@@ -635,7 +637,7 @@ def _run_ffmpeg(fmt, path, tail_args):
     finally:
         os.close(fd)
     err = run.stderr
-    return err[:STDERR_HEAD].decode("utf-8", "replace"), err[-STDERR_TAIL:].decode("utf-8", "replace")
+    return err[:STDERR_HEAD].decode("utf-8", "replace"), err[-STDERR_TAIL:].decode("utf-8", "replace"), run.returncode
 
 
 STREAM_LINE = re.compile(r"^ {2,4}Stream #0:(\d+)(?:\[[^\]]*\])?(?:\([^)]*\))?: (Video|Audio|Data|Subtitle|Attachment): (.*)$")
@@ -756,7 +758,7 @@ def _video(path, st, fmt, cancelled):
                                          "or a PNG sequence.")
     _cancel_check(cancelled)
     count = _run_ffmpeg(fmt, path, ["-map", "0:v:0", "-c", "copy", "-f", "null", "-"])
-    frames = _frame_count(count[1]) if count is not None else None
+    frames = _frame_count(count[1]) if count is not None and count[2] == 0 else None
     return {"kind": "video", "format": fmt, "bytes": st.st_size, "width": v["width"], "height": v["height"],
             "fps": float(v["fps"]) if v["fps"] else None, "frames": frames, "duration": _duration(info[0]),
             "pix_fmt": pix, "has_alpha": has_alpha, "codec": v["codec"]}
@@ -797,7 +799,7 @@ def _audio(path, st, fmt, cancelled):
     peak = _run_ffmpeg(fmt, path, ["-map", "0:a:0", "-af", "ebur128=peak=true:framelog=verbose", "-f", "null", "-"])
     return {"kind": "audio", "format": fmt, "bytes": st.st_size, "duration": _duration(info[0]),
             "sample_rate": a["sample_rate"], "channels": a["channels"],
-            "true_peak_db": _true_peak(peak[1]) if peak is not None else None, "codec": a["codec"]}
+            "true_peak_db": _true_peak(peak[1]) if peak is not None and peak[2] == 0 else None, "codec": a["codec"]}
 
 
 # ---------------------------------------------------------------- image sequences

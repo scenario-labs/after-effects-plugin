@@ -2,6 +2,22 @@
 
 All notable changes to Scenario for After Effects are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.1.0] - 2026-11-29, code review (not released)
+
+Found by reading the code against the review remarks made on the Scenario skills for After Effects. Tested offline; nothing here was run in After Effects.
+
+### Fixed
+
+- **`check_integration` on an element with no resting column.** A leaning element whose lowest point sits in the outer tenths of its width gave the length, softness and contact gates nothing to measure from, and the call ended on an internal error. These three gates are now skipped with the reason "the element has no resting column in the middle of its width"; the other gates are judged.
+- **`check_integration` on pure black.** A shadow core that reads pure black ended the hue gate on an error (it is now skipped, "the shadow core or a plate box has no colour to compare"), and a `plate_shadow` box that reads pure black ended a rendered finish on a division by zero (the finish is now judged without its occlusion test).
+- **`import_result`, uncovered area of a layer split.** The `uncovered_area` warning compared the share after rounding to four decimals, so a share between 0.0005 and 0.00055 gave no warning. It now reads the share before rounding; `uncovered_fraction` is still given with four decimals.
+- **Bridge, a result file that cannot be closed.** A write was counted as done when the text was accepted, whatever closing the file answered. A failed close is now a failed write: the half-written file is removed, the job stays in `running/` and is reported at the next start.
+- **Probe, an ffmpeg run that stops early.** The frame count and the true peak were read from ffmpeg's report whatever its exit code. A counting or loudness run that exits non-zero now gives `frames: null` or `true_peak_db: null`.
+
+### Changed
+
+- Each place where an error is deliberately ignored now says why in a comment (19 places in the server, the installer and the public check). No behaviour changes.
+
 ## [0.1.0] - 2026-11-26, live tests (not released)
 
 The build was run in After Effects 27.0x78 on one Apple silicon Mac, by its maintainers. Records: `evidence/live/`, which the maintainers keep outside this repository.

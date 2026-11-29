@@ -250,7 +250,7 @@ def _probe_all(kind, files, back, sequence, cancelled):
         if back_facts and (back_facts.get("width"), back_facts.get("height")) not in sizes:
             raise refused("SizeMismatch", "back_plate must have the size of the layers.")
         uncovered = probe.uncovered_fraction(files, cancelled=cancelled)
-        uncovered = None if uncovered is None else round(float(uncovered), 4)
+        uncovered = None if uncovered is None else float(uncovered)
     return facts, back_facts, uncovered
 
 
@@ -302,7 +302,7 @@ async def import_result(srv, args, client):
         out = _changed(call, result, ("placed", "item", "renderer_switched", "model_fit", "tag"))
         out["probe"] = _shown(facts[0]) if len(facts) == 1 else [_shown(f) for f in facts]
         if uncovered is not None:
-            out["uncovered_fraction"] = uncovered
+            out["uncovered_fraction"] = round(uncovered, 4)        # the warning below reads the value before rounding
             if uncovered > 0.0005 and not back:
                 _warn(out, "uncovered_area", "%.1f %% of the frame is covered by no layer; back_plate closes it." % (uncovered * 100))
         if any(f.get("alpha_not_read") for f in facts) or (kind == "layer_split" and uncovered is None):
@@ -479,7 +479,7 @@ class _MapPlace:
             try:
                 os.close(fd)
             except OSError:
-                pass
+                pass        # already closed: nothing left to release
         self.fds = []
 
     def close(self):
@@ -498,7 +498,7 @@ class _MapPlace:
                     elif not self.made:
                         os.unlink(self.path)        # the plugin's own imports folder, held by nothing
                 except OSError:
-                    pass
+                    pass        # already gone: nothing to remove
                 self.name = None
             if self.fds:
                 for parent, name in reversed(self.made):
@@ -526,7 +526,7 @@ def _beside_project(parent, day):
                 os.mkdir(name, 0o755, dir_fd=fds[-1])
                 made.append((len(fds) - 1, name))
             except FileExistsError:
-                pass
+                pass        # the folder is already there
             fds.append(os.open(name, flags, dir_fd=fds[-1]))       # refuses a link and anything that is not a folder
         return _MapPlace(cur, fds, made)
     except OSError:

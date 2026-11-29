@@ -56,11 +56,12 @@
         }
         // write(path, text): a reader never sees half a file: write beside, then rename. The text is ASCII (SCN.json.stringify).
         function write(path, text) {
-            var cut = path.lastIndexOf("/"), tmp = new File(path + ".tmp"), dst = new File(path), ok = false;
+            var cut = path.lastIndexOf("/"), tmp = new File(path + ".tmp"), dst = new File(path), ok = false, closed = false;
             tmp.encoding = "UTF-8"; tmp.lineFeed = "Unix";
             if (!tmp.open("w")) { throw new Error("cannot write in the mailbox"); }
-            try { ok = tmp.write(text); } finally { tmp.close(); }
-            if (!ok) { try { tmp.remove(); } catch (e) {} throw new Error("a mailbox write failed"); }
+            // a full disk can show only when the file is closed: a failed close is a failed write
+            try { ok = tmp.write(text); } finally { closed = tmp.close(); }
+            if (!ok || !closed) { try { tmp.remove(); } catch (e) {} throw new Error("a mailbox write failed"); }
             if (dst.exists) { dst.remove(); }
             if (!tmp.rename(path.substring(cut + 1))) { throw new Error("cannot rename a mailbox file"); }
         }

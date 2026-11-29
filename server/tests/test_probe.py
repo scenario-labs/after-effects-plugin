@@ -383,6 +383,33 @@ def test_true_peak_that_passes_its_bound_is_none(media_dir, monkeypatch):
     assert out["true_peak_db"] is None and out["sample_rate"] == 48000
 
 
+def _exit_one_on(monkeypatch, word):
+    """ffmpeg's own report is kept, its exit code is 1 for the runs whose arguments carry `word`."""
+    real = subprocess.run
+
+    def stopped(args, **kw):
+        run = real(args, **kw)
+        if any(word in a for a in args):
+            run.returncode = 1
+        return run
+    monkeypatch.setattr(probe.subprocess, "run", stopped)
+
+
+def test_true_peak_of_a_run_that_exits_non_zero_is_none(media_dir, monkeypatch):
+    # the loudness run stopped before the end of the file: the peak it printed so far is not the file's peak
+    _exit_one_on(monkeypatch, "ebur128")
+    out = probe.probe(need(media_dir, "wav"), "audio")
+    assert out["true_peak_db"] is None and out["sample_rate"] == 48000 and abs(out["duration"] - 1.0) < 0.05
+
+
+def test_frame_count_of_a_run_that_exits_non_zero_is_none(media_dir, monkeypatch):
+    path = need(media_dir, "mp4")
+    assert probe.probe(path, "video")["frames"]
+    _exit_one_on(monkeypatch, "copy")
+    out = probe.probe(path, "video")
+    assert out["frames"] is None and out["width"] and out["fps"]
+
+
 # ---------------------------------------------------------------- GLB
 
 def test_glb_counts(tmp_path):

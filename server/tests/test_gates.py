@@ -345,3 +345,58 @@ def test_port_matches_original_rendered_blacks():
         orig, port = _run_original(mod, store, sc, only="finish", rendered=True)
         assert orig["gates"]["finish"]["blacksPass"] == (alter == "none")
         assert _compare(orig, port) <= 1e-6
+
+
+# ---------------------------------------------------------------- inputs with nothing to measure
+
+def _flat(n=200):
+    plate = np.full((n, n, 4), 0.5, np.float32)
+    plate[..., 3] = 1
+    return plate, np.zeros((n, n, 4), np.float32)
+
+
+def test_element_with_no_resting_column_skips_the_gates_that_need_one():
+    # a leaning bar whose lowest point is at its far left: no column of the middle of its width reaches the ground
+    plate, elem = _flat()
+    for x in range(40, 160):
+        y = 160 - (x - 40) // 2
+        elem[y - 10:y, x, :] = 1.0
+    elem[150:162, 40:42, :] = 1.0
+    comp = plate.copy()
+    comp[..., :3] = np.where(elem[..., 3:4] > 0, 0.8, plate[..., :3])
+    comp[165:175, 30:170, :3] = 0.2
+    assert gates.footprint(elem[..., 3] > 0.5)[0].size == 0
+    res = judge({"composite": comp, "plate": plate, "element": elem},
+                {"plate_length": 2.0, "only": ["length", "softness", "contact"]})
+    check_shape(res, only=["length", "softness", "contact"])
+    assert res["gates"] == [] and res["verdict"] == "incomplete"
+    assert {s["name"]: s["reason"] for s in res["skipped"]} == dict.fromkeys(["length", "softness", "contact"], gates.NO_FOOT)
+    check_shape(judge({"composite": comp, "plate": plate, "element": elem}))
+
+
+def test_pure_black_shadow_core_skips_hue():
+    plate, elem = _flat()
+    elem[60:150, 80:120, :] = 1
+    comp = plate.copy()
+    comp[60:150, 80:120, :3] = 0.8
+    comp[150:170, 70:140, :3] = 0.0
+    res = judge({"composite": comp, "plate": plate, "element": elem},
+                {"plate_shadow": [0, 0, 20, 20], "plate_lit": [0, 180, 20, 20], "only": ["density", "hue"]})
+    check_shape(res, only=["density", "hue"])
+    assert [s["name"] for s in res["skipped"]] == ["hue"] and "no colour" in res["skipped"][0]["reason"]
+    assert by_name(res)["density"]["pass"] is False
+
+
+def test_pure_black_ground_box_in_a_rendered_finish_is_judged():
+    plate, elem = _flat()
+    plate[0:20, 0:20, :3] = 0.0
+    elem[60:150, 80:120, :] = 1
+    comp = plate.copy()
+    comp[60:150, 80:120, :3] = 0.6
+    comp[150:160, 70:140, :3] = 0.3
+    neutral = elem.copy()
+    neutral[..., :3] = np.where(elem[..., 3:4] > 0, 0.7, 0)
+    res = judge({"composite": comp, "plate": plate, "element": elem, "neutral": neutral},
+                {"plate_shadow": [0, 0, 20, 20], "plate_lit": [0, 180, 20, 20], "rendered": True, "only": ["finish"]})
+    check_shape(res, only=["finish"])
+    assert [g["name"] for g in res["gates"]] == ["finish"]

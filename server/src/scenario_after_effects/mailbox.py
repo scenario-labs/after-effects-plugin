@@ -60,7 +60,7 @@ def write_json(path, data, mode=0o600):
         try:
             os.unlink(tmp)
         except OSError:
-            pass
+            pass        # the temporary file is already gone; the first error is the one reported
         if e.errno == errno.ENOSPC:
             raise refused("DiskFull") from None
         raise
@@ -145,7 +145,7 @@ class Mailbox:
             try:
                 os.unlink(tmp)
             except OSError:
-                pass
+                pass        # the temporary file is already gone; the first error is the one reported
             if e.errno == errno.ENOSPC:
                 raise refused("DiskFull") from None
             raise refused("Internal", "The job could not be written in the plugin's folder.") from None
@@ -174,7 +174,7 @@ class Mailbox:
             write_json(dst, {"id": id, "tool": job.get("tool"), "call": job.get("call"), "client": job.get("client"),
                              "created": job.get("created"), "withdrawn": int(time.time() * 1000)})
         except (OSError, ToolError):
-            pass
+            pass        # best effort: without this note the job file stays as it was
         return "withdrawn"
 
     # ---- results
@@ -190,7 +190,7 @@ class Mailbox:
         try:
             os.unlink(self.file("outbox", id))
         except OSError:
-            pass
+            pass        # no result file: nothing to remove
 
     def take_late(self, job_id, call_id):
         """Take a late result over: one rename wins. Returns the job's own answer, or None when it has not arrived."""
@@ -199,7 +199,7 @@ class Mailbox:
             os.makedirs(self.work(call_id), mode=0o700, exist_ok=True)
             os.rename(self.file("outbox", job_id), late)
         except OSError:
-            pass
+            pass        # nothing to keep: the result is not there, or the folder cannot be written
         return read_json(late, MAX_RESULT_BYTES)
 
     # ---- the bridge's heartbeat
@@ -210,7 +210,7 @@ class Mailbox:
         try:
             write_json(os.path.join(self.dir("clients"), name + ".json"), {"name": name, "last_call": int(now_ms)})
         except (OSError, ToolError):
-            pass
+            pass        # best effort: a client note that cannot be written does not fail a call
 
     # ---- housekeeping (at start, and now and then)
     def housekeeping(self, now=None):
@@ -224,14 +224,14 @@ class Mailbox:
                 elif name.endswith(".rejected"):
                     os.rename(path, os.path.join(self.dir("failed"), name))
             except OSError:
-                pass
+                pass        # best effort: the next sweep tries again
         for folder in ("outbox", "done", "failed"):
             names = sorted(n for n in self._names(self.dir(folder)) if n.endswith(".json") or n.endswith(".rejected"))
             for name in names[:-KEEP_RESULTS] if len(names) > KEEP_RESULTS else []:
                 try:
                     os.unlink(os.path.join(self.dir(folder), name))
                 except OSError:
-                    pass
+                    pass        # best effort: the next sweep tries again
         self._trim_work(now)
 
     @staticmethod
@@ -259,7 +259,7 @@ class Mailbox:
                         size += s.st_size
                         newest = max(newest, s.st_mtime)
                     except OSError:
-                        pass
+                        pass        # the file went away meanwhile: not counted
             rows.append((newest, name, path, size))
             total += size
         for newest, name, path, size in sorted(rows):
@@ -268,7 +268,7 @@ class Mailbox:
                 try:
                     os.unlink(record)
                 except OSError:
-                    pass
+                    pass        # best effort: the next sweep tries again
             if now - newest > WORK_MAX_AGE_S or total > WORK_MAX_BYTES or (now - newest > RECORD_MAX_AGE_S and
                                                                          set(self._names(path)) <= {"call.json", "late.json"}):
                 shutil.rmtree(path, ignore_errors=True)       # never follows a link; `path` is a folder, checked above

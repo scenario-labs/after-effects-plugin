@@ -196,6 +196,15 @@ describe('m1 jobs', () => {
     assert.equal(h.result(j.id), null); assert.deepEqual(h.ls('running'), [j.id + '.json']);
     assert.match(h.panel('ping').result.last_error, /result not written/);
   });
+  test('when the result file cannot be closed the job stays in running/, no half-written result is left, and it is reported at the next start', () => {
+    const h = host(); withComp(h); h.run(1);
+    h.failCloses = (p) => p.includes(path.sep + 'outbox' + path.sep);
+    const j = h.job('scenario_status'); h.drop(j); h.run(2);
+    assert.equal(h.result(j.id), null); assert.deepEqual(h.ls('running'), [j.id + '.json']); assert.deepEqual(h.ls('outbox'), []);
+    assert.match(h.panel('ping').result.last_error, /result not written/);
+    h.failCloses = null; const k = h.job('scenario_status'); h.drop(k); h.run(2);
+    assert.equal(h.result(k.id).ok, true);
+  });
   test('a status file that cannot be written when a job starts: the job is answered and not run, and the next job is taken', () => {
     const h = host(); const c = withComp(h); h.run(1); h.switchOn();
     const j = h.job('tag_layer', { layer_id: c.layers[0].id, provenance: { asset_id: 'asset_abc123456' } });

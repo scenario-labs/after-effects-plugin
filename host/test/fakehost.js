@@ -243,7 +243,7 @@ class FakeHost {
       get modified() { if (h.noModified) return null; let ms; try { ms = fs.statSync(this._p).mtimeMs; } catch (e) { return null; } return { getTime() { return Math.floor(ms); } }; }
       get parent() { return new Folder(path.dirname(this._p)); }
       write(t) { this._buf += String(t); return true; }
-      close() { if (this._mode === 'w') fs.writeFileSync(this._p, this._buf); this._mode = null; return true; }
+      close() { const w = this._mode === 'w'; if (w) fs.writeFileSync(this._p, this._buf); this._mode = null; return !(w && h.failCloses && h.failCloses(this._p)); }
       copy(target) { const t = target instanceof File ? target._p : String(target); try { fs.copyFileSync(this._p, t); } catch (e) { return false; } if (h.hooks.afterCopy) h.hooks.afterCopy(this._p, t); return true; }
       remove() { if (h.hooks.beforeRemove) h.hooks.beforeRemove(this._p); try { fs.unlinkSync(this._p); return true; } catch (e) { return h.removeLies; } }
       rename(n) { try { fs.renameSync(this._p, path.join(path.dirname(this._p), String(n))); this._p = path.join(path.dirname(this._p), String(n)); return true; } catch (e) { return false; } }

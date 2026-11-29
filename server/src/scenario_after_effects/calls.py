@@ -537,7 +537,7 @@ class Engine:
             try:
                 write_json(os.path.join(self.mb.work(call_id), "call.json"), rec)
             except (OSError, ToolError):
-                pass
+                pass        # best effort: the record on disk stays as it was
         return rec
 
     def _readable(self, rec, client):

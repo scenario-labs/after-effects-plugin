@@ -92,7 +92,7 @@ def _encode(opts, src, out):
         try:
             os.unlink(part)
         except OSError:
-            pass
+            pass        # already gone
     return {"ok": True, "out": target, "width": width, "height": height, "reduced": reduced, "gain_applied": 10 if opts["bpc"] == 32 else 1,
             "warnings": _warnings(state, info["bit_depth"])}
 

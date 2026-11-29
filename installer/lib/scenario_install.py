@@ -181,7 +181,7 @@ def _write(real, body, mode):
         try:
             os.unlink(tmp)
         except OSError:
-            pass
+            pass        # the temporary file is already gone; the first error is the one raised
         raise
 
 

@@ -40,7 +40,7 @@ def _prepare():
             os.makedirs(folder, mode=0o700, exist_ok=True)
         os.environ["TMPDIR"] = tmp
     except OSError:
-        pass
+        pass        # the folders cannot be made: TMPDIR stays as it was
 
 
 if __name__ == "__main__":
