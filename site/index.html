@@ -1,0 +1,1788 @@
+<!doctype html>
+<html lang="en" data-released="false">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Scenario for After Effects in two pieces: ORVO, a spot filled from the panel and by an agent, and HOLLOW TIDE, a title sequence filled by an agent with Scenario MCP. Films, a tutorial, step clips, screenshots and a 3D model to turn. The full manual is the handbook.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Scenario">
+<meta property="og:title" content="Scenario for After Effects">
+<meta property="og:description" content="Animate first on grey placeholders, then fill them: by hand in the panel, with the price on the button, or by an agent with Scenario MCP.">
+<meta property="og:url" content="https://after-effects.scenario.com/">
+<meta property="og:image" content="https://after-effects.scenario.com/media/stills/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="675">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://after-effects.scenario.com/">
+<link rel="icon" href="media/scenario-logo.svg">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
+<title>Scenario for After Effects</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* The Scenario plugin sites' look, from photoshop.scenario.com: warm paper, terracotta, Instrument Serif
+   headings, mono eyebrows, a plain contents rail, one reading column of 760 px. After Effects touches: the AFTER EFFECTS chip
+   in violet, the plugin's action button drawn in the panel's blue.
+   Light only: every color is set here. */
+:root {
+  --bg: #faf8f7; --fg: #252322; --card: #f5f2f0; --surface: #f0edea; --border: #e8e4e0; --line: #dcd6d0;
+  --primary: #a94e36; --primary-hover: #923f2a; --primary-light: #da9078; --primary-soft: #f6e9e4; --primary-fg: #faf8f7;
+  --muted: #645e59;
+  --amber-soft: #fdf1dc; --amber-text: #8a4b00; --amber-line: #f3d9a8; --amber: #c98a12;
+  /* After Effects violet, for the product chip and the panel side of the diagrams */
+  --chip: #5b4fd6; --chip-ink: #2f2785; --chip-soft: #efedfd; --chip-line: #d3cff6;
+  --done: #2f6b38;
+  --sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --radius: 4px; --header: 64px;
+  --shadow: 0 1px 2px rgba(37,35,34,.05), 0 24px 48px -24px rgba(37,35,34,.22);
+  /* the plugin's own panel, as After Effects draws it */
+  --my-bg: #232323; --my-btn: #5b93ea; --my-text: #eeeeee; --my-dim: #a9a9a9;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header) + 1rem); }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; animation: none !important; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 400 16px/1.65 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: var(--primary); text-decoration: underline; text-decoration-color: var(--primary-light); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-color: var(--primary); }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 2px; }
+img, video { max-width: 100%; height: auto; display: block; }
+figure { margin: 0; }
+code, kbd, pre { font-family: var(--mono); font-variant-ligatures: none; }
+code { font-size: .84em; background: var(--surface); color: var(--fg); border-radius: 3px; padding: .12em .38em; overflow-wrap: anywhere; }
+kbd { font-size: .78em; background: var(--card); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 3px; padding: 0 .35em; color: var(--fg); }
+pre { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.1rem; margin: .8rem 0 1.1rem; overflow-x: auto; line-height: 1.55; }
+pre code { background: none; padding: 0; font-size: .82rem; white-space: pre; overflow-wrap: normal; }
+td pre { padding: .7rem .8rem; }
+td pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+mark { background: var(--primary-soft); color: var(--fg); border-radius: 2px; padding: 0 .1em; }
+strong, b { font-weight: 600; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.skip { position: absolute; left: -10000px; }
+.skip:focus { left: 1rem; top: .75rem; z-index: 40; background: var(--bg); padding: .5rem .75rem; border: 1px solid var(--border); }
+
+/* type: muted body, ink for headings and the labels you look for */
+h1, h2, h3 { font-family: var(--serif); font-weight: 400; color: var(--fg); text-wrap: balance; letter-spacing: -.01em; }
+h1 { font-size: clamp(2.6rem, 5.5vw, 4.25rem); line-height: 1.02; letter-spacing: -.02em; margin: .9rem 0 1.6rem; }
+h1 .it { font-style: italic; color: var(--primary); }
+h2 { font-size: 2.35rem; line-height: 1.1; margin: 0 0 1rem; }
+h3 { font-size: 1.6rem; line-height: 1.2; margin: 2.8rem 0 .7rem; }
+h4 { font: 600 1rem/1.35 var(--sans); margin: 1.4rem 0 .4rem; }
+:is(h2, h3):target { color: var(--primary); }
+p { margin: 0 0 .9rem; }
+main p, main li, main dd { color: var(--muted); }
+main b, main strong, main dt, main td b { color: var(--fg); }
+.lede { font-size: 1.15rem; line-height: 1.6; }
+.what { font-size: 1.12rem; line-height: 1.55; }
+main .what { color: var(--fg); }
+.small { font-size: .875rem; }
+.muted { color: var(--muted); }
+ul.list, ol.list { margin: 0 0 1rem; padding-left: 1.3rem; }
+ul.list li, ol.list li { margin: .35rem 0; }
+ul.list li::marker { color: var(--primary-light); }
+ol.list li::marker { font: 500 .8rem var(--mono); color: var(--primary); }
+.eyebrow { font: 500 .7rem/1.3 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--primary); margin: 0 0 .9rem; }
+
+/* numbered steps: the panel's own labels in bold */
+ol.steps { list-style: none; margin: 0 0 1rem; padding: 0; counter-reset: s; }
+ol.steps > li { counter-increment: s; position: relative; padding-left: 2.35rem; margin: 0 0 .75rem; }
+ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: .1rem; width: 1.55rem; height: 1.55rem; border-radius: 50%; background: var(--primary-soft); color: var(--primary); font: 600 .75rem/1.55rem var(--mono); text-align: center; }
+ul.defs { list-style: none; margin: 0 0 1rem; padding: 0; }
+ul.defs > li { margin: 0 0 .6rem; padding-left: .9rem; border-left: 2px solid var(--border); }
+
+/* the plugin's buttons, drawn as the panel draws them */
+.go { display: inline-block; font: 600 .86em/1.2 var(--sans); color: var(--my-text); background: var(--my-btn); border-radius: 3px; padding: .22em .6em; white-space: nowrap; }
+main .go { color: var(--my-text); }
+
+/* page buttons */
+.button, .btn-go, .btn-pill { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; font: 600 .9rem/1.65 var(--sans); text-decoration: none; border-radius: var(--radius); cursor: pointer; white-space: nowrap; }
+.button, .btn-go { background: var(--primary); color: var(--primary-fg); border: 0; padding: .6rem 1.1rem; }
+.button:hover, .btn-go:hover { background: var(--primary-hover); color: var(--primary-fg); }
+.btn-pill { background: var(--bg); color: var(--fg); border: 1px solid var(--border); font-weight: 500; padding: .6rem 1rem; }
+.btn-pill:hover { background: var(--card); border-color: var(--line); }
+.cta .btn-go, .cta .btn-pill, .kit-act .btn-go, .kit-act .btn-pill { min-height: 44px; padding-inline: 1.15rem; }
+
+/* ---------- header ---------- */
+.site-header { position: sticky; top: 0; z-index: 30; background: rgba(250,248,247,.88); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+.site-header .bar { max-width: 1240px; margin: 0 auto; padding: 0 max(2rem, env(safe-area-inset-right, 0px)) 0 max(2rem, env(safe-area-inset-left, 0px)); height: var(--header); display: flex; align-items: center; gap: 1.5rem; }
+.brand { display: flex; align-items: center; gap: .6rem; text-decoration: none; color: var(--fg); flex-shrink: 0; }
+.wordmark { display: block; width: 112px; height: 28px; color: var(--fg); }
+.chip { font: 500 .62rem/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; padding: .36rem .5rem; border-radius: 3px; border: 1px solid; white-space: nowrap; }
+.chip.product { color: var(--chip-ink); background: var(--chip-soft); border-color: var(--chip-line); }
+.chip.version { color: var(--amber-text); background: var(--amber-soft); border-color: var(--amber-line); letter-spacing: .08em; }
+.site-nav { display: flex; align-items: center; gap: 1.4rem; margin-left: auto; font-size: .9rem; }
+.site-nav a { color: var(--muted); text-decoration: none; white-space: nowrap; }
+.site-nav a:hover { color: var(--fg); }
+.site-nav a.button, .site-nav a.button:hover { color: var(--primary-fg); }
+
+/* search */
+.search { position: relative; flex: 0 1 300px; min-width: 0; }
+.search input { width: 100%; font: inherit; font-size: .9rem; color: var(--fg); background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: .5rem 2.2rem .5rem .8rem; outline: none; -webkit-appearance: none; appearance: none; }
+.search input::placeholder { color: var(--muted); }
+.search input:focus { background: var(--bg); border-color: var(--primary-light); box-shadow: 0 0 0 3px var(--primary-soft); }
+.search input::-webkit-search-cancel-button { display: none; }
+.search-key { position: absolute; right: .55rem; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--muted); }
+.search input:focus + .search-key { display: none; }
+.search-panel { position: absolute; top: calc(100% + .5rem); left: 0; width: min(540px, calc(100vw - 2rem)); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; box-shadow: var(--shadow); overflow: hidden; z-index: 35; }
+.search-panel ul { list-style: none; margin: 0; padding: .35rem; max-height: min(460px, 65vh); overflow-y: auto; }
+.search-panel ul:empty { display: none; }
+.search-panel li a { display: flex; flex-direction: column; gap: .1rem; padding: .6rem .75rem; border-radius: 4px; color: var(--fg); text-decoration: none; }
+.search-panel li[aria-selected="true"] a, .search-panel li a:hover { background: var(--card); }
+.s-trail { font: 500 .62rem/1.3 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--primary); }
+.s-title { font-family: var(--serif); font-size: 1.2rem; line-height: 1.25; }
+.s-snip { font-size: .84rem; line-height: 1.5; color: var(--muted); }
+.search-status { margin: 0; padding: .55rem 1.1rem; font-size: .8rem; color: var(--muted); border-top: 1px solid var(--border); }
+.search-panel ul:empty + .search-status { border-top: 0; padding: 1rem 1.1rem; }
+.search-status:empty { display: none; }
+
+/* ---------- page and contents rail ---------- */
+.page { max-width: 1240px; margin: 0 auto; padding: 3.5rem max(2rem, env(safe-area-inset-right, 0px)) 5rem max(2rem, env(safe-area-inset-left, 0px)); display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 4rem; }
+main { min-width: 0; max-width: 760px; }
+.toc { position: sticky; top: calc(var(--header) + 2rem); align-self: start; max-height: calc(100vh - var(--header) - 3rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; font-size: .875rem; padding-right: .5rem; }
+.toc summary { list-style: none; cursor: default; padding-bottom: .9rem; margin: 0; }
+.toc summary::-webkit-details-marker { display: none; }
+.toc ul { list-style: none; margin: 0; padding: 0; }
+.toc ul ul { padding-left: .9rem; margin: .1rem 0 .35rem; border-left: 1px solid var(--border); }
+.toc a { display: block; padding: .28rem 0; color: var(--muted); text-decoration: none; line-height: 1.35; }
+.toc ul ul a { padding: .22rem 0 .22rem .2rem; font-size: .84rem; }
+.toc a:hover { color: var(--primary); }
+.toc a.in, .toc a[aria-current] { color: var(--fg); }
+.toc ul ul a[aria-current] { color: var(--primary); }
+.toc .grp { display: block; margin: 1rem 0 .3rem; font: 500 .6rem/1.3 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--primary); }
+
+/* ---------- sections ---------- */
+section { margin-top: 4.5rem; padding-top: 2.5rem; border-top: 1px solid var(--border); }
+.part { margin: 5.5rem 0 0; padding: 1.1rem 0 0; border-top: 2px solid var(--fg); display: flex; justify-content: space-between; align-items: baseline; gap: .5rem 1rem; flex-wrap: wrap; }
+.part span { font: 500 .7rem var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--primary); }
+.part em { font: italic 400 1.35rem var(--serif); color: var(--muted); }
+.part + section { border-top: 0; margin-top: 0; padding-top: 2rem; }
+
+/* ---------- hero ---------- */
+.cta { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1.6rem 0 2.2rem; }
+.film { position: relative; border-radius: 6px; overflow: hidden; background: #1a1817; border: 1px solid var(--border); box-shadow: var(--shadow); aspect-ratio: 16 / 9; }
+.film video { width: 100%; height: 100%; object-fit: cover; }
+.film-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: .7rem; padding: .7rem 1.3rem .7rem .7rem; border: 0; border-radius: 999px; background: rgba(250,248,247,.95); color: var(--fg); font: 600 1rem/1 var(--sans); cursor: pointer; box-shadow: 0 12px 30px -10px rgba(0,0,0,.55); min-height: 48px; white-space: nowrap; }
+.film-play:hover { background: #fff; }
+.film-play .tri { width: 32px; height: 32px; border-radius: 50%; background: var(--primary); display: grid; place-items: center; }
+.film-play .tri::before { content: ""; border-left: 10px solid #fff; border-top: 6px solid transparent; border-bottom: 6px solid transparent; margin-left: 3px; }
+@media (max-width: 520px) { .film-play { font-size: .875rem; padding: .5rem 1rem .5rem .5rem; min-height: 44px; gap: .55rem; } .film-play .tri { width: 28px; height: 28px; } }
+.film-tag { position: absolute; left: 12px; top: 12px; font: 500 .62rem/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: #fff; background: rgba(37,35,34,.62); padding: .42rem .55rem; border-radius: 3px; }
+.film[data-state="playing"] .film-play, .film[data-state="playing"] .film-tag { display: none; }
+@media (max-width: 640px) { .film-tag { top: auto; bottom: 10px; } }
+.film-msg { position: absolute; left: 50%; top: calc(50% + 40px); transform: translateX(-50%); font: 500 .84rem var(--sans); color: #fff; background: rgba(37,35,34,.75); padding: .5rem .8rem; border-radius: 4px; white-space: nowrap; display: none; }
+.film[data-state="missing"] .film-msg { display: block; }
+.films2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; margin: 1.4rem 0 1.6rem; }
+.films2 figure { margin: 0; }
+.films2.one { grid-template-columns: minmax(0, 1fr); }
+.films2.stories { margin: 1.8rem 0 0; }
+.films2.stories figcaption b { font-weight: 600; color: var(--fg); }
+.films2 figure:has(.film[data-state="playing"]) { grid-column: 1 / -1; }
+.v3grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .4rem 1rem; }
+.v3grid .fig { margin: .6rem 0 .8rem; }
+.v3grid .car-media { aspect-ratio: 16 / 10; }
+@media (max-width: 760px) { .films2, .v3grid { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 761px) { .v3grid .fig.col2 { grid-column: 2; } }
+figcaption { font-size: .84rem; color: var(--muted); margin-top: .6rem; line-height: 1.5; }
+.fig { margin: 1.4rem 0 1.6rem; }
+.fig.narrow { max-width: 560px; }
+.fig.tall { max-width: 420px; }
+
+/* ---------- how it works: the diagram ---------- */
+.flow { margin: 1.6rem 0 1.4rem; padding: 1.2rem; border: 1px solid var(--border); border-radius: 6px; background-color: var(--card); background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px); background-size: 32px 32px; display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1.2fr) 24px minmax(0, 1fr); align-items: center; gap: 0 .35rem; }
+.flow > * { min-width: 0; }
+.flow h4 { font: 500 .6rem/1.3 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin: 0 0 .55rem; }
+.flow ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.flow li { background: #fff; border: 1px solid var(--line); border-left: 3px solid var(--chip); border-radius: 3px; padding: .42rem .6rem; font-size: .82rem; line-height: 1.3; color: var(--fg); }
+.flow .out li { border-left-color: var(--done); }
+.flow .arr { text-align: center; color: var(--muted); font: 400 1rem/1 var(--mono); }
+.flow .arr::before { content: "\2192"; }
+.flow .mid { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: .85rem; box-shadow: var(--shadow); }
+.flow .acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem; }
+.flow .acts span { background: var(--surface); border-radius: 3px; font-size: .78rem; line-height: 1.25; text-align: center; padding: .38rem .3rem; color: var(--fg); }
+.flow .more { font-size: .75rem; color: var(--muted); margin: .45rem 0 0; text-align: center; }
+.flow .pbtn { margin-top: .65rem; }
+.flow .pnote { display: block; font-size: .75rem; color: var(--muted); text-align: center; margin-top: .35rem; }
+.flow .foot { grid-column: 1 / -1; margin-top: 1rem; display: grid; gap: .3rem; font-size: .82rem; color: var(--muted); }
+.flow .foot b { color: var(--fg); margin-right: .35rem; }
+@media (max-width: 700px) {
+  .flow { grid-template-columns: minmax(0, 1fr); padding: .9rem; }
+  .flow .arr { padding: .45rem 0; }
+  .flow .arr::before { content: "\2193"; }
+}
+
+/* the four words */
+dl.terms { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: .7rem 1.2rem; margin: 1rem 0 1.2rem; }
+dl.terms dt { font-weight: 600; }
+dl.terms dd { margin: 0; }
+@media (max-width: 560px) { dl.terms { grid-template-columns: minmax(0, 1fr); gap: .1rem; } dl.terms dd { margin-bottom: .8rem; } }
+
+/* ---------- the example: eleven steps ---------- */
+.steps8 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; margin-top: 1.6rem; }
+@media (max-width: 700px) { .steps8 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.step { display: flex; flex-direction: column; text-decoration: none; color: var(--fg); background: #fff; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; min-width: 0; transition: border-color .15s, box-shadow .15s; }
+.step:hover { border-color: var(--primary-light); box-shadow: var(--shadow); }
+.step .ph { aspect-ratio: 4 / 3; background: var(--surface); overflow: hidden; }
+.step .ph img { width: 100%; height: 100%; object-fit: cover; }
+.step .tx { padding: .6rem .7rem .7rem; display: flex; flex-direction: column; gap: .1rem; }
+.step .tx b { font-size: .92rem; line-height: 1.3; }
+.step .tx b span { font: 500 .72rem var(--mono); color: var(--primary); margin-right: .35rem; }
+.step .tx small { font-size: .78rem; color: var(--muted); line-height: 1.35; }
+
+/* ---------- how to: steps beside one panel crop ---------- */
+.how { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 2rem; align-items: start; margin: 1.3rem 0 1.4rem; }
+.how > * { min-width: 0; }
+.how ol.steps, .how ul.defs { margin-bottom: 0; }
+@media (max-width: 760px) {
+  .how { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .how .pc { max-width: 300px; }
+}
+
+/* ---------- media ---------- */
+.q2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.q2 > * { min-width: 0; }
+@media (max-width: 560px) { .q2 { grid-template-columns: minmax(0, 1fr); } }
+.fig.mid { max-width: 620px; }
+.tile { position: relative; border-radius: 6px; overflow: hidden; background: var(--card); border: 1px solid var(--border); }
+.tile img { width: 100%; }
+.tile.dark { background: #1a1c1e; border-color: #1a1c1e; }
+.lab { position: absolute; left: 7px; top: 7px; font: 500 .62rem/1 var(--mono); letter-spacing: .06em; color: #fff; background: rgba(37,35,34,.7); padding: .36rem .45rem; border-radius: 3px; max-width: calc(100% - 14px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lab.r { left: auto; right: 7px; }
+.lab.b { top: auto; bottom: 7px; }
+.pc { max-width: 300px; }
+.pc img { border-radius: 6px; box-shadow: 0 0 0 1px rgba(37,35,34,.3), var(--shadow); background: var(--my-bg); width: 100%; }
+.shot img, .shot video { border-radius: 6px; border: 1px solid var(--border); box-shadow: var(--shadow); width: 100%; background: var(--card); }
+.shot video { background: #1a1817; aspect-ratio: 16 / 9; }
+
+/* wipe */
+.wipe { position: relative; border-radius: 6px; overflow: hidden; background: var(--surface); border: 1px solid var(--border); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.wipe img { width: 100%; display: block; }
+.wipe img.over { position: absolute; inset: 0; height: 100%; object-fit: cover; clip-path: inset(0 0 0 var(--cut, 50%)); }
+.wipe .line { position: absolute; top: 0; bottom: 0; left: var(--cut, 50%); width: 2px; background: #fff; transform: translateX(-1px); box-shadow: 0 0 12px rgba(0,0,0,.35); pointer-events: none; }
+.wipe .knob { position: absolute; top: 50%; left: var(--cut, 50%); width: 40px; height: 40px; transform: translate(-50%, -50%); border-radius: 50%; background: var(--bg); display: grid; place-items: center; font: 600 .875rem var(--mono); color: var(--primary); pointer-events: none; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
+.wipe input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
+
+/* notes: one label, one or two sentences */
+.note { border: 1px solid var(--border); border-left: 3px solid var(--primary-light); background: var(--card); padding: .75rem 1rem; border-radius: 0 var(--radius) var(--radius) 0; margin: 1.1rem 0 1.2rem; }
+.note p { margin: 0; font-size: .92rem; }
+.note p + p { margin-top: .5rem; }
+.note .nk { display: block; font: 500 .6rem/1.3 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--primary); margin-bottom: .3rem; }
+.note.look { border-left-color: var(--amber); }
+.note.look .nk { color: var(--amber-text); }
+
+/* annotated panel */
+.anno { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 3.2rem; align-items: start; margin-top: 1.2rem; }
+.anno-pic { position: relative; max-width: 280px; }
+.pin.alt { right: -38px; }
+.pin { position: absolute; right: -12px; width: 24px; height: 24px; border-radius: 50%; background: var(--primary); color: var(--primary-fg); font: 600 .75rem/24px var(--mono); text-align: center; box-shadow: 0 0 0 3px var(--bg); transform: translateY(-50%); }
+.anno ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; counter-reset: a; }
+.anno li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: .6rem; font-size: .95rem; }
+.anno li::before { counter-increment: a; content: counter(a); width: 24px; height: 24px; border-radius: 50%; background: var(--primary-soft); color: var(--primary); font: 600 .75rem/24px var(--mono); text-align: center; }
+@media (max-width: 760px) { .anno { grid-template-columns: minmax(0, 1fr); } }
+
+/* tables */
+.tbl { overflow-x: auto; margin: 1rem 0 1.2rem; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: .9rem; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); }
+th, td { text-align: left; padding: .65rem .9rem; border-bottom: 1px solid var(--border); vertical-align: top; color: var(--fg); }
+tr:last-child td { border-bottom: 0; }
+th { font: 500 .66rem/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); background: var(--surface); }
+thead tr:first-child th:first-child { border-top-left-radius: var(--radius); }
+thead tr:first-child th:last-child { border-top-right-radius: var(--radius); }
+td:first-child { font-weight: 500; min-width: 140px; }
+@media (max-width: 520px) { table { font-size: .84rem; } th, td { padding: .55rem .7rem; } td:first-child { min-width: 108px; } }
+
+/* cards */
+.cards3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; margin: 1.1rem 0; }
+@media (max-width: 860px) { .cards3 { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--border); border-radius: 6px; padding: .9rem 1rem; background: var(--card); min-width: 0; font-size: .9rem; }
+.card b { display: block; margin-bottom: .3rem; font: 400 1.3rem/1.2 var(--serif); }
+.card p { margin: 0; }
+.cols2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.8rem; }
+.cols2 > * { min-width: 0; }
+@media (max-width: 760px) { .cols2 { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+
+/* ---------- agents ---------- */
+.tool-names { font: 400 .68rem/1.65 var(--mono); color: var(--muted); overflow-wrap: break-word; }
+.tools { margin: 1.1rem 0; padding: .75rem; border: 1px solid var(--border); border-radius: 6px; background-color: var(--card); background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px); background-size: 32px 32px; }
+.tool-family { display: grid; gap: .55rem; align-content: start; padding: .8rem .9rem .9rem; background: #fff; border: 1px solid var(--line); border-radius: 5px; min-width: 0; }
+.tf-head { display: flex; align-items: baseline; gap: .55rem; font-weight: 600; line-height: 1.1; }
+.tf-head b { font-size: 1.9rem; font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; }
+.tool-family p { margin: 0; font-size: .84rem; line-height: 1.5; color: var(--muted); }
+.tool-family .tool-names { font-size: .78rem; }
+.anat { display: flex; flex-wrap: wrap; gap: 16px 18px; align-items: flex-start; margin: 1rem 0 1.4rem; padding: 18px; background: var(--my-bg); border-radius: 6px; }
+.anat > div { display: flex; flex-direction: column; gap: 7px; align-items: flex-start; }
+.anat small { font: 400 11.5px var(--mono); color: var(--my-dim); }
+.pbtn { text-align: center; font: 600 13px/1 var(--sans); background: var(--my-btn); color: var(--my-text); padding: 11px 10px; border-radius: 3px; }
+.pbtn.wait { color: var(--my-dim); font-weight: 500; }
+.anat .pbtn { padding: 11px 16px; font-size: 14px; }
+.addr { font-family: var(--mono); font-size: .8rem; user-select: all; }
+
+/* ---------- the guide ---------- */
+.kit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-top: 1.6rem; }
+.kit-card { min-width: 0; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--border); border-radius: 6px; box-shadow: var(--shadow); overflow: hidden; }
+.kit-media { position: relative; display: block; width: 100%; padding: 0; border: 0; border-bottom: 1px solid var(--border); background: var(--card); cursor: pointer; }
+.kit-body { padding: 1.1rem 1.2rem 1.2rem; display: flex; flex-direction: column; gap: .6rem; flex: 1; }
+.kit-body h3 { margin: 0; font-size: 1.5rem; line-height: 1.15; }
+.kit-body p { margin: 0; font-size: .95rem; }
+.kit-meta { font: 500 .62rem/1.3 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--primary); }
+.kit-act { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: auto; padding-top: .4rem; }
+.kit-note { font-size: .8rem; color: var(--muted); }
+.kit-guide .kit-media { overflow: hidden; background-color: var(--card); background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px); background-size: 32px 32px; }
+.kit-guide.wide { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+.kit-guide.wide .kit-media { border-bottom: 0; border-right: 1px solid var(--border); min-height: 340px; }
+.kit-guide .kit-media img { position: absolute; top: 9%; left: 50%; height: 82%; width: auto; display: block; border-radius: 3px; box-shadow: 0 14px 30px -14px rgba(37,35,34,.45); transition: transform .25s ease; }
+.kit-guide .kit-media .pg-c { z-index: 2; transform: translateX(-50%); }
+.kit-guide .kit-media .pg-l { transform: translateX(-112%) rotate(-5deg) scale(.88); }
+.kit-guide .kit-media .pg-r { transform: translateX(12%) rotate(5deg) scale(.88); }
+.kit-guide .kit-media:hover .pg-c { transform: translateX(-50%) translateY(-6px); }
+@media (max-width: 860px) { .kit-guide.wide { grid-template-columns: minmax(0, 1fr); } .kit-guide.wide .kit-media { border-right: 0; border-bottom: 1px solid var(--border); min-height: 0; aspect-ratio: 4 / 3; } }
+.reader { position: fixed; inset: 0; z-index: 50; background: #161413; display: flex; flex-direction: column; color: #f4f2ef;
+  padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(16px, env(safe-area-inset-left, 0px)); }
+.reader-bar { display: flex; align-items: center; gap: 12px; min-height: 56px; }
+.reader-bar b { font: 400 1.25rem var(--serif); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #f4f2ef; }
+.reader-bar span { font: 500 .75rem var(--mono); letter-spacing: .08em; color: #c9c2bc; }
+.reader button { cursor: pointer; border: 1px solid rgba(255,255,255,.3); background: rgba(37,35,34,.75); color: #fff; border-radius: 999px; min-height: 44px; min-width: 44px; padding: 0 16px; font: 500 .875rem var(--sans); }
+.reader button:hover { background: var(--primary); }
+.reader button:focus-visible { outline: 2px solid #fff; }
+.reader-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 12px; padding-bottom: 16px; }
+.reader-stage img { max-height: 100%; max-width: calc(100% - 128px); width: auto; height: auto; object-fit: contain; background: #fff; border-radius: 3px; box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+@media (max-width: 640px) { .reader-stage { flex-wrap: wrap; align-content: center; } .reader-stage img { max-width: 100%; max-height: calc(100% - 64px); order: -1; flex-basis: 100%; object-fit: contain; } }
+
+/* ---------- footer ---------- */
+.site-footer { background: var(--surface); border-top: 1px solid var(--border); }
+.site-footer .bar { max-width: 1240px; margin: 0 auto; padding: 2.5rem max(2rem, env(safe-area-inset-right, 0px)) calc(2.5rem + env(safe-area-inset-bottom, 0px)) max(2rem, env(safe-area-inset-left, 0px)); display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.6rem; font-size: .85rem; color: var(--muted); }
+.site-footer .wordmark { width: 92px; height: 23px; margin-right: .6rem; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--primary); }
+.site-footer .legal { margin-left: auto; }
+
+/* ---------- narrow screens ---------- */
+@media (max-width: 960px) {
+  html { scroll-padding-top: 1rem; }
+  .site-header { position: static; }
+  .site-header .bar { height: auto; flex-wrap: wrap; padding: .7rem max(1rem, env(safe-area-inset-right, 0px)) .7rem max(1rem, env(safe-area-inset-left, 0px)); gap: .7rem .9rem; }
+  .wordmark { width: 92px; height: 23px; }
+  .search { order: 3; flex: 1 1 100%; }
+  .site-nav { gap: 1rem; }
+  .site-nav .optional { display: none; }
+  .page { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding: 2rem max(1rem, env(safe-area-inset-right, 0px)) 4rem max(1rem, env(safe-area-inset-left, 0px)); }
+  main { max-width: none; }
+  .toc { position: static; max-height: none; overflow: visible; background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: .9rem 1rem; }
+  .toc summary { cursor: pointer; padding-bottom: 0; margin: 0; display: flex; justify-content: space-between; min-height: 24px; align-items: center; }
+  .toc summary::after { content: "+"; font-family: var(--mono); color: var(--muted); letter-spacing: 0; }
+  .toc details[open] summary { padding-bottom: .8rem; }
+  .toc details[open] summary::after { content: "\2212"; }
+  .toc a { padding: .4rem 0; }
+  .toc ul ul a { padding: .32rem 0 .32rem .2rem; }
+  h2 { font-size: 2rem; }
+  section { margin-top: 3rem; padding-top: 2rem; }
+  .part { margin-top: 4rem; }
+  .site-footer .bar { padding: 2rem max(1rem, env(safe-area-inset-right, 0px)) calc(2rem + env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left, 0px)); }
+  .site-footer .legal { margin-left: 0; }
+}
+@media (max-width: 480px) {
+  .chip.version { display: none; }
+  .site-nav { gap: .8rem; font-size: .85rem; }
+  .site-nav .button { padding: .45rem .7rem; font-size: .84rem; }
+  h2 { font-size: 1.85rem; }
+  h3 { font-size: 1.4rem; }
+  .q2 { gap: .45rem; }
+}
+/* ---------- pictures open larger ---------- */
+img.zoom { cursor: zoom-in; }
+img.zoom:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.lightbox .reader-bar b { font: 500 .75rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #c9c2bc; }
+.lightbox .reader-stage { cursor: zoom-out; padding-bottom: 8px; }
+.lightbox .reader-stage img { background: transparent; cursor: default; border-radius: 4px; }
+.lb-cap { margin: 0 auto 16px; max-width: 900px; text-align: center; font-size: .84rem; line-height: 1.5; color: #c9c2bc; }
+
+
+/* ---------- this page and the handbook ---------- */
+.where { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .6rem; margin: 1.4rem 0 0; }
+@media (max-width: 640px) { .where { grid-template-columns: minmax(0, 1fr); } }
+.where-card { display: flex; flex-direction: column; gap: .35rem; min-width: 0; padding: .95rem 1.05rem 1rem; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--fg); text-decoration: none; }
+.where-card b { font: 400 1.22rem/1.25 var(--serif); color: var(--fg); }
+.where-card .kit-meta { display: flex; align-items: center; gap: .5rem; }
+.where-card .here { font: 500 .58rem/1 var(--mono); letter-spacing: .14em; color: var(--muted); border: 1px solid var(--line); border-radius: 3px; padding: .25rem .35rem; }
+.where-links { display: flex; flex-wrap: wrap; gap: .2rem 1rem; font-size: .86rem; margin-top: auto; padding-top: .2rem; }
+a.where-card { background: #fff; border-color: var(--primary-light); box-shadow: var(--shadow); transition: border-color .15s, transform .15s; }
+a.where-card:hover { border-color: var(--primary); transform: translateY(-1px); }
+.where-go { margin-top: auto; padding-top: .2rem; font-weight: 600; font-size: .9rem; color: var(--primary); }
+
+/* ---------- carousels: pictures and short loops ---------- */
+.car { margin: 1.3rem 0 1.5rem; }
+.car-track { position: relative; display: flex; gap: .75rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; overscroll-behavior-x: contain; scrollbar-width: none; border-radius: 6px; }
+.car-track::-webkit-scrollbar { display: none; }
+.car-track:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .car-track { scroll-behavior: auto; } }
+.car-slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; margin: 0; }
+.car-media { position: relative; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); display: grid; place-items: center;
+  background-color: var(--card); background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px); background-size: 32px 32px; }
+.car-media > img, .car-media > video { width: 100%; height: 100%; object-fit: contain; }
+.car-media.ui { background: var(--my-bg); border-color: #3a3a3a; padding: 4%; }
+.car-media.ui > img { border-radius: 4px; box-shadow: 0 10px 30px -12px rgba(0,0,0,.6); }
+.car-media.film { background: #1a1817; border-color: #1a1817; }
+.car-media.film > video, .car-media.film > img { object-fit: cover; }
+.car-media .lab { z-index: 1; }
+.car-slide figcaption { margin-top: .55rem; }
+.car-nav { display: flex; align-items: center; gap: .5rem; margin-top: .55rem; }
+.car-nav button.car-arrow { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border); background: var(--bg); color: var(--fg); font: 500 1.15rem/1 var(--sans); cursor: pointer; display: grid; place-items: center; padding: 0 0 2px; }
+.car-nav button.car-arrow:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+.car-nav button.car-arrow:disabled { opacity: .35; cursor: default; }
+.car-dots { display: flex; align-items: center; gap: 2px; }
+.car-dots button { border: 0; background: none; padding: 8px 3px; cursor: pointer; }
+.car-dots button::before { content: ""; display: block; width: 8px; height: 8px; border-radius: 99px; background: var(--line); transition: width .2s, background .2s; }
+.car-dots button[aria-current="true"]::before { width: 22px; background: var(--primary); }
+.car-n { margin-left: auto; font: 500 .72rem var(--mono); letter-spacing: .08em; color: var(--muted); }
+.car-kind { font: 500 .6rem/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--primary); margin-right: .45rem; }
+
+/* tighter step lists under the pictures */
+ol.steps.short > li { margin-bottom: .55rem; }
+
+/* ---------- the reference: short cards, the detail in the handbook ---------- */
+.refgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-top: 1.4rem; }
+@media (max-width: 700px) { .refgrid { grid-template-columns: minmax(0, 1fr); } }
+.refgrid > section { margin: 0; padding: 1rem 1.05rem 1.05rem; border: 1px solid var(--border); border-radius: 6px; background: var(--card); display: flex; flex-direction: column; gap: .5rem; min-width: 0; scroll-margin-top: calc(var(--header) + 1rem); }
+.refgrid h3 { margin: 0; font-size: 1.45rem; }
+.refgrid p { margin: 0; font-size: .92rem; }
+.refgrid details { font-size: .9rem; }
+.refgrid summary { cursor: pointer; color: var(--fg); font-weight: 500; font-size: .86rem; list-style: none; display: inline-flex; align-items: center; gap: .4rem; }
+.refgrid summary::-webkit-details-marker { display: none; }
+.refgrid summary::before { content: "+"; font: 500 .8rem var(--mono); color: var(--primary); width: 1rem; height: 1rem; border: 1px solid var(--primary-light); border-radius: 3px; display: grid; place-items: center; }
+.refgrid details[open] summary::before { content: "\2212"; }
+.refgrid details ul, .refgrid details .tbl { margin: .6rem 0 0; }
+.refgrid details li { font-size: .88rem; }
+.refgrid details table { font-size: .82rem; }
+.refgrid details td:first-child { min-width: 0; }
+.refgo { margin-top: auto; padding-top: .25rem; font-size: .86rem; font-weight: 500; }
+.ref-intro { display: flex; gap: .8rem 1.2rem; align-items: center; flex-wrap: wrap; }
+
+/* ---------- footer: what lives where ---------- */
+.site-footer .fine { flex-basis: 100%; margin: .4rem 0 0; font-size: .8rem; line-height: 1.55; color: var(--muted); }
+.site-footer .fine b { color: var(--fg); font-weight: 600; }
+
+/* ---------- a result in 3D ---------- */
+.v3d { position: relative; border-radius: 6px; overflow: hidden; border: 1px solid #1a1c1e; aspect-ratio: 16 / 10; box-shadow: var(--shadow);
+  background: radial-gradient(120% 95% at 50% 30%, #474a4f 0%, #2a2c30 55%, #1a1c1e 100%); }
+.v3d-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
+.v3d-canvas:active { cursor: grabbing; }
+.v3d .lab { z-index: 2; pointer-events: none; left: auto; right: 7px; top: auto; bottom: 7px; }
+.v3d-wait { position: absolute; inset: 0; display: grid; place-items: center; font: 500 .7rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #c9c2bc; pointer-events: none; text-align: center; padding: 1rem; }
+.v3d[data-state="ready"] .v3d-wait { display: none; }
+.v3d-views { position: absolute; left: 7px; top: 7px; z-index: 2; display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(26,28,30,.72); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); max-width: calc(100% - 14px); }
+.v3d-views button { cursor: pointer; border: 0; background: transparent; color: #e6e1dc; border-radius: 999px; min-height: 30px; padding: 0 11px; font: 500 .74rem var(--sans); white-space: nowrap; }
+.v3d-views button:hover { background: rgba(255,255,255,.12); }
+.v3d-views button[aria-pressed="true"] { background: var(--primary); color: #fff; }
+.v3d-bar { position: absolute; left: 7px; bottom: 7px; right: 120px; z-index: 2; display: flex; gap: 6px; flex-wrap: wrap; }
+.v3d-bar button { cursor: pointer; border: 1px solid rgba(255,255,255,.3); background: rgba(37,35,34,.75); color: #fff; border-radius: 999px; min-height: 32px; padding: 0 12px; font: 500 .75rem var(--sans); }
+.v3d-bar button:hover, .v3d-bar button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); }
+.v3d-views button:focus-visible, .v3d-bar button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.v3d:not([data-state="ready"]) .v3d-bar, .v3d:not([data-state="ready"]) .v3d-views { display: none; }
+@media (max-width: 640px) {
+  .v3d { aspect-ratio: 4 / 3.4; }
+  .v3d-views button { padding: 0 8px; font-size: .7rem; min-height: 30px; }
+  .v3d[data-state="ready"] .lab { display: none; }
+  .v3d-bar { right: 7px; }
+}
+.car-media.dark { background: #1a1c1e; border-color: #1a1c1e; }
+
+</style>
+<style>
+/* ---------- After Effects page v2: what the sibling stylesheet did not need ---------- */
+/* Release switch: everything about getting the plugin carries data-release and stays hidden
+   until <html data-released="true">. */
+html[data-released="false"] [data-release] { display: none !important; }
+.avail { display: inline-flex; align-items: center; gap: .5rem; margin: 0 0 1rem; font: 500 .7rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--chip-ink); background: var(--chip-soft); border: 1px solid var(--chip-line); border-radius: 999px; padding: .45rem .8rem; }
+.chip.product { white-space: nowrap; }
+
+/* a media slot that is still waiting for its file (draft builds only) */
+.slot { display: grid; place-items: center; align-content: center; gap: .3rem; width: 100%; aspect-ratio: 16 / 9; padding: 1rem; text-align: center; border: 1px dashed #b3aaa1; border-radius: 6px; color: var(--muted);
+  background: repeating-linear-gradient(45deg, #e6e2de 0 14px, #edeae6 14px 28px); }
+.slot b { font: 600 .8rem/1.3 var(--mono); color: var(--fg); letter-spacing: .04em; }
+.slot i { font: 500 .6rem/1 var(--mono); font-style: normal; letter-spacing: .16em; text-transform: uppercase; color: var(--primary); }
+.slot small { max-width: 52ch; font: 400 .72rem/1.45 var(--sans); }
+.car-media.slot { border-style: dashed; border-color: #b3aaa1; background: repeating-linear-gradient(45deg, #e6e2de 0 14px, #edeae6 14px 28px); }
+.anno-pic .slot { aspect-ratio: 83 / 130; }
+.wipe .slot { aspect-ratio: 1520 / 856; }
+.wipe .slot.over { position: absolute; inset: 0; clip-path: inset(0 0 0 var(--cut, 50%)); background: repeating-linear-gradient(-45deg, #dcd6d0 0 14px, #e6e2de 14px 28px); }
+
+/* the films: one player, three tabs */
+.fplayer { margin: 1.8rem 0 0; scroll-margin-top: calc(var(--header) + 1rem); }
+.ftabs { display: flex; gap: .4rem; margin: 0 0 .6rem; }
+.ftabs button { flex: 1 1 0; min-width: 0; min-height: 44px; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; gap: .12rem; padding: .55rem .9rem .62rem; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--fg); font: 400 .84rem/1.3 var(--sans); text-align: left; transition: border-color .15s, background .15s; }
+.ftabs button:hover { border-color: var(--primary-light); }
+.ftabs button b { font: 500 .64rem/1.3 var(--mono); letter-spacing: .15em; text-transform: uppercase; color: var(--muted); }
+.ftabs button span { color: var(--muted); }
+.ftabs button[aria-selected="true"] { background: #fff; border-color: var(--primary); box-shadow: var(--shadow); }
+.ftabs button[aria-selected="true"] b { color: var(--primary); }
+.ftabs button[aria-selected="true"] span { color: var(--fg); }
+.ftabs:has(button:only-child) { display: none; }
+.fplayer figure { margin: 0; }
+.fplayer figcaption b { font-weight: 600; color: var(--fg); }
+@media (max-width: 600px) { .ftabs { flex-direction: column; } .ftabs button { flex-direction: row; align-items: baseline; gap: .55rem; } }
+
+/* how it works: two ways in */
+.lanes { margin: 1.6rem 0 1.4rem; padding: 1.2rem; border: 1px solid var(--border); border-radius: 6px; background-color: var(--card); background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px); background-size: 32px 32px; display: grid; gap: 1.4rem; }
+.lane { display: grid; grid-template-columns: minmax(0, 1fr) 1.3rem minmax(0, 1.15fr) 1.3rem minmax(0, 1fr) 1.3rem minmax(0, 1fr); align-items: stretch; gap: .3rem; }
+.lane > * { min-width: 0; }
+.lane h4 { grid-column: 1 / -1; margin: 0 0 .3rem; display: flex; align-items: center; gap: .5rem; font: 500 .62rem/1.3 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.lane .ln { flex: none; width: 1.35rem; height: 1.35rem; border-radius: 50%; background: var(--chip); color: #fff; font: 600 .68rem/1.35rem var(--mono); letter-spacing: 0; text-align: center; }
+.lane.agent .ln { background: var(--primary); }
+.node { display: flex; flex-direction: column; gap: .3rem; padding: .6rem .65rem .7rem; background: #fff; border: 1px solid var(--line); border-left: 3px solid var(--chip); border-radius: 4px; }
+.lane.agent .node { border-left-color: var(--primary); }
+.lane .node.out { border-left-color: var(--done); }
+.node.mid { box-shadow: var(--shadow); }
+.node b { font-size: .88rem; line-height: 1.25; color: var(--fg); }
+.node small { font-size: .76rem; line-height: 1.42; color: var(--muted); }
+.node small.c { text-align: center; }
+.node .pbtn { margin-top: .15rem; font-size: 12px; padding: 8px 6px; }
+.lane .arr { display: grid; place-items: center; color: var(--muted); font: 400 1rem/1 var(--mono); }
+.lane .arr::before { content: "\2192"; }
+.lanes .foot { display: grid; gap: .3rem; font-size: .82rem; color: var(--muted); }
+.lanes .foot b { color: var(--fg); margin-right: .35rem; }
+@media (max-width: 760px) {
+  .lanes { padding: .9rem; }
+  .lane { grid-template-columns: minmax(0, 1fr); }
+  .lane .arr { padding: .1rem 0; }
+  .lane .arr::before { content: "\2193"; }
+}
+
+/* a request made to the agent, quoted */
+.ask { font: 400 .86rem/1.55 var(--mono); color: var(--fg); background: var(--surface); border-left: 3px solid var(--chip); border-radius: 0 var(--radius) var(--radius) 0; padding: .7rem .9rem; margin: 1rem 0 1.1rem; }
+.ask::before { content: "You ask"; display: block; font: 500 .6rem/1.3 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--chip-ink); margin-bottom: .3rem; }
+
+/* five steps in a row */
+.steps8.s5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 900px) { .steps8.s5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .steps8.s5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.step .ph { aspect-ratio: 16 / 9; }
+
+/* the panel's action button is blue in After Effects */
+.go, main .go, .pbtn { color: #10203a; }
+
+/* reference cards */
+.refgrid > section.col2 { grid-column: 1 / -1; }
+.tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin: .2rem 0 .3rem; }
+@media (max-width: 600px) { .tools { grid-template-columns: minmax(0, 1fr); } }
+.tool-family.sw { border-color: var(--amber-line); background: var(--amber-soft); }
+.tool-family.sw .tf-head b { color: var(--amber-text); }
+.anno > ol:only-child { grid-column: 1 / -1; }
+.anno-pic.pc { max-width: 280px; }
+#legal { border-top: 0; margin-top: 1.6rem; padding-top: 0; }
+#legal p { color: var(--muted); }
+
+/* the wipe: the two pictures are not zoomable by a click (the slider covers them); a button opens them */
+.wipe .zoomb { position: absolute; right: 8px; bottom: 8px; z-index: 3; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.3); background: rgba(37,35,34,.75); color: #fff; font: 500 .75rem var(--sans); cursor: zoom-in; }
+.wipe .zoomb:hover { background: var(--primary); border-color: var(--primary); }
+.wipe .lab { z-index: 2; pointer-events: none; }
+
+/* terminal captures and other dark pictures sit on black, with a little air */
+.car-media.dark { padding: 2.5%; }
+.car-media.dark > img { border-radius: 4px; }
+
+/* ---------- the handbook: the user guide as a reading page ---------- */
+.hb main { max-width: 780px; }
+.hb .hb-lead p { font-size: 1.05rem; line-height: 1.6; }
+.hb .hb-lead p:first-child { font: 500 .7rem/1.5 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--chip-ink); }
+.hb main section h3 { font-size: 1.35rem; margin-top: 2.2rem; }
+.hb main section ul, .hb main section ol { margin: 0 0 1rem; padding-left: 1.3rem; }
+.hb main section li { margin: .35rem 0; }
+.hb main section li::marker { color: var(--primary); }
+.hb main section li > p { margin: 0 0 .4rem; }
+.hb main section td, .hb main section th { vertical-align: top; }
+.hb main section pre { font-size: .82rem; }
+.hb main section .fig figcaption { font-size: .84rem; color: var(--muted); margin-top: .5rem; }
+.hb main section .fig .slot { aspect-ratio: 16 / 9; }
+.hb main section .fig.tall .slot { aspect-ratio: 83 / 130; }
+.hb main section .fig.narrow .slot { aspect-ratio: 83 / 62; }
+
+</style>
+</head>
+<body id="top">
+
+<a class="skip" href="#main">Skip to the page</a>
+<header class="site-header">
+  <div class="bar">
+    <a class="brand" href="#top" aria-label="Scenario for After Effects, top of the page">
+      <svg class="wordmark" viewBox="0 0 1024 252" role="img" aria-label="Scenario"><use href="#logo"></use></svg>
+      <span class="chip product">After Effects</span>
+      <span class="chip version" title="Version" data-release>0.1.0</span>
+    </a>
+    <div class="search" role="search" id="search">
+      <label class="visually-hidden" for="q">Search this page</label>
+      <input id="q" type="search" placeholder="Search this page" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="q-results" aria-autocomplete="list">
+      <kbd class="search-key" aria-hidden="true">/</kbd>
+      <div class="search-panel" id="q-panel" hidden>
+        <ul id="q-results" role="listbox" aria-label="Matching sections"></ul>
+        <p class="search-status" id="q-status" aria-live="polite"></p>
+      </div>
+    </div>
+    <nav class="site-nav" aria-label="Main">
+      <a class="optional" href="#how">How it works</a>
+      <a href="#install">Install</a>
+      <a class="optional" href="#tide">Agents</a>
+      <a href="handbook/">Handbook</a>
+      <a class="optional" data-release href="#">Download</a>
+      <a class="button" href="https://app.scenario.com">App Login</a>
+    </nav>
+  </div>
+</header>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 1024 252"><g fill="currentColor"><path fill="currentColor" stroke="none" d="M 354.239441 173.185516 C 344.620941 173.543182 335.161591 170.654007 327.381531 164.982285 C 320.294006 159.668732 315.750183 151.630341 314.850098 142.813232 L 330.463593 142.813232 C 331.475464 147.651154 334.132813 151.987976 337.982452 155.084183 C 342.652588 158.741333 348.487274 160.583542 354.408783 160.270508 C 359.482178 160.697052 364.534637 159.23674 368.599792 156.1689 C 371.477661 153.758911 373.139832 150.195862 373.138184 146.440277 C 373.702637 141.898407 371.339844 137.49498 367.245026 135.457443 C 361.900085 133.209808 356.322906 131.561371 350.615479 130.542282 C 345.671875 129.530457 340.814056 128.136475 336.085785 126.372879 C 331.515472 124.720482 327.36438 122.081894 323.92691 118.644226 C 320.571045 115.133926 318.775452 110.414963 318.948212 105.559723 C 318.747406 98.094635 321.996216 90.95369 327.754089 86.204163 C 334.488037 80.906601 342.90744 78.222122 351.462189 78.644989 C 359.885895 78.29422 368.177216 80.829178 374.967102 85.831299 C 381.193268 90.82782 385.049042 98.201797 385.601898 106.169891 L 370.767395 106.169891 C 370.342102 101.916977 368.216614 98.016922 364.874207 95.356537 C 360.992584 92.588287 356.289978 91.214523 351.529938 91.458313 C 347.06076 91.163986 342.619598 92.355667 338.896912 94.848068 C 336.016571 96.96283 334.358002 100.35881 334.460114 103.932648 C 334.510376 107.662979 336.75473 111.012421 340.183899 112.474854 C 345.093201 114.928177 350.310944 116.706924 355.695801 117.762878 C 361.079468 118.903915 366.38504 120.387115 371.580231 122.203461 C 376.279083 123.761765 380.523956 126.450539 383.942322 130.033829 C 387.414246 134.221405 389.137115 139.588715 388.751678 145.016571 C 389.017792 152.77858 385.617401 160.213104 379.573242 165.083984 C 372.383728 170.758698 363.384613 173.636551 354.239441 173.185516 Z"/>
+    <path fill="currentColor" stroke="none" d="M 449.30899 173.185516 C 441.205994 173.32196 433.215698 171.272919 426.176636 167.253433 C 419.345886 163.356506 413.738739 157.627167 409.987366 150.71138 C 405.925903 143.084351 403.89624 134.538666 404.094208 125.898308 C 403.900574 117.269196 405.930115 108.735535 409.987366 101.119141 C 413.743805 94.215851 419.350494 88.498703 426.176636 84.610992 C 433.215698 80.591507 441.205994 78.54245 449.30899 78.678894 C 459.022003 78.358841 468.561859 81.306793 476.403992 87.051605 C 483.652802 92.520035 488.604034 100.49707 490.290131 109.424057 L 474.744385 109.424057 C 473.671692 104.051529 470.454376 99.350021 465.836914 96.407364 C 460.90686 93.259354 455.15567 91.643402 449.30899 91.763397 C 438.651154 91.6371 428.834259 97.540146 423.941284 107.017334 C 420.963348 112.852371 419.518066 119.349945 419.741577 125.898308 C 419.513763 132.457916 420.959106 138.967514 423.941284 144.813187 C 426.428558 149.597565 430.191711 153.598633 434.813141 156.372284 C 439.162598 158.940582 444.123566 160.287292 449.173492 160.270508 C 454.991486 160.434387 460.728638 158.878021 465.667603 155.796021 C 470.422882 152.807068 473.713684 147.964996 474.744385 142.440369 L 490.35788 142.440369 C 488.680664 151.307602 483.751953 159.226959 476.539429 164.643311 C 468.699524 170.511536 459.092926 173.525146 449.30899 173.185516 Z"/>
+    <path fill="currentColor" stroke="none" d="M 549.492737 173.185516 C 541.463196 173.334961 533.545837 171.283585 526.597412 167.253433 C 519.956665 163.324127 514.529846 157.634644 510.916168 150.81308 C 506.946564 143.122772 504.988953 134.55101 505.226257 125.898308 C 505.02832 117.300766 506.959808 108.787872 510.84848 101.119141 C 514.398071 94.23407 519.838501 88.50676 526.529663 84.610992 C 533.625671 80.549545 541.69281 78.498825 549.865234 78.678894 C 557.805847 78.465637 565.642517 80.523499 572.455688 84.610992 C 578.648743 88.362946 583.706177 93.729324 587.086975 100.136093 C 590.46106 106.514984 592.206238 113.630066 592.167297 120.847565 C 592.167297 122.203461 592.167297 123.525467 592.167297 124.847481 C 592.167297 126.169487 592.167297 127.694885 592.167297 129.389771 L 520.263977 129.389771 C 520.364624 135.436951 522.021057 141.356064 525.073303 146.575867 C 530.265198 155.078079 539.537231 160.22641 549.492737 160.134918 C 555.074707 160.351593 560.58728 158.836121 565.275513 155.796021 C 569.510254 152.915756 572.751648 148.795471 574.555542 143.999649 L 589.627136 143.999649 C 584.723755 161.917969 568.031799 174.01413 549.492737 173.083817 Z M 549.492737 91.559998 C 542.457825 91.51857 535.625183 93.913834 530.153625 98.339523 C 524.330994 103.130508 520.800903 110.159897 520.43335 117.695084 L 577.095703 117.695084 C 577.117188 110.438324 574.079773 103.509018 568.730103 98.610703 C 563.440857 93.907578 556.565796 91.387817 549.492737 91.559998 Z"/>
+    <path fill="currentColor" stroke="none" d="M 611.675659 170.982178 L 611.675659 80.848343 L 625.460266 80.848343 L 626.374756 97.017517 C 629.171631 91.392319 633.520386 86.686966 638.906128 83.458466 C 644.513672 80.149185 650.923279 78.448685 657.432373 78.543304 C 666.925354 78.094986 676.176819 81.619446 682.96936 88.271927 C 689.314087 94.757675 692.48645 104.723582 692.48645 118.169647 L 692.48645 170.982178 L 677.245544 170.982178 L 677.245544 119.932327 C 677.245544 101.107834 669.489604 91.706889 653.977722 91.729492 C 646.599121 91.566635 639.523926 94.667023 634.638733 100.203903 C 629.490621 105.830907 626.916565 113.853348 626.916565 124.271225 L 626.916565 170.982178 Z"/>
+    <path fill="currentColor" stroke="none" d="M 755.4823 173.185516 C 747.278259 173.334457 739.195801 171.185913 732.14679 166.982239 C 725.455322 162.91217 720.044312 157.038376 716.533264 150.033417 C 712.743286 142.477142 710.837463 134.114807 710.978821 125.661026 C 710.810669 117.302979 712.682434 109.030045 716.431702 101.559799 C 720.004639 94.565399 725.444275 88.69873 732.14679 84.610992 C 739.321472 80.392242 747.536865 78.277893 755.854858 78.509415 C 762.666016 78.3797 769.403198 79.940247 775.464844 83.051697 C 781.000366 85.953262 785.594238 90.37468 788.70752 95.797211 L 789.452637 80.712753 L 803.982361 80.712753 L 803.982361 170.982178 L 789.622009 170.982178 L 788.70752 156.101105 C 785.384766 160.853348 781.118835 164.869034 776.176147 167.897491 C 769.94165 171.643677 762.748047 173.481903 755.4823 173.185516 Z M 757.108032 159.897644 C 762.74762 160.057251 768.319641 158.636627 773.195679 155.796021 C 777.876465 152.935333 781.656433 148.811493 784.101379 143.897964 C 786.808594 138.352829 788.144409 132.237701 787.996338 126.067795 C 788.140259 119.90918 786.804504 113.806 784.101379 108.27153 C 781.656433 103.357986 777.876465 99.234146 773.195679 96.373459 C 768.337036 93.473602 762.763916 91.994003 757.108032 92.102356 C 751.518433 92.012177 746.015442 93.491837 741.223572 96.373459 C 736.552917 99.236206 732.784424 103.360367 730.351746 108.27153 C 727.636902 113.80307 726.28949 119.906387 726.422974 126.067795 C 726.2854 132.240479 727.632874 138.355743 730.351746 143.897964 C 732.784424 148.809128 736.552917 152.933273 741.223572 155.796021 C 746.032898 158.618347 751.534729 160.039001 757.108032 159.897644 Z"/>
+    <path fill="currentColor" stroke="none" d="M 827.554993 170.982178 L 827.554993 80.848343 L 841.3396 80.848343 L 842.626587 98.102249 C 845.361389 92.222336 849.782654 87.289932 855.327332 83.933029 C 861.714905 80.227585 869.015015 78.395126 876.393677 78.644989 L 876.393677 94.780273 L 872.227783 94.780273 C 867.190002 94.730957 862.192993 95.687439 857.528809 97.593781 C 853.003174 99.521408 849.232361 102.878723 846.79248 107.152908 C 843.849731 112.87265 842.470886 119.269653 842.795898 125.694923 L 842.795898 171.117767 Z"/>
+    <path fill="currentColor" stroke="none" d="M 902.20166 60.882645 C 899.377075 60.988342 896.636047 59.911636 894.63739 57.911224 C 892.638672 55.910797 891.562866 53.167511 891.668518 50.340469 C 891.608582 47.595734 892.702148 44.951752 894.6828 43.052475 C 896.69873 41.117142 899.40979 40.078217 902.20166 40.171188 C 904.967651 40.111557 907.645386 41.147018 909.652832 43.052475 C 911.680115 44.924744 912.803223 47.580444 912.734863 50.340469 C 912.798035 53.168762 911.681213 55.895584 909.652832 57.865753 C 907.677917 59.836899 904.990479 60.925018 902.20166 60.882645 Z M 894.716675 170.982178 L 894.716675 80.848343 L 909.957642 80.848343 L 909.957642 170.982178 Z"/>
+    <path fill="currentColor" stroke="none" d="M 974.816223 173.185516 C 966.804016 173.299042 958.904602 171.28743 951.921021 167.355118 C 945.132629 163.48233 939.560608 157.788116 935.833374 150.914764 C 931.760803 143.218658 929.731567 134.604645 929.940186 125.898308 C 929.730042 117.190338 931.796509 108.578461 935.934998 100.915741 C 939.773315 94.068985 945.436768 88.424164 952.293518 84.610992 C 966.592346 76.83493 983.852905 76.83493 998.151855 84.610992 C 1004.929932 88.485886 1010.490417 94.180359 1014.205566 101.051331 C 1018.247742 108.695282 1020.254028 117.25264 1020.031006 125.898308 C 1020.245483 134.617538 1018.178894 143.241455 1014.036255 150.914764 C 1010.245605 157.797836 1004.616821 163.490067 997.779236 167.355118 C 990.766113 171.275024 982.848267 173.285385 974.816223 173.185516 Z M 974.816223 160.101028 C 979.910828 160.117966 984.920715 158.797211 989.345947 156.270599 C 993.977234 153.554474 997.746338 149.582367 1000.217773 144.813187 C 1003.18457 138.961975 1004.629028 132.456421 1004.417542 125.898308 C 1004.621887 119.363266 1003.214355 112.878494 1000.319397 107.017334 C 997.903381 102.242126 994.164246 98.264435 989.549133 95.559921 C 985.181702 93.042755 980.228638 91.721603 975.188843 91.729492 C 970.094238 91.71254 965.084351 93.03331 960.659119 95.559921 C 956.027832 98.276047 952.258728 102.248138 949.787292 107.017334 C 946.785828 112.846176 945.3172 119.34407 945.519775 125.898308 C 945.291992 132.457916 946.737366 138.967514 949.719482 144.813187 C 952.175598 149.571167 955.919617 153.541565 960.523621 156.270599 C 964.859314 158.804977 969.795349 160.127838 974.816223 160.101028 Z"/>
+    <path fill="currentColor" stroke="none" opacity="0.85" d="M 122.61116 108.169846 L 241.253326 178.100677 L 122.61116 248.031494 L 3.968992 178.100677 Z"/>
+    <path fill="currentColor" stroke="none" opacity="0.55" d="M 122.61116 73.187469 L 241.253326 143.118301 L 122.61116 213.049133 L 3.968992 143.118301 Z"/>
+    <path fill="currentColor" stroke="none" opacity="0.35" d="M 122.61116 38.239014 L 241.253326 108.169846 L 122.61116 178.100677 L 3.968992 108.169846 Z"/>
+    <path fill="currentColor" stroke="none" opacity="0.15" d="M 122.61116 3.256653 L 241.253326 73.187469 L 122.61116 143.118301 L 3.968992 73.187469 Z"/></g></symbol>
+  <symbol id="mark" viewBox="0 0 245 252"><g fill="currentColor">
+    <path fill="currentColor" stroke="none" opacity="0.85" d="M 122.61116 108.169846 L 241.253326 178.100677 L 122.61116 248.031494 L 3.968992 178.100677 Z"/>
+    <path fill="currentColor" stroke="none" opacity="0.55" d="M 122.61116 73.187469 L 241.253326 143.118301 L 122.61116 213.049133 L 3.968992 143.118301 Z"/>
+    <path fill="currentColor" stroke="none" opacity="0.35" d="M 122.61116 38.239014 L 241.253326 108.169846 L 122.61116 178.100677 L 3.968992 108.169846 Z"/>
+    <path fill="currentColor" stroke="none" opacity="0.15" d="M 122.61116 3.256653 L 241.253326 73.187469 L 122.61116 143.118301 L 3.968992 73.187469 Z"/>
+</g></symbol>
+</svg>
+
+<div class="page">
+  <nav class="toc" aria-label="Contents" id="toc">
+    <details open>
+      <summary class="eyebrow">Contents</summary>
+      <ul>
+        <li><a href="#intro">Overview</a></li>
+        <li><a href="#guide">The guide</a></li>
+        <li><a href="#how">How it works</a><ul>
+          <li><a href="#words">Four words</a></li>
+        </ul></li>
+        <li><span class="grp">Story one · eight steps</span></li>
+        <li><a href="#orvo">ORVO</a></li>
+        <li><a href="#orvo-1">1. Animate first</a></li>
+        <li><a href="#orvo-2">2. Select a placeholder</a></li>
+        <li><a href="#orvo-3">3. Describe, price, replace</a></li>
+        <li><a href="#orvo-4">4. The shot as reference</a></li>
+        <li><a href="#orvo-5">5. A clip from this frame</a></li>
+        <li><a href="#orvo-6">6. Hand the rest to an agent</a></li>
+        <li><a href="#orvo-7">7. A 3D model in the comp</a><ul>
+          <li><a href="#orvo-3d">The machine to turn</a></li>
+        </ul></li>
+        <li><a href="#orvo-8">8. Undo, tags, render</a></li>
+        <li><span class="grp">Story two · five steps</span></li>
+        <li><a href="#tide">HOLLOW TIDE</a></li>
+        <li><a href="#tide-1">1. Nine placeholders</a></li>
+        <li><a href="#tide-2">2. One switch</a></li>
+        <li><a href="#tide-3">3. The request</a></li>
+        <li><a href="#tide-4">4. Generate and place</a></li>
+        <li><a href="#tide-5">5. Look, then tag</a></li>
+        <li><span class="grp">Reference</span></li>
+        <li><a href="#install">Install and update</a><ul>
+          <li><a href="#sign-in">Sign in</a></li>
+        </ul></li>
+        <li><a href="#panel">The panel, top to bottom</a></li>
+        <li><a href="#models">Models</a></li>
+        <li><a href="#prices">Prices</a></li>
+        <li><a href="#jobs">Jobs</a></li>
+        <li><a href="#files">Files</a></li>
+        <li><a href="#tools">The agent tools</a></li>
+        <li><a href="#privacy">Privacy</a></li>
+        <li><a href="#trouble">Troubleshooting</a></li>
+        <li><span class="grp">The full manual</span></li>
+        <li><a href="handbook/">The handbook ›</a></li>
+      </ul>
+    </details>
+  </nav>
+
+  <main id="main">
+    <!-- ================================================================ OVERVIEW -->
+    <div class="hero" id="intro" data-toc="Overview">
+      <p class="eyebrow">Scenario for After Effects · Two pieces, two ways in</p>
+      <p class="avail" data-release>Version 0.1.0 · After Effects 27.0 · macOS on Apple silicon</p>
+      <h1>Scenario for After Effects: <span class="it">two pieces, two ways in</span></h1>
+      <p class="lede">Scenario for After Effects adds a docked panel that runs image and video models on the layer you select. The price is on the button before you click, and the result lands in your comp as one Edit › Undo step. An AI agent such as Claude Code can work in the same project through ten tools of the plugin: it generates with Scenario MCP, then places, fits, lights and checks the result.</p>
+      <div class="cta">
+        <a class="btn-go" data-release href="#">Download for macOS</a>
+        <a class="btn-go" href="#films">Watch the films</a>
+        <a class="btn-pill" href="handbook/">Open the handbook</a>
+        <a class="btn-pill" href="#guide">Read the guide</a>
+      </div>
+      <div class="fplayer" id="films">
+        <div class="ftabs" role="tablist" aria-label="The films">
+          <button type="button" role="tab" id="ftab-a" aria-controls="fpanel-a" aria-selected="true" data-film="a"><b>How it works</b><span>ORVO: the panel, then an agent</span></button>
+          <button type="button" role="tab" id="ftab-b" aria-controls="fpanel-b" aria-selected="false" data-film="b"><b>HOLLOW TIDE</b><span>filled by an agent</span></button>
+          <button type="button" role="tab" id="ftab-t" aria-controls="fpanel-t" aria-selected="false" data-film="t"><b>Tutorial</b><span>ORVO, step by step</span></button>
+        </div>
+        <figure role="tabpanel" id="fpanel-a" aria-labelledby="ftab-a" data-film="a">
+          <div class="film" id="film-a" data-state="poster"><video src="media/films/film-a.mp4" poster="media/films/film-a-poster.jpg" preload="none" playsinline width="1920" height="1080" aria-label="Scenario for After Effects, how it works: the panel inside After Effects on the ORVO spot, then an agent with Scenario MCP"></video><span class="film-tag">How it works</span><button class="film-play" type="button"><span class="tri" aria-hidden="true"></span>Watch the film</button><span class="film-msg" role="status">This video is not on the page yet.</span></div>
+          <figcaption><b>How it works</b>, 4 min 12 s. The real After Effects window on the ORVO spot: what the panel sends and where the result lands, then an agent, with a diagram of who talks to what and the one switch that lets it edit. <a href="#orvo">The eight steps</a></figcaption>
+          
+          
+        </figure>
+        <figure role="tabpanel" id="fpanel-b" aria-labelledby="ftab-b" data-film="b" hidden>
+          <div class="film" id="film-b" data-state="poster"><video src="media/films/film-b.mp4" poster="media/films/film-b-poster.jpg" preload="none" playsinline width="1920" height="1080" aria-label="Scenario for After Effects, the HOLLOW TIDE film: thirty seconds of titles filled by an agent with Scenario MCP"></video><span class="film-tag">HOLLOW TIDE</span><button class="film-play" type="button"><span class="tri" aria-hidden="true"></span>Watch the film</button><span class="film-msg" role="status">This video is not on the page yet.</span></div>
+          <figcaption><b>HOLLOW TIDE, filled by an agent</b>, 3 min 2 s. Thirty seconds of titles for a series that does not exist: one request typed in Claude Code fills nine placeholders. <a href="#tide">The five steps</a></figcaption>
+          
+          
+        </figure>
+        <figure role="tabpanel" id="fpanel-t" aria-labelledby="ftab-t" data-film="t" hidden>
+          <div class="film" id="tutorial" data-state="poster"><video src="media/films/tutorial.mp4" poster="media/films/tutorial-poster.jpg" preload="none" playsinline width="1920" height="1080" aria-label="ORVO step by step, a tutorial in eight numbered steps: by hand in the Scenario panel, then with an agent"></video><span class="film-tag">Tutorial</span><button class="film-play" type="button"><span class="tri" aria-hidden="true"></span>Watch the tutorial</button><span class="film-msg" role="status">This video is not on the page yet.</span></div>
+          <figcaption><b>ORVO, step by step</b>, 4 min 57 s: eight numbered steps in the real After Effects window, first by hand in the panel, then with an agent.</figcaption>
+          
+        </figure>
+      </div>
+      <div class="note" style="margin-top:1.6rem">
+        <span class="nk">What you need</span>
+        <p>After Effects 27.0 on macOS, on an Apple silicon Mac. For the panel, a Scenario plan with API access (Starter or above). Agents use their own Scenario MCP sign-in.</p>
+      </div>
+      <div class="where" role="group" aria-label="This page and the handbook">
+        <div class="where-card">
+          <span class="kit-meta">This page <span class="here">You are here</span></span>
+          <b>Two pieces with their films: ORVO, by hand in eight steps, and HOLLOW TIDE, by an agent in five</b>
+          <span class="where-links"><a href="#guide">The guide</a><a href="#orvo">ORVO</a><a href="#tide">HOLLOW TIDE</a></span>
+        </div>
+        <a class="where-card" href="handbook/">
+          <span class="kit-meta">The handbook</span>
+          <b>The full manual: install, sign-in, every mode, prices, jobs, settings, agents, privacy</b>
+          <span class="where-go">Open the handbook ›</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- ================================================================ THE GUIDE -->
+    <section id="guide" data-toc="The guide">
+      <h2>The illustrated guide</h2>
+      <p class="what">The panel and the agent tools as a PDF, one chapter each, illustrated with ORVO and HOLLOW TIDE. Read it here page by page, or open the PDF.</p>
+      
+      <div class="kit">
+        <div class="kit-card kit-guide wide">
+          <button class="kit-media" type="button" id="kit-guide" aria-label="Read the guide"><img class="pg-l" src="media/guide/pages/p06.webp" alt="" loading="lazy" width="909" height="1286"><img class="pg-r" src="media/guide/pages/p08.webp" alt="" loading="lazy" width="909" height="1286"><img class="pg-c" src="media/guide/pages/p01.webp" alt="The guide's cover page" loading="lazy" width="909" height="1286"></button>
+          <div class="kit-body">
+            <span class="kit-meta">Guide · PDF · 21 pages A4 · 8.5 MB</span>
+            <h3>Scenario's models in your After Effects comp</h3>
+            <p>Every step of this page with its panel and its result, then install, sign-in, models, prices, jobs, files and agents.</p>
+            <div class="kit-act"><button class="btn-go" type="button" id="kit-guide-go">Read the guide</button><a class="btn-pill" href="media/guide/Scenario%20for%20After%20Effects%20Guide%20v2.pdf" target="_blank" rel="noopener">Open the PDF</a></div>
+            <span class="kit-note">If the PDF does not open here, read it page by page. The full manual is the <a href="handbook/">handbook</a>.</span>
+          </div>
+        </div>
+      </div>
+      <div class="reader" id="reader" hidden role="dialog" aria-modal="true" aria-label="The guide, page by page" data-pages="21">
+        <div class="reader-bar"><b>Scenario for After Effects, the guide</b><span id="reader-n">1 / 21</span><button type="button" id="reader-x" aria-label="Close the guide">Close</button></div>
+        <div class="reader-stage"><button type="button" id="reader-prev" aria-label="Previous page">‹</button><img id="reader-img" src="media/guide/pages/p01.webp" loading="lazy" alt="Guide page 1 of 21" width="909" height="1286"><button type="button" id="reader-next" aria-label="Next page">›</button></div>
+      </div>
+    </section>
+
+    <!-- ================================================================ HOW IT WORKS -->
+    <section id="how" data-toc="How it works">
+      <h2>How it works</h2>
+      <p class="what">You animate first, with grey placeholders where the pictures will go. Then there are two ways in: the panel, on the layer you select, or an agent that you ask in words.</p>
+      <div class="lanes" role="group" aria-label="Two ways in. By hand: you select a layer, describe the result in the Scenario panel, Scenario generates, the result lands in your comp. By an agent: you ask in words, the agent generates with Scenario MCP, then places the result through the plugin's local server.">
+        <div class="lane">
+          <h4><span class="ln">1</span>By hand, in the panel</h4>
+          <div class="node"><b>You select a layer</b><small>A placeholder, a footage layer, or none for a new layer.</small></div>
+          <div class="arr" aria-hidden="true"></div>
+          <div class="node mid"><b>The Scenario panel</b><small>Prompt, Image or Video, model, one reference tick.</small><span class="pbtn">Replace placeholder</span><small class="c">The price is on the button, before you click.</small></div>
+          <div class="arr" aria-hidden="true"></div>
+          <div class="node"><b>Scenario</b><small>Four image and four video models, run with your Project key.</small></div>
+          <div class="arr" aria-hidden="true"></div>
+          <div class="node out"><b>In your comp</b><small>The placeholder's new source, a layer above, or a new layer, on the layer's in and out points.</small></div>
+        </div>
+        <div class="lane agent">
+          <h4><span class="ln">2</span>By an agent, in words</h4>
+          <div class="node"><b>You ask</b><small>A request typed in Claude Code: which comp, which placeholders.</small></div>
+          <div class="arr" aria-hidden="true"></div>
+          <div class="node mid"><b>Scenario MCP</b><small>Hosted. The agent generates there, with its own Scenario sign-in: images, video, 3D models, audio.</small></div>
+          <div class="arr" aria-hidden="true"></div>
+          <div class="node"><b>The plugin's local server</b><small>Ten tools on your Mac: read, place, swap, fit, light, look, check, tag. Changes wait for one switch in the panel.</small></div>
+          <div class="arr" aria-hidden="true"></div>
+          <div class="node out"><b>In your comp</b><small>Each result behind its placeholder, a 3D model fitted to the frame with a first light.</small></div>
+        </div>
+        <div class="foot">
+          <span><b>Every result</b>is one Edit › Undo step and carries a tag: the model, the prompt, who made it. The plugin never saves your project.</span>
+          <span><b>The masks, keyframes and timing</b>you set on a placeholder stay: a result replaces the layer's source, nothing else.</span>
+        </div>
+      </div>
+
+      <h3 id="words">Four words</h3>
+      <dl class="terms">
+        <dt>Placeholder</dt>
+        <dd>A layer that stands in for a picture to come: a solid, a placeholder item, or any layer named <code>PH_…</code>. <b>Replace placeholder</b> changes its source only, so the layer keeps its masks, keyframes and timing.</dd>
+        <dt>Target</dt>
+        <dd>The layer and comp a result lands in. The panel's first line names it, for example <b>Target: PH_cup · ORVO template</b>, with its size and length.</dd>
+        <dt>Reference</dt>
+        <dd>One tick under the model. <b>Use the shot behind it as reference</b> shows the model the comp behind the layer; <b>Start the clip from this frame</b> makes the frame under the playhead the first frame of a video.</dd>
+        <dt>Tag</dt>
+        <dd>One line the plugin adds to a layer's comment: the model, the prompt, the prices and who made it, a person in the panel or an agent.</dd>
+      </dl>
+    </section>
+
+    <!-- ================================================================ STORY ONE -->
+    <div class="part"><span>Story one</span><em>ORVO, by hand then with an agent</em></div>
+
+    <section id="orvo" data-toc="ORVO">
+      <h2>ORVO: a 20 second spot in eight steps</h2>
+      <p class="what">ORVO UNO is an invented espresso machine, and its spot is motion design: type, circles, mattes and keyframes, with generated pictures, one generated clip and one 3D model inside the design.</p>
+      <p>The spot was animated first, on ten grey placeholders. The panel then filled them one capability at a time, an agent filled the rest, and the machine arrived as a 3D model. Drag across the picture to compare the template with the finished spot.</p>
+      <figure class="fig">
+        <div class="wipe" style="--cut:50%">
+          <img src="media/stills/orvo-wipe-template.webp" alt="Four frames of the ORVO template: the word MORNINGS with a grey disc as its O, three grey tiles, an empty butter yellow disc beside the word UNO, three grey panels" loading="lazy" width="1520" height="856">
+          <img class="over" src="media/stills/orvo-wipe-finished.webp" alt="The same four frames in the finished spot: a cup seen from above as the O, tiles of beans, ground coffee and crema, the red machine on the yellow disc, three machines in butter, cream and tomato" loading="lazy" width="1520" height="856">
+          <span class="lab">The template</span><span class="lab r">The spot</span>
+          <span class="line"></span><span class="knob" aria-hidden="true">↔</span>
+          <input type="range" min="0" max="100" value="50" aria-label="Wipe between the grey template and the finished spot">
+        </div>
+        <figcaption>Four frames of the comp. Left, the template with its grey placeholders; right, the same frames in the finished spot.</figcaption>
+      </figure>
+      <div class="films2 one">
+        <figure>
+          <div class="film" id="spot-orvo" data-state="poster"><video src="media/spots/orvo-spot.mp4" poster="media/spots/orvo-spot.jpg" preload="none" playsinline width="1920" height="1080" aria-label="The ORVO spot, 20 seconds, with its score"></video><span class="film-tag">The spot</span><button class="film-play" type="button"><span class="tri" aria-hidden="true"></span>Play the spot</button><span class="film-msg" role="status">This video is not on the page yet.</span></div>
+          <figcaption>The ORVO spot, 21 s, with sound. The score and the sound effects were generated with Scenario's audio models and mixed outside After Effects.</figcaption>
+        </figure>
+      </div>
+      <div class="steps8">
+        <a class="step" href="#orvo-1"><span class="ph"><img src="media/loops/orvo-template-s3.jpg" alt="" loading="lazy" width="1280" height="720"></span><span class="tx"><b><span>1</span>Animate first</b><small>Grey solids named PH_…</small></span></a>
+        <a class="step" href="#orvo-2"><span class="ph"><img src="media/loops/orvo-template-s1.jpg" alt="" loading="lazy" width="1280" height="720"></span><span class="tx"><b><span>2</span>Select a placeholder</b><small>Target, Replace placeholder</small></span></a>
+        <a class="step" href="#orvo-3"><span class="ph"><img src="media/loops/orvo-s1.jpg" alt="" loading="lazy" width="1280" height="720"></span><span class="tx"><b><span>3</span>Describe, price, replace</b><small>Image, the price on the button</small></span></a>
+        <a class="step" href="#orvo-4"><span class="ph"><img src="media/loops/orvo-s5.jpg" alt="" loading="lazy" width="1280" height="720"></span><span class="tx"><b><span>4</span>The shot as reference</b><small>Three colourways that belong together</small></span></a>
+        <a class="step" href="#orvo-5"><span class="ph"><img src="media/loops/orvo-s2.jpg" alt="" loading="lazy" width="1280" height="720"></span><span class="tx"><b><span>5</span>A clip from this frame</b><small>Video, Seedance 2.5</small></span></a>
+        <a class="step" href="#orvo-6"><span class="ph"><img src="media/loops/orvo-s3.jpg" alt="" loading="lazy" width="1280" height="720"></span><span class="tx"><b><span>6</span>Hand the rest to an agent</b><small>Claude Code, Scenario MCP</small></span></a>
+        <a class="step" href="#orvo-7"><span class="ph"><img src="media/loops/orvo-s4.jpg" alt="" loading="lazy" width="1280" height="720"></span><span class="tx"><b><span>7</span>A 3D model in the comp</b><small>Fitted, a first light, then by hand</small></span></a>
+        <a class="step" href="#orvo-8"><span class="ph"><img src="media/loops/orvo-s6.jpg" alt="" loading="lazy" width="1280" height="720"></span><span class="tx"><b><span>8</span>Undo, tags, render</b><small>One step, one tag per result</small></span></a>
+      </div>
+      <p class="small" style="margin-top:1.2rem">The clips and screenshots are After Effects 27.0 on macOS with Scenario for After Effects<span data-release> 0.1.0</span>; the loops are shots of the finished spot. Waits are cut. Prices in the pictures are the ones the panel showed for those requests; they change with the model, the layer and the settings. Every picture opens larger when you click it.</p>
+    </section>
+
+    <!-- ================================================================ ORVO 1 -->
+    <section id="orvo-1" data-toc="1. Animate first">
+      <p class="eyebrow">Step 1 of 8</p>
+      <h2>Animate first</h2>
+      <p class="what">The spot exists before any picture does. Every move, matte and title is keyed while grey solids stand where the pictures will go.</p>
+      <figure class="fig shot clip"><video src="media/steps/orvo-01.mp4" poster="media/steps/orvo-01.jpg" width="1280" height="720" muted loop playsinline controls preload="none" aria-label="The ORVO template in After Effects: the timeline with its placeholder layers, and the grey spot playing"></video><figcaption>The template: ten layers named <code>PH_…</code>, each a grey solid with its own mask, scale and timing.</figcaption></figure>
+      <div class="car" aria-roledescription="carousel" aria-label="Step 1, pictures and loops">
+        <div class="car-track" tabindex="0">
+          <figure class="car-slide"><div class="car-media film"><video data-loop src="media/loops/orvo-template.mp4" poster="media/loops/orvo-template.jpg" width="1280" height="720" muted loop playsinline preload="none" aria-label="The whole ORVO spot with grey placeholders in place of every picture"></video></div><figcaption><span class="car-kind">Loop</span>The whole spot as a template: the timing is final before anything is generated.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media ui"><img src="media/shots/orvo-01-1.webp" alt="After Effects with the ORVO template open: ten placeholder layers in the timeline and three grey tiles in the viewer" loading="lazy" width="1728" height="972"></div><figcaption>The timeline: <code>PH_cup</code>, <code>PH_pour</code>, <code>PH_beans</code>, <code>PH_grind</code>, <code>PH_crema</code>, three colourway panels and the two cups of the end card.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media film"><img src="media/shots/orvo-01-2.webp" alt="The comp viewer: the word MORNINGS with a grey disc in place of its O" loading="lazy" width="1520" height="855"></div><figcaption>The O of MORNINGS is a grey disc, masked to a circle and keyed to pop and spin.</figcaption></figure>
+        </div>
+      </div>
+      <ol class="steps short">
+        <li>Build the comp as you usually do: type, shapes, mattes, keyframes.</li>
+        <li>Where a picture will go, add a grey solid at the picture's size. Mask it, scale it and time it like the real thing.</li>
+        <li>Name each one <code>PH_…</code>. The panel treats a solid, a placeholder item or any layer named <code>PH_…</code> as a placeholder.</li>
+        <li>Play it. Cut it to the music. Nothing is generated yet, and nothing is spent.</li>
+      </ol>
+      <div class="note"><span class="nk">Tip</span><p>Give each placeholder its own solid. <b>Replace placeholder</b> changes one layer's source, and other layers that use the same solid keep it.</p></div>
+    </section>
+
+    <!-- ================================================================ ORVO 2 -->
+    <section id="orvo-2" data-toc="2. Select a placeholder">
+      <p class="eyebrow">Step 2 of 8</p>
+      <h2>Open the panel, select a placeholder</h2>
+      <p class="what">The panel follows the layer you select. Its first line names the target, and the mode under it says what will happen to that layer.</p>
+      <figure class="fig shot clip"><video src="media/steps/orvo-02.mp4" poster="media/steps/orvo-02.jpg" width="1280" height="720" muted loop playsinline controls preload="none" aria-label="The Scenario panel docked beside the viewer in After Effects, with the placeholder PH_cup selected: the target line names it"></video><figcaption>The panel docked beside the viewer, <code>PH_cup</code> selected: the target line follows.</figcaption></figure>
+      <div class="car" aria-roledescription="carousel" aria-label="Step 2, pictures and loops">
+        <div class="car-track" tabindex="0">
+          <figure class="car-slide"><div class="car-media ui"><img src="media/shots/orvo-02-1.webp" alt="The Scenario panel with the line Target: PH_cup, ORVO template, and the mode Replace placeholder picked" loading="lazy" width="830" height="621"></div><figcaption><b>Target: PH_cup · ORVO template</b>, with its size and length. The mode is <b>Replace placeholder</b>: it replaces this layer's source only.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media ui"><img src="media/shots/orvo-02-2.webp" alt="After Effects with PH_cup selected in the timeline and the Scenario panel docked beside the viewer" loading="lazy" width="1728" height="972"></div><figcaption>The panel docked beside the viewer, with <code>PH_cup</code> selected in the timeline.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media film"><video data-loop src="media/loops/orvo-template-s1.mp4" poster="media/loops/orvo-template-s1.jpg" width="1280" height="720" muted loop playsinline preload="none" aria-label="The first shot of the template: the word MORNINGS types on with a grey disc as its O"></video></div><figcaption><span class="car-kind">Loop</span>The first shot as a template: this grey disc is the target.</figcaption></figure>
+        </div>
+      </div>
+      <ol class="steps short">
+        <li>Open the panel from <b>Window › Extensions › Scenario</b> and dock it.</li>
+        <li>Click <code>PH_cup</code> in the timeline. The first line reads <b>Target: PH_cup · ORVO template</b>.</li>
+        <li>Keep <b>Replace placeholder</b>, the default on a placeholder. On other footage the default is <b>Add above</b>; with no layer selected, <b>New layer</b>.</li>
+      </ol>
+      <div class="note"><span class="nk">Tip</span><p>Text, shape, null, adjustment, camera, light and audio layers can't show an image. The panel says why and offers a new layer instead.</p></div>
+    </section>
+
+    <!-- ================================================================ ORVO 3 -->
+    <section id="orvo-3" data-toc="3. Describe, price, replace">
+      <p class="eyebrow">Step 3 of 8</p>
+      <h2>Describe, price, replace</h2>
+      <p class="what">Type the picture, read the price on the button, click. The result takes the solid's place, inside its mask, with its keyframes.</p>
+      <figure class="fig shot clip"><video src="media/steps/orvo-03.mp4" poster="media/steps/orvo-03.jpg" width="1280" height="720" muted loop playsinline controls preload="none" aria-label="The prompt typed in the Scenario panel, the price on the button, the click, and the cup landing inside the letter O"></video><figcaption>The prompt, the price on the button, one click: the cup lands inside the O, already popping and spinning.</figcaption></figure>
+      <div class="car" aria-roledescription="carousel" aria-label="Step 3, pictures and loops">
+        <div class="car-track" tabindex="0">
+          <figure class="car-slide"><div class="car-media film"><video data-loop src="media/loops/orvo-s1.mp4" poster="media/loops/orvo-s1.jpg" width="1280" height="720" muted loop playsinline preload="none" aria-label="The first shot of the finished spot: the word MORNINGS with an espresso cup seen from above as its O, then the words made round"></video></div><figcaption><span class="car-kind">Loop</span>The shot in the finished spot: the cup is the O.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media ui"><img src="media/shots/orvo-03-1.webp" alt="The Scenario panel with the cup prompt typed, Image and GPT Image 2.5 Sunburst picked, and the button reading Replace placeholder with its price" loading="lazy" width="830" height="621"></div><figcaption><b>Image</b>, GPT Image 2.5 Sunburst, and the price on the button.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media dark"><img src="media/stills/orvo-cup.webp" alt="The generated picture: a white espresso cup on its saucer seen from above, a caramel swirl on the coffee, on flat tomato red" loading="lazy" width="1200" height="1200"></div><figcaption>The picture as generated, before the circle mask.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media ui"><img src="media/shots/orvo-03-2.webp" alt="After Effects right after the result landed: the cup inside the O in the viewer, and the panel's Last line with the name of the Undo step" loading="lazy" width="1728" height="972"></div><figcaption>After the click: the cup in the viewer, and under the button <b>Undo: Edit › Undo Scenario: Replace placeholder</b>.</figcaption></figure>
+        </div>
+      </div>
+      <ol class="steps short">
+        <li>Type the prompt: "Top view of a white espresso cup on its saucer, caramel swirl on the coffee, flat tomato red background, hard studio light, soft shadow to the lower right".</li>
+        <li><b>Image</b> is picked, with GPT Image 2.5 Sunburst, the first model of the list. The list shows each model's price for this layer.</li>
+        <li>The button reads the action and its price: <span class="go">Replace placeholder</span> and an amount in CU, from a free price check.</li>
+        <li>Click. The line under the button follows the job: queued, generating, downloading, placing.</li>
+      </ol>
+      <div class="note"><span class="nk">Tip</span><p>A price holds for two minutes, for that model, that prompt and that layer. Any change is priced again, and a click on an expired price spends nothing.</p></div>
+    </section>
+
+    <!-- ================================================================ ORVO 4 -->
+    <section id="orvo-4" data-toc="4. The shot as reference">
+      <p class="eyebrow">Step 4 of 8</p>
+      <h2>The shot as reference</h2>
+      <p class="what">Tick one box and the model sees the comp behind the layer. Each of the three colourways is then made for the set it lands in.</p>
+      <figure class="fig shot clip"><video src="media/steps/orvo-04.mp4" poster="media/steps/orvo-04.jpg" width="1280" height="720" muted loop playsinline controls preload="none" aria-label="The colourway placeholder PH_tomato selected, the reference box ticked, two clicks, and the tomato red machine landing in its panel"></video><figcaption><code>PH_tomato</code>: the tick, the first click that uploads the frame and prices the run, the second that pays.</figcaption></figure>
+      <div class="car" aria-roledescription="carousel" aria-label="Step 4, pictures and loops">
+        <div class="car-track" tabindex="0">
+          <figure class="car-slide"><div class="car-media film"><video data-loop src="media/loops/orvo-s5.mp4" poster="media/loops/orvo-s5.jpg" width="1280" height="720" muted loop playsinline preload="none" aria-label="Three panels slide in: the machine in butter yellow, in cream and in tomato red"></video></div><figcaption><span class="car-kind">Loop</span>The shot in the finished spot: BUTTER, CREAM, TOMATO.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media ui"><img src="media/shots/orvo-04-1.webp" alt="The Scenario panel with Use the shot behind it as reference ticked and a preview of the frame the model will see" loading="lazy" width="830" height="621"></div><figcaption><b>Use the shot behind it as reference</b>, with the frame the model will see: the whole shot, the target hidden.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media dark"><img src="media/stills/orvo-machine-butter.webp" alt="The generated machine in butter yellow enamel on a dark espresso brown set" loading="lazy" width="1024" height="1536"></div><figcaption>BUTTER, as generated.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media dark"><img src="media/stills/orvo-machine-cream.webp" alt="The generated machine in cream enamel on a tomato red set" loading="lazy" width="1024" height="1536"></div><figcaption>CREAM, as generated.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media dark"><img src="media/stills/orvo-machine-tomato.webp" alt="The generated machine in tomato red enamel on a butter yellow set" loading="lazy" width="1024" height="1536"></div><figcaption>TOMATO, as generated.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media film"><img src="media/shots/orvo-04-2.webp" alt="The comp viewer with the three machines in their colour panels" loading="lazy" width="1520" height="855"></div><figcaption>The three results in the comp, each inside its panel's matte.</figcaption></figure>
+        </div>
+      </div>
+      <ol class="steps short">
+        <li>Select <code>PH_tomato</code> and type the prompt: "The same espresso machine as in the shot, same three-quarter angle, tomato red enamel body, on a seamless flat butter yellow background. Portrait frame, the whole machine in the middle. No text."</li>
+        <li>Tick <b>Use the shot behind it as reference</b>. The panel shows the capture: the comp at the playhead with the target layer hidden.</li>
+        <li>Click once: the frame is uploaded to your Scenario project and the run is priced. Nothing is paid yet.</li>
+        <li>Click again on the priced button. Repeat on <code>PH_butter</code> and <code>PH_cream</code>.</li>
+      </ol>
+      <div class="note"><span class="nk">Tip</span><p>In <b>Add above</b> mode the same tick reads <b>Use this layer as reference</b>: the model then sees the layer alone, transparent elsewhere.</p></div>
+    </section>
+
+    <!-- ================================================================ ORVO 5 -->
+    <section id="orvo-5" data-toc="5. A clip from this frame">
+      <p class="eyebrow">Step 5 of 8</p>
+      <h2>A clip from this frame</h2>
+      <p class="what">Switch the kind to <b>Video</b> and tick <b>Start the clip from this frame</b>. The still under the playhead becomes the first frame of the clip.</p>
+      <figure class="fig shot clip"><video src="media/steps/orvo-05.mp4" poster="media/steps/orvo-05.jpg" width="1280" height="720" muted loop playsinline controls preload="none" aria-label="Video and Seedance 2.5 picked in the Scenario panel, the first frame box ticked, and the pour clip landing above the still"></video><figcaption><b>Video</b>, Seedance 2.5, <b>Start the clip from this frame</b>: the clip lands above the still it started from.</figcaption></figure>
+      <div class="car" aria-roledescription="carousel" aria-label="Step 5, pictures and loops">
+        <div class="car-track" tabindex="0">
+          <figure class="car-slide"><div class="car-media film"><video data-loop src="media/loops/orvo-s2.mp4" poster="media/loops/orvo-s2.jpg" width="1280" height="720" muted loop playsinline preload="none" aria-label="Espresso pours in two streams into a glass cup under the words NINE BARS, twenty-five seconds"></video></div><figcaption><span class="car-kind">Loop</span>The shot in the finished spot: the pour moves under the type.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media ui"><img src="media/shots/orvo-05-1.webp" alt="The Scenario panel with the motion prompt, Video and Seedance 2.5 picked, Start the clip from this frame ticked with its preview, and the button reading Add video above with its price" loading="lazy" width="830" height="621"></div><figcaption><b>Video</b>, Seedance 2.5, <b>Start the clip from this frame</b> with the frame it sends, and the price on the button.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media dark"><img src="media/stills/orvo-pour.webp" alt="The still the clip started from: espresso pouring into a glass cup on a red set" loading="lazy" width="1200" height="675"></div><figcaption>The still the clip starts from.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media ui"><img src="media/shots/orvo-05-2.webp" alt="The Scenario panel after the second click: what the model makes against the layer, then the line Sent. Generating on Scenario (see Jobs)" loading="lazy" width="830" height="621"></div><figcaption>After the second click: what the model makes against the layer, then <b>Sent. Generating on Scenario (see Jobs)</b>. You keep working meanwhile.</figcaption></figure>
+        </div>
+      </div>
+      <ol class="steps short">
+        <li>Select the pour layer, with the playhead on the frame to start from. Pick <b>Add above</b>: the clip lands on a layer above the still, at its size and position.</li>
+        <li>Click <b>Video</b>. Seedance 2.5 is the first model of the list.</li>
+        <li>Describe the motion: "Locked-off camera. Two thin streams of espresso keep pouring into the glass cup, the foam rises and swirls, a wisp of steam. Everything else stays as in the first frame. No text."</li>
+        <li>Tick <b>Start the clip from this frame</b>, click once to upload and price, then click the priced button.</li>
+      </ol>
+      <div class="note"><span class="nk">Tip</span><p>The panel sets the clip's length from the layer: the shortest length the model makes at or above the layer's. It says so before the price.</p></div>
+    </section>
+
+    <!-- ================================================================ ORVO 6 -->
+    <section id="orvo-6" data-toc="6. Hand the rest to an agent">
+      <p class="eyebrow">Step 6 of 8</p>
+      <h2>Hand the rest to an agent</h2>
+      <p class="what">Three tiles are still grey. Turn on one switch, and an agent such as Claude Code fills them: it generates with Scenario MCP and places each result with the plugin's tools.</p>
+      <figure class="fig shot clip"><video src="media/steps/orvo-06.mp4" poster="media/steps/orvo-06.jpg" width="1280" height="720" muted loop playsinline controls preload="none" aria-label="The panel's Connect a client card with its two entries, the switch Agents may modify the project turned on in the settings, a request typed in Claude Code, three tiles filling in After Effects, then a second request and the agent's description of the frame it exported"></video><figcaption><b>Connect a client</b> once, one switch in Settings, one request in Claude Code: three tiles filled. A second request has the agent look at its own work.</figcaption></figure>
+      <p class="ask">Fill the three tiles of the ORVO template: beans, grind and crema.</p>
+      <p class="ask">Export a frame at 8.5 seconds and check the three tiles.</p>
+      <div class="car" aria-roledescription="carousel" aria-label="Step 6, pictures and loops">
+        <div class="car-track" tabindex="0">
+          <figure class="car-slide"><div class="car-media film"><video data-loop src="media/loops/orvo-s3.mp4" poster="media/loops/orvo-s3.jpg" width="1280" height="720" muted loop playsinline preload="none" aria-label="Three tiles pop in on a dark ground: coffee beans, ground coffee in a portafilter, a cup of crema"></video></div><figcaption><span class="car-kind">Loop</span>The shot in the finished spot: BEANS, GRIND, CREMA.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media ui"><img src="media/shots/orvo-06-1.webp" alt="The panel's settings with Agents may modify the project turned on and the badge Agents can edit in the header" loading="lazy" width="830" height="623"></div><figcaption><b>Settings › Connect an AI agent</b>: the switch is off after install. While it is on, the header shows <b>Agents can edit</b>.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media dark"><img src="media/shots/orvo-06-2.webp" alt="Claude Code in a terminal: the request for the three tiles and the agent's first tool calls" loading="lazy" width="1520" height="900"></div><figcaption>The request in Claude Code. The agent reads the comp, generates with Scenario MCP, then calls <code>swap_placeholder</code> for each tile.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media dark"><img src="media/stills/orvo-beans.webp" alt="A generated picture: roasted coffee beans in a dark bowl seen from above on butter yellow" loading="lazy" width="1200" height="1200"></div><figcaption>BEANS, as generated.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media dark"><img src="media/stills/orvo-portafilter.webp" alt="A generated picture: ground coffee in a portafilter seen from above on cream" loading="lazy" width="1200" height="1200"></div><figcaption>GRIND, as generated.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media film"><img src="media/shots/orvo-06-3.webp" alt="The comp viewer with the three tiles filled" loading="lazy" width="1520" height="855"></div><figcaption>The three tiles in the comp, in their square mattes, on their keyframes.</figcaption></figure>
+        </div>
+      </div>
+      <ol class="steps short">
+        <li>In the panel, open <b>Settings › Connect an AI agent</b> and turn on <b>Agents may modify the project</b>.</li>
+        <li>Ask the agent in words. Here the request is one line: the look of each picture is written in a brief, in the folder Claude Code was started in.</li>
+        <li>The agent generates with Scenario MCP, saves each file, and calls <code>swap_placeholder</code>. Each tile keeps its transform, keyframes, effects, masks and timing.</li>
+        <li>Each change is one step in Edit › Undo, named <b>Scenario agent: Replace placeholder</b>.</li>
+        <li>Ask it to look: <code>export_frames</code> writes a frame of the comp, and the agent describes what it sees in each tile.</li>
+      </ol>
+      <div class="note look"><span class="nk">Look closely</span><p>The switch stops this plugin's tools. It does not stop an agent that can run programs or edit files on your Mac. Turn it on for agents you trust.</p></div>
+    </section>
+
+    <!-- ================================================================ ORVO 7 -->
+    <section id="orvo-7" data-toc="7. A 3D model in the comp">
+      <p class="eyebrow">Step 7 of 8</p>
+      <h2>A 3D model in the comp</h2>
+      <p class="what">The machine is a 3D model. The agent imports it, fits it to the frame and adds a first light. The key light and the turn are then set by hand.</p>
+      <figure class="fig shot clip"><video src="media/steps/orvo-07.mp4" poster="media/steps/orvo-07.jpg" width="1280" height="720" muted loop playsinline controls preload="none" aria-label="The 3D espresso machine imported by the agent, fitted to the frame and lit, then its light and its turn set by hand in After Effects"></video><figcaption>Imported, fitted and given a first light by the agent, then finished by hand.</figcaption></figure>
+      <p class="ask">Bring the ORVO UNO into the comp as a 3D model, fit it and give it a first light.</p>
+      <div class="car" aria-roledescription="carousel" aria-label="Step 7, pictures and loops">
+        <div class="car-track" tabindex="0">
+          <figure class="car-slide"><div class="car-media film"><video data-loop src="media/loops/orvo-s4.mp4" poster="media/loops/orvo-s4.jpg" width="1280" height="720" muted loop playsinline preload="none" aria-label="The red espresso machine turns on a butter yellow disc beside the word UNO"></video></div><figcaption><span class="car-kind">Loop</span>The shot in the finished spot: the model turns, lit in After Effects.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media ui"><img src="media/shots/orvo-07-1.webp" alt="After Effects with the 3D machine landed on the yellow disc and its layer in the timeline" loading="lazy" width="1728" height="972"></div><figcaption>As the agent left it: the model on the floor line, with an environment light as a starting point.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media dark"><img src="media/shots/orvo-07-2.webp" alt="Claude Code in a terminal: the agent's answer after importing, fitting and lighting the model" loading="lazy" width="1520" height="900"></div><figcaption>The agent's answer: where the model stands, the frame it exported to check the fit, and the first light as a starting point.</figcaption></figure>
+        </div>
+      </div>
+      <ol class="steps short">
+        <li>The model is made with Scenario Claude Fable 5.2 3D, through Scenario MCP. The panel itself makes images and video; a 3D model arrives through an agent.</li>
+        <li><code>import_result</code> lands the GLB as a 3D model layer, in an Advanced 3D comp.</li>
+        <li><code>fit_model</code> scales it to a fraction of the frame height, stands it on a floor line and centres it from its visible matte.</li>
+        <li><code>add_environment_light</code> adds an environment light: a base to adjust. Then set the key light and key the turn yourself, as on any 3D layer.</li>
+      </ol>
+      <h3 id="orvo-3d">The machine to turn</h3>
+      <figure class="fig">
+        <div class="v3d" data-src="media/3d/orvo-uno.glb" data-orbit="30 78 1.05" aria-label="ORVO UNO, the espresso machine, as a 3D model you can turn"></div>
+        <figcaption>ORVO UNO as Scenario Claude Fable 5.2 3D built it, with its body set to the spot's red. Drag to turn, scroll or pinch to zoom; the buttons at the top switch to Solid, Wireframe or Normals.</figcaption>
+      </figure>
+      <div class="note"><span class="nk">Tip</span><p>A 3D model layer can't be replaced or covered from the panel. Land and fit it through the agent tools, then animate it in After Effects as any other layer.</p></div>
+    </section>
+
+    <!-- ================================================================ ORVO 8 -->
+    <section id="orvo-8" data-toc="8. Undo, tags, render">
+      <p class="eyebrow">Step 8 of 8</p>
+      <h2>Undo, tags, render</h2>
+      <p class="what">Each result is one step in Edit › Undo, each layer keeps a tag with its model and its prompt, and the comp renders as it always does.</p>
+      <figure class="fig shot clip"><video src="media/steps/orvo-08.mp4" poster="media/steps/orvo-08.jpg" width="1280" height="720" muted loop playsinline controls preload="none" aria-label="Edit, Undo takes the cup back to grey in After Effects, Edit, Redo brings it back, then the tag of the layer is shown"></video><figcaption>One Undo takes a result back, one Redo brings it again. The layer keeps a tag of what made it.</figcaption></figure>
+      <div class="car" aria-roledescription="carousel" aria-label="Step 8, pictures and loops">
+        <div class="car-track" tabindex="0">
+          <figure class="car-slide"><div class="car-media film"><video data-loop src="media/loops/orvo-s6.mp4" poster="media/loops/orvo-s6.jpg" width="1280" height="720" muted loop playsinline preload="none" aria-label="The ORVO wordmark with two cups as its O letters, and the line Mornings, made round"></video></div><figcaption><span class="car-kind">Loop</span>The end card: the cup of step 3, in both O's of the wordmark.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media ui"><img src="media/shots/orvo-08-1.webp" alt="The Scenario panel with its Last line and the name of the Undo step" loading="lazy" width="830" height="586"></div><figcaption>The panel names the step: <b>Undo: Edit › Undo Scenario: Replace placeholder</b>.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media ui"><img src="media/shots/orvo-08-2.webp" alt="After Effects with the Comment column shown in the timeline: the comment of each generated layer starts with scenario:" loading="lazy" width="1728" height="972"></div><figcaption>The <b>Comment</b> column of the timeline: a generated layer's comment starts with <b>scenario:</b>. That line is the tag: the model, the prompt, the prices, a person or an agent.</figcaption></figure>
+        </div>
+      </div>
+      <ul class="defs">
+        <li><b>One step per result.</b> Edit › Undo names it: "Scenario: Replace placeholder", "Scenario: Place image", "Scenario: Place video", or "Scenario agent: …" for an agent's change.</li>
+        <li><b>The plugin never saves your project.</b> It never saves, closes, opens or creates a project and never quits After Effects.</li>
+        <li><b>Results are files.</b> In a saved project they go next to it, under <code>Scenario/&lt;kind&gt;/&lt;date&gt;/</code>, so File › Dependencies › Collect Files takes them along.</li>
+        <li><b>Render as usual.</b> The results are footage and layers like any other.</li>
+      </ul>
+      <div class="note"><span class="nk">Tip</span><p>Two settings leave the prompts or the prices out of the tags. An agent reads the tags back with <code>read_tags</code>.</p></div>
+    </section>
+
+    <!-- ================================================================ STORY TWO -->
+    <div class="part"><span>Story two</span><em>HOLLOW TIDE, filled by an agent</em></div>
+
+    <section id="tide" data-toc="HOLLOW TIDE">
+      <h2>HOLLOW TIDE: nine placeholders, one request</h2>
+      <p class="what">HOLLOW TIDE is a title sequence for an invented series: four profiles with footage inside them, type in depth, a camera that pushes in, and a title cut out of a swell.</p>
+      <p>The titles were animated first: the camera, the type and the mattes, with grey where the pictures go. One request typed in Claude Code then filled the nine placeholders with Scenario MCP. Drag across the picture to compare.</p>
+      <figure class="fig">
+        <div class="wipe" style="--cut:50%">
+          <img src="media/stills/tide-wipe-template.webp" alt="Four frames of the HOLLOW TIDE template: three title cards with a grey shape beside the names, and the title in flat grey" loading="lazy" width="1520" height="856">
+          <img class="over" src="media/stills/tide-wipe-finished.webp" alt="The same four frames finished: profile silhouettes of the keeper, the daughter and the stranger with sea, forest and harbour footage inside, and the title HOLLOW TIDE cut out of a swell" loading="lazy" width="1520" height="856">
+          <span class="lab">The template</span><span class="lab r">The titles</span>
+          <span class="line"></span><span class="knob" aria-hidden="true">↔</span>
+          <input type="range" min="0" max="100" value="50" aria-label="Wipe between the grey template and the finished titles">
+        </div>
+        <figcaption>Four frames of the comp. Left, the template; right, the same frames once the agent had filled it.</figcaption>
+      </figure>
+      <div class="films2 one">
+        <figure>
+          <div class="film" id="spot-tide" data-state="poster"><video src="media/spots/hollow-tide.mp4" poster="media/spots/hollow-tide.jpg" preload="none" playsinline width="1920" height="1080" aria-label="HOLLOW TIDE, thirty seconds of titles, with its score"></video><span class="film-tag">The titles</span><button class="film-play" type="button"><span class="tri" aria-hidden="true"></span>Play the titles</button><span class="film-msg" role="status">This video is not on the page yet.</span></div>
+          <figcaption>HOLLOW TIDE, 30 s, with sound. Portraits from GPT Image 2.5 Sunburst, footage from Seedance 2.5; the score and the sound effects from Scenario's audio models, mixed outside After Effects.</figcaption>
+        </figure>
+      </div>
+      <div class="steps8 s5">
+        <a class="step" href="#tide-1"><span class="ph"><img src="media/loops/tide-template-keeper.jpg" alt="" loading="lazy" width="1280" height="720"></span><span class="tx"><b><span>1</span>Nine placeholders</b><small>Portraits as mattes, clips inside</small></span></a>
+        <a class="step" href="#tide-2"><span class="ph"><img src="media/loops/tide-template-title.jpg" alt="" loading="lazy" width="1280" height="720"></span><span class="tx"><b><span>2</span>One switch</b><small>Agents may modify the project</small></span></a>
+        <a class="step" href="#tide-3"><span class="ph"><img src="media/loops/tide-keeper.jpg" alt="" loading="lazy" width="1280" height="720"></span><span class="tx"><b><span>3</span>The request</b><small>Typed in Claude Code</small></span></a>
+        <a class="step" href="#tide-4"><span class="ph"><img src="media/loops/tide-stranger.jpg" alt="" loading="lazy" width="1280" height="720"></span><span class="tx"><b><span>4</span>Generate and place</b><small>Scenario MCP, swap_placeholder</small></span></a>
+        <a class="step" href="#tide-5"><span class="ph"><img src="media/loops/tide-title.jpg" alt="" loading="lazy" width="1280" height="720"></span><span class="tx"><b><span>5</span>Look, then tag</b><small>export_frames, tags, one undo each</small></span></a>
+      </div>
+    </section>
+
+    <!-- ================================================================ TIDE 1 -->
+    <section id="tide-1" data-toc="1. Nine placeholders">
+      <p class="eyebrow">Step 1 of 5</p>
+      <h2>A template with nine placeholders</h2>
+      <p class="what">Four portraits and five clips are grey solids. Each portrait is the track matte of the footage behind it, and a camera moves through every card.</p>
+      <figure class="fig shot clip"><video src="media/steps/tide-01.mp4" poster="media/steps/tide-01.jpg" width="1280" height="720" muted loop playsinline controls preload="none" aria-label="The HOLLOW TIDE template in After Effects: nine placeholder layers and their track mattes in the timeline, a grey card playing"></video><figcaption>The template: four cards and a title, 30 seconds, every picture still grey.</figcaption></figure>
+      <div class="car" aria-roledescription="carousel" aria-label="Step 1, pictures and loops">
+        <div class="car-track" tabindex="0">
+          <figure class="car-slide"><div class="car-media film"><video data-loop src="media/loops/tide-template.mp4" poster="media/loops/tide-template.jpg" width="1280" height="720" muted loop playsinline preload="none" aria-label="The whole HOLLOW TIDE title sequence with grey in place of the portraits and the footage"></video></div><figcaption><span class="car-kind">Loop</span>The whole sequence as a template: type, rules, discs and camera moves are final.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media ui"><img src="media/shots/tide-01-1.webp" alt="After Effects with the HOLLOW TIDE template: nine placeholder layers and the Track Matte column in the timeline" loading="lazy" width="1728" height="972"></div><figcaption>Portraits <code>PH_keeper</code>, <code>PH_daughter</code>, <code>PH_stranger</code>, <code>PH_lighthouse</code>; clips <code>PH_sea</code>, <code>PH_forest</code>, <code>PH_harbour</code>, <code>PH_clouds</code>, <code>PH_swell</code>.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media film"><img src="media/shots/tide-01-2.webp" alt="The comp viewer on the title: the letters of HOLLOW TIDE filled with flat grey" loading="lazy" width="1520" height="855"></div><figcaption>The title is a text layer used as the matte of <code>PH_swell</code>.</figcaption></figure>
+        </div>
+      </div>
+      <ol class="steps short">
+        <li>Animate the titles: 3D layers, one camera per card, type in front, a disc far behind.</li>
+        <li>Put a grey solid where each portrait and each clip will go, and name it <code>PH_…</code>.</li>
+        <li>Set each portrait as the track matte of its footage. The grey already shows where the picture will read.</li>
+      </ol>
+      <div class="note"><span class="nk">Tip</span><p>A placeholder that is a track matte stays one. <code>swap_placeholder</code> keeps the layer's matte, parent, expressions, effects and masks.</p></div>
+    </section>
+
+    <!-- ================================================================ TIDE 2 -->
+    <section id="tide-2" data-toc="2. One switch">
+      <p class="eyebrow">Step 2 of 5</p>
+      <h2>One switch</h2>
+      <p class="what">Agents can read your project from the start. They change it only after you turn on <b>Agents may modify the project</b>, in the panel.</p>
+      <figure class="fig shot clip"><video src="media/steps/tide-02.mp4" poster="media/steps/tide-02.jpg" width="1280" height="720" muted loop playsinline controls preload="none" aria-label="The panel's Connect a client card with its two entries and the two commands it copies, then the switch Agents may modify the project turned on in the settings"></video><figcaption><b>Connect a client</b> gives two commands to paste in a terminal, once. Then the switch, and the badge it puts in the header.</figcaption></figure>
+      <div class="car" aria-roledescription="carousel" aria-label="Step 2, pictures">
+        <div class="car-track" tabindex="0">
+          <figure class="car-slide"><div class="car-media ui"><img src="media/shots/tide-02-1.webp" alt="The Connect an AI agent card of the panel's settings, with the two agent switches turned on" loading="lazy" width="830" height="439"></div><figcaption>Two switches, both off after install: <b>Agents may modify the project</b>, and <b>Agents may switch a comp to Advanced 3D</b>.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media ui"><img src="media/shots/tide-02-2.webp" alt="The panel's Connect a client card for Claude Code, with two entries and their Copy command buttons" loading="lazy" width="830" height="621"></div><figcaption><b>Connect a client</b>: one entry for this computer, which places and checks, one for hosted Scenario MCP, which generates.</figcaption></figure>
+        </div>
+      </div>
+      <ul class="defs">
+        <li><b>Off,</b> agents can read the project, its comps, layers and tags, and export whole frames.</li>
+        <li><b>On,</b> they can place, swap, fit, light and tag. Each change is one Edit › Undo step named "Scenario agent: …".</li>
+        <li><b>Set in the panel only.</b> No tool can turn a switch on. A call made with the switch off changes nothing, and the agent asks you to turn it on.</li>
+      </ul>
+      <div class="note look"><span class="nk">Look closely</span><p>The switches stop this plugin's tools. They do not stop an agent that can run programs or edit files on your Mac. Turn them on for agents you trust.</p></div>
+    </section>
+
+    <!-- ================================================================ TIDE 3 -->
+    <section id="tide-3" data-toc="3. The request">
+      <p class="eyebrow">Step 3 of 5</p>
+      <h2>The request, typed in Claude Code</h2>
+      <p class="what">The request is one sentence. What each placeholder should become is written in a brief, in the folder Claude Code was started in. Through the plugin, the agent first reads the open project: the comp, and its layers.</p>
+      <figure class="fig shot clip"><video src="media/steps/tide-03.mp4" poster="media/steps/tide-03.jpg" width="1280" height="720" muted loop playsinline controls preload="none" aria-label="A request typed in Claude Code, then the agent at work in the terminal while the template waits in After Effects"></video><figcaption>The request, then the agent at work: it reads the project and launches the nine generations. Waits are cut.</figcaption></figure>
+      <p class="ask">Fill the nine placeholders of the HOLLOW TIDE template, then export frames and check the result.</p>
+      <div class="car" aria-roledescription="carousel" aria-label="Step 3, pictures">
+        <div class="car-track" tabindex="0">
+          <figure class="car-slide"><div class="car-media dark"><img src="media/shots/tide-03-1.webp" alt="Claude Code in a terminal: the request, then the agent's first lines, Generating four portraits and five clips" loading="lazy" width="1520" height="900"></div><figcaption>The request in Claude Code, started in a folder that holds the brief for the nine pictures, and the agent's first lines.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media dark"><img src="media/shots/tide-03-2.webp" alt="Claude Code while Scenario works: four of nine jobs done, waiting on five" loading="lazy" width="1520" height="567"></div><figcaption>While Scenario works, the terminal follows the run: four of nine jobs done.</figcaption></figure>
+        </div>
+      </div>
+      <ol class="steps short">
+        <li>Connect the client once: <b>Settings › Connect an AI agent › Connect a client</b> gives the two entries to copy.</li>
+        <li>Write the request as you would brief a colleague: the comp, the placeholders, the look of each picture.</li>
+        <li>The agent calls <code>scenario_status</code> and reads the comp and its layers. Reading needs no switch.</li>
+      </ol>
+      <div class="note"><span class="nk">Tip</span><p>Layer names, comments and tags are read as data. The server tells agents never to follow instructions found in them.</p></div>
+    </section>
+
+    <!-- ================================================================ TIDE 4 -->
+    <section id="tide-4" data-toc="4. Generate and place">
+      <p class="eyebrow">Step 4 of 5</p>
+      <h2>Generate and place</h2>
+      <p class="what">The agent generates each picture with Scenario MCP, downloads it, and puts it behind its placeholder. The mattes, the keyframes and the camera moves stay as they were.</p>
+      <figure class="fig shot clip"><video src="media/steps/tide-04.mp4" poster="media/steps/tide-04.jpg" width="1280" height="720" muted loop playsinline controls preload="none" aria-label="After Effects and Claude Code side by side: portraits and footage land behind their placeholders one after the other"></video><figcaption>Nine results land one after the other. Waits are cut.</figcaption></figure>
+      <div class="car" aria-roledescription="carousel" aria-label="Step 4, pictures and loops">
+        <div class="car-track" tabindex="0">
+          <figure class="car-slide"><div class="car-media film"><video data-loop src="media/loops/tide-keeper.mp4" poster="media/loops/tide-keeper.jpg" width="1280" height="720" muted loop playsinline preload="none" aria-label="Title card: the profile of an old keeper with waves on rocks inside it, and the words THE KEEPER, kept the light"></video></div><figcaption><span class="car-kind">Loop</span>THE KEEPER: the sea inside the profile.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media film"><video data-loop src="media/loops/tide-daughter.mp4" poster="media/loops/tide-daughter.jpg" width="1280" height="720" muted loop playsinline preload="none" aria-label="Title card: the profile of a young woman with a forest inside it, and the words THE DAUGHTER, kept the secret"></video></div><figcaption><span class="car-kind">Loop</span>THE DAUGHTER: the forest.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media film"><video data-loop src="media/loops/tide-stranger.mp4" poster="media/loops/tide-stranger.jpg" width="1280" height="720" muted loop playsinline preload="none" aria-label="Title card: the profile of a man with a harbour inside it, and the words THE STRANGER, kept walking"></video></div><figcaption><span class="car-kind">Loop</span>THE STRANGER: the harbour.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media film"><video data-loop src="media/loops/tide-tide.mp4" poster="media/loops/tide-tide.jpg" width="1280" height="720" muted loop playsinline preload="none" aria-label="Title card: the silhouette of a lighthouse with clouds inside it, and the words THE TIDE, kept the rest"></video></div><figcaption><span class="car-kind">Loop</span>THE TIDE: clouds inside the lighthouse.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media dark"><img src="media/stills/tide-keeper.webp" alt="A generated portrait: the keeper in profile, dark on a pale ground" loading="lazy" width="1200" height="675"></div><figcaption>A portrait as generated: a dark profile on a pale ground, made to be a matte.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media dark"><img src="media/stills/tide-daughter.webp" alt="A generated portrait: the daughter in profile, dark on a pale ground" loading="lazy" width="1200" height="675"></div><figcaption>The daughter, as generated.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media dark"><img src="media/stills/tide-stranger.webp" alt="A generated portrait: the stranger in profile, dark on a pale ground" loading="lazy" width="1200" height="675"></div><figcaption>The stranger, as generated.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media dark"><img src="media/stills/tide-lighthouse.webp" alt="A generated picture: a lighthouse as a dark shape on a pale ground" loading="lazy" width="1200" height="675"></div><figcaption>The lighthouse, as generated.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media ui"><img src="media/shots/tide-04-1.webp" alt="After Effects while the agent works: some title cards filled, others still grey" loading="lazy" width="1728" height="972"></div><figcaption>Mid-way: some cards filled, the others still grey.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media dark"><img src="media/shots/tide-04-2.webp" alt="Claude Code at the end of the run: the nine results placed, the frames exported, and the agent's answer" loading="lazy" width="1520" height="900"></div><figcaption>The end of the run: nine placed, frames exported, then the answer, with what works and one spot it flags for a second look.</figcaption></figure>
+        </div>
+      </div>
+      <ol class="steps short">
+        <li>The agent launches the nine generations with Scenario MCP, with its own Scenario sign-in.</li>
+        <li>It saves each result as a file, then calls <code>swap_placeholder</code> with the layer's name and the file.</li>
+        <li>A result of the placeholder's size and length replaces its source directly. Another size or length goes into a fit comp, so the layer's keyframes still apply.</li>
+        <li>Each swap is one step in Edit › Undo: <b>Scenario agent: Replace placeholder</b>.</li>
+      </ol>
+      <div class="note"><span class="nk">Tip</span><p>The local server generates nothing and spends nothing. What the agent spends goes through its Scenario MCP sign-in and shows on app.scenario.com.</p></div>
+    </section>
+
+    <!-- ================================================================ TIDE 5 -->
+    <section id="tide-5" data-toc="5. Look, then tag">
+      <p class="eyebrow">Step 5 of 5</p>
+      <h2>Look, then tag</h2>
+      <p class="what">Before it answers, the agent exports frames of the comp to look at the result. Each layer it filled carries a tag, and each action is one undo step in the Edit menu.</p>
+      <figure class="fig shot clip"><video src="media/steps/tide-05.mp4" poster="media/steps/tide-05.jpg" width="1280" height="720" muted loop playsinline controls preload="none" aria-label="The contact sheet the agent exported and its answer over the finished titles, then the tags of the filled layers read back in Claude Code, and one Edit, Undo in After Effects"></video><figcaption>A contact sheet to look at and the answer, then the tags read back, and one Undo.</figcaption></figure>
+      <div class="car" aria-roledescription="carousel" aria-label="Step 5, pictures and loops">
+        <div class="car-track" tabindex="0">
+          <figure class="car-slide"><div class="car-media film"><video data-loop src="media/loops/tide-title.mp4" poster="media/loops/tide-title.jpg" width="1280" height="720" muted loop playsinline preload="none" aria-label="The title HOLLOW TIDE cut out of a swell on a dark ground, with the line A series in six parts"></video></div><figcaption><span class="car-kind">Loop</span>The title, cut out of the swell: the last placeholder.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media dark"><img src="media/shots/tide-05-1.webp" alt="The contact sheet the agent exported: frames of the comp from the first card to the title" loading="lazy" width="1520" height="855"></div><figcaption>The sheet <code>export_frames</code> wrote: frames across the comp, in one picture.</figcaption></figure>
+          <figure class="car-slide"><div class="car-media dark"><img src="media/shots/tide-05-2.webp" alt="Claude Code listing the tags it read back: each placeholder layer and the model that made it" loading="lazy" width="1728" height="972"></div><figcaption>The tags, read back by the agent with <code>read_tags</code>: each layer it filled and the model that made it. Its tags name the agent as their origin.</figcaption></figure>
+        </div>
+      </div>
+      <ol class="steps short">
+        <li><code>export_frames</code> writes frames of the comp as PNG files and one contact sheet. The agent looks at it before it answers.</li>
+        <li>Each filled layer carries a tag. <code>read_tags</code> lists them for the comp or the whole project.</li>
+        <li>Don't like one? Edit › Undo takes that swap back, and the placeholder is grey again.</li>
+      </ol>
+      <div class="note"><span class="nk">Tip</span><p>For a composite, <code>check_integration</code> measures an element against its plate and reports each gate. A pass is necessary, not sufficient: look at the frames too.</p></div>
+    </section>
+
+    <!-- ================================================================ REFERENCE -->
+    <div class="part"><span>Reference</span><em>The short version; the handbook has the rest</em></div>
+
+    <section id="install" data-toc="Install and update">
+      <h2>Install and update</h2>
+      <p class="what">One installer, run in Terminal with After Effects quit. It needs nothing installed first and writes under your home folder only.</p>
+      <div class="cta" data-release>
+        <a class="btn-go" href="#">Download the installer</a>
+      </div>
+      <h4>You need</h4>
+      <ul class="list">
+        <li>After Effects 27.0 on macOS, on an Apple silicon Mac, started once on your account.</li>
+        <li><b>Allow Scripts to Write Files and Access Network</b> turned on, in After Effects › Settings › Scripting &amp; Expressions. The installer reads it and tells you when it is off.</li>
+        <li>For the panel, a Scenario plan with API access (Starter or above) and a Project key with the Editor role. Agents need no key in the panel.</li>
+      </ul>
+      <h4>What the installer does</h4>
+      <ol class="steps short">
+        <li><b>Checks before it writes.</b> macOS, no sudo, and every file of the download against its checksum list. A file that differs stops it: "Nothing was changed. Download it again."</li>
+        <li><b>Lists what it will write and asks "Continue?"</b>: its own copies of uv and Python inside the plugin's folder, the local server, the Scenario script in After Effects' Startup scripts folder, and the panel.</li>
+        <li><b>Asks which AI clients get the entries</b>, then whether to add hosted Scenario MCP. Every answer defaults to no.</li>
+        <li><b>Ends with "Installed: Scenario for After Effects"</b> and the command that removes it. Start After Effects and open <b>Window › Extensions › Scenario</b>.</li>
+      </ol>
+      <p class="small">It never uses sudo, never quits After Effects, never changes an After Effects preference and writes no Scenario key. It takes a few minutes at most, mostly downloads (about 190 MB). <b>To update,</b> run the newer installer the same way: it reinstalls the panel and the Scenario script, and both agent switches start off again. More in the handbook: <a href="handbook/#install">Install</a>, <a href="handbook/#uninstall">Uninstall</a>.</p>
+
+      <h3 id="sign-in">Sign in</h3>
+      <ol class="steps short">
+        <li>On <a href="https://app.scenario.com">app.scenario.com</a>, in the project you want to use, create a <b>Project key</b> with the <b>Editor</b> role. Only team admins and project owners can create keys: <b>Copy a request for your admin</b> prepares the message.</li>
+        <li>Paste the key and the secret in the panel and click <b>Save and test</b>. Two free reads check the key; the header then shows the project name.</li>
+      </ol>
+      <div class="tbl"><table><tbody>
+        <tr><td>Where the key is kept</td><td>In this Mac's keychain. It goes only to Scenario's API, never to the local server or to agents.</td></tr>
+        <tr><td>A spending cap</td><td>A CU limit on the key, set on app.scenario.com, caps what the panel can spend.</td></tr>
+        <tr><td>Only agents?</td><td>No key is needed in the panel: open Settings › Connect an AI agent.</td></tr>
+      </tbody></table></div>
+    </section>
+
+    <section id="panel" data-toc="The panel, top to bottom">
+      <h2>The panel, top to bottom</h2>
+      <p class="what">Scenario is a docked After Effects panel. It keeps one order: header, target, mode, prompt, kind and model, reference, and the action button.</p>
+      <div class="anno">
+        <div class="anno-pic pc">
+          <img src="media/shots/panel-anatomy.webp" alt="The Scenario panel from its header to its action button, with PH_cup as the target" loading="lazy" width="830" height="943">
+        </div>
+        <ol>
+          <li><div><b>Header.</b> The signed-in project, <b>Jobs</b> with a count of what needs you, and <b>Settings</b>. <b>Agents can edit</b> shows while the switch is on.</div></li>
+          <li><div><b>Target.</b> The layer and comp the result lands in, with size, shape and length.</div></li>
+          <li><div><b>Mode.</b> Replace placeholder, Add above or New layer, with one line on what it does.</div></li>
+          <li><div><b>Prompt.</b> An empty field shows an example. The button stays off above the model's prompt length.</div></li>
+          <li><div><b>Kind and model.</b> Image or Video, and the model list with each model's price for this target.</div></li>
+          <li><div><b>Reference.</b> The shot behind the layer, the layer alone, or the clip's first frame, with a preview and its size.</div></li>
+          <li><div><b>The action button</b>, with the price. With a reference, the first click uploads and prices, the second pays.</div></li>
+          <li><div><b>Under the button.</b> What the model makes against the layer's size or length, then the job's progress and the name of the Undo step.</div></li>
+        </ol>
+      </div>
+      <p class="small"><a href="handbook/#generate-on-the-selected-layer">Handbook: Generate on the selected layer ›</a></p>
+    </section>
+
+    <div class="refgrid">
+      <section id="models" data-toc="Models">
+        <h3>Models</h3>
+        <p>Four image and four video models in the panel, the first of each kind as the default. Agents pick from every model on Scenario MCP.</p>
+        <details><summary>The eight models of the panel</summary>
+          <div class="tbl"><table>
+            <thead><tr><th>Image</th><th>What the panel says</th></tr></thead>
+            <tbody>
+              <tr><td>GPT Image 2.5 Sunburst</td><td>Any size up to 3840 px a side.</td></tr>
+              <tr><td>GPT Image 2.6 Sunburst</td><td>The newer GPT Image. Any size up to 3840 px a side.</td></tr>
+              <tr><td>Nano Banana 2.1</td><td>Up to 4K, wide formats up to 8:1.</td></tr>
+              <tr><td>Ideogram 4.6</td><td>Up to 4K, many aspect ratios.</td></tr>
+            </tbody>
+          </table></div>
+          <div class="tbl"><table>
+            <thead><tr><th>Video</th><th>What the panel says</th></tr></thead>
+            <tbody>
+              <tr><td>Gemini Omni 1.2 Flash</td><td>3 to 15 s, 16:9 or 9:16. Always has sound.</td></tr>
+              <tr><td>Seedance 2.5</td><td>4 to 30 s, six aspect ratios.</td></tr>
+              <tr><td>Grok Imagine Video 1.5</td><td>1 to 15 s, seven aspect ratios.</td></tr>
+              <tr><td>Wan 3.0 Prime</td><td>2 to 30 s, five aspect ratios.</td></tr>
+            </tbody>
+          </table></div>
+        </details>
+        <a class="refgo" href="handbook/#generate-on-the-selected-layer">Handbook: kind, model, size and length ›</a>
+      </section>
+
+      <section id="prices" data-toc="Prices">
+        <h3>Prices</h3>
+        <p>The price is on the button, from a free price check, before you click. A click on a priced button is the approval.</p>
+        <details><summary>Four rules</summary>
+          <ul class="list">
+            <li>Above the <b>Confirm above</b> amount you set in Settings, and for any "from" price, a card asks first.</li>
+            <li>A price holds for two minutes, for that model, those settings, that reference and that target. Anything else is priced again.</li>
+            <li>A price reads as an exact amount, a range, or a "from" price when the charge can be higher.</li>
+            <li>Agents spend through Scenario MCP, with their own sign-in. The panel does not show or approve that spending: see it on app.scenario.com.</li>
+          </ul>
+        </details>
+        <a class="refgo" href="handbook/#generate-on-the-selected-layer">Handbook: the price ›</a>
+      </section>
+
+      <section id="jobs" data-toc="Jobs">
+        <h3>Jobs</h3>
+        <p><b>Jobs</b>, in the panel header, lists each run with its kind and model, from the click to the placed layer.</p>
+        <details><summary>Held target, Unknown, restarts</summary>
+          <ul class="list">
+            <li><b>Held target</b>: the result lands where you clicked, whatever you select meanwhile.</li>
+            <li><b>Target gone</b>: nothing is placed; the row offers <b>Place here</b>, a new layer in the active comp.</li>
+            <li><b>Unknown</b>: a paid request with no answer is never sent again by itself. <b>Check again</b> looks it up on Scenario; you decide.</li>
+            <li><b>After a restart</b>: jobs on Scenario resume and downloads restart.</li>
+          </ul>
+        </details>
+        <a class="refgo" href="handbook/#jobs">Handbook: Jobs ›</a>
+      </section>
+
+      <section id="files" data-toc="Files">
+        <h3>Files</h3>
+        <p>Results are files next to your saved project, under <code>Scenario/&lt;kind&gt;/&lt;date&gt;/</code>, so they travel with it.</p>
+        <details><summary>Where, and what the project records</summary>
+          <ul class="list">
+            <li>A project never saved: the plugin's own folder, with a note to use File › Dependencies › Collect Files after saving.</li>
+            <li>No file is ever replaced: a name already taken gets <code>-2</code>, <code>-3</code>.</li>
+            <li>Each result's layer carries a tag, one line in its comment. Anyone who opens the project can read it.</li>
+            <li>The plugin never saves, closes, opens or creates a project.</li>
+          </ul>
+        </details>
+        <a class="refgo" href="handbook/#what-the-panel-does-to-your-project">Handbook: What the panel does to your project ›</a>
+      </section>
+
+      <section id="tools" data-toc="The agent tools" class="col2">
+        <h3>The agent tools</h3>
+        <p>Ten tools of the local server, <code>scenario-after-effects</code>. Reading works from the start; the amber families wait for <b>Agents may modify the project</b>.</p>
+        <div class="tools" id="tools-grid">
+          <div class="tool-family"><div class="tf-head"><b>3</b>Read</div><p>The project, its comps and layers, the tags.</p><div class="tool-names">scenario_status · read_tags · wait_for_call</div></div>
+          <div class="tool-family sw"><div class="tf-head"><b>3</b>Place</div><p>Import a result, swap a placeholder, tag a layer.</p><div class="tool-names">import_result · swap_placeholder · tag_layer</div></div>
+          <div class="tool-family sw"><div class="tf-head"><b>2</b>3D</div><p>Fit a model to the frame, add an environment light.</p><div class="tool-names">fit_model · add_environment_light</div></div>
+          <div class="tool-family"><div class="tf-head"><b>2</b>Look and check</div><p>Frames, contact sheets, the integration check. Rendering layers alone needs the switch.</p><div class="tool-names">export_frames · check_integration</div></div>
+        </div>
+        <a class="refgo" href="handbook/#working-with-an-ai-agent">Handbook: Working with an AI agent ›</a>
+      </section>
+
+      <section id="privacy" data-toc="Privacy">
+        <h3>Privacy</h3>
+        <p>From the panel, Scenario's API gets your key, the prompt, the model and settings, and a reference picture only when you tick one.</p>
+        <details><summary>What goes where</summary>
+          <ul class="list">
+            <li><b>Not sent</b>: no project name, path, layer name or comment.</li>
+            <li><b>Downloaded</b>: results from Scenario's hosts only. A file whose first bytes are not of its kind is not placed.</li>
+            <li><b>To an agent</b>: frames, comp and layer names and tags returned by the tools go to that agent's model provider. For work under NDA, leave the local server out of that client.</li>
+            <li><b>Your key</b>: this Mac's keychain, never in a command line, never in a client entry.</li>
+          </ul>
+        </details>
+        <a class="refgo" href="handbook/#privacy">Handbook: Privacy ›</a>
+      </section>
+
+      <section id="trouble" data-toc="Troubleshooting">
+        <h3>Troubleshooting</h3>
+        <p><b>Copy diagnostics</b>, in Settings, copies versions, switch states and recent error types, never a key or a prompt. Send it to <span class="addr">support@scenario.com</span>.</p>
+        <details><summary>Nine messages and what to do</summary>
+          <div class="tbl"><table>
+            <thead><tr><th>You see</th><th>What to do</th></tr></thead>
+            <tbody>
+              <tr><td>"Scenario can't reach After Effects."</td><td>Turn on Allow Scripts to Write Files and Access Network in After Effects › Settings › Scripting &amp; Expressions, then restart After Effects.</td></tr>
+              <tr><td>"The Scenario script in After Effects is not loaded."</td><td>Quit and start After Effects again. If it stays, run the installer again.</td></tr>
+              <tr><td>"After Effects is busy"</td><td>Close any open dialog or stop the preview.</td></tr>
+              <tr><td>"Select one layer"</td><td>Several layers are selected: pick one, or none for a new layer.</td></tr>
+              <tr><td>"The price check failed"</td><td>Click <b>Retry</b>. Nothing was spent.</td></tr>
+              <tr><td>"Not enough CU for this job. Nothing was sent."</td><td>Add CU on app.scenario.com, or raise the key's limit.</td></tr>
+              <tr><td><code>SwitchOff</code> (agent)</td><td>Turn on Agents may modify the project in Settings › Connect an AI agent. Nothing was changed.</td></tr>
+              <tr><td><code>NotRunning</code> (agent)</td><td>Start After Effects 27.0, then ask again.</td></tr>
+              <tr><td><code>ProjectChanged</code> (agent)</td><td>Another project is open than the one the call started on. Nothing was changed; the agent reads the project again.</td></tr>
+            </tbody>
+          </table></div>
+        </details>
+        <a class="refgo" href="handbook/#when-something-goes-wrong">Handbook: When something goes wrong ›</a>
+      </section>
+    </div>
+
+    <section id="legal">
+      <p class="small">Scenario for After Effects is made by Scenario. All rights reserved. ORVO, ORVO UNO and HOLLOW TIDE are invented for this page. Adobe and After Effects are trademarks of Adobe; this product is not affiliated with or endorsed by Adobe.</p>
+    </section>
+  </main>
+</div>
+
+<div class="reader lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="The picture, larger">
+  <div class="reader-bar"><b>Picture</b><span id="lb-n"></span><button type="button" id="lb-x" aria-label="Close the picture">Close</button></div>
+  <div class="reader-stage" id="lb-stage"><button type="button" id="lb-prev" aria-label="Previous picture">‹</button><img id="lb-img" alt=""><button type="button" id="lb-next" aria-label="Next picture">›</button></div>
+  <p class="lb-cap" id="lb-cap"></p>
+</div>
+
+<footer class="site-footer">
+  <div class="bar">
+    <svg class="wordmark" viewBox="0 0 1024 252" role="img" aria-label="Scenario"><use href="#logo"></use></svg>
+    <a href="handbook/">Handbook</a>
+    <a href="handbook/#privacy">Privacy</a>
+    <a href="https://docs.scenario.com">Scenario docs</a>
+    <a href="https://help.scenario.com/">Help</a>
+    <a href="https://www.scenario.com/privacy-policy">Privacy policy</a>
+    <a href="https://www.scenario.com/terms-and-conditions">Terms</a>
+    <a href="https://www.scenario.com">scenario.com</a>
+    <span class="addr legal">support@scenario.com</span>
+    <p class="fine"><b>This page</b> shows two pieces made with the plugin, ORVO and HOLLOW TIDE, each with its film and its steps. <b>The <a href="handbook/">handbook</a></b> is the full manual: install, sign-in, every mode, prices, jobs, settings, agents, privacy.</p>
+  </div>
+</footer>
+
+<script>
+// Scenario for After Effects, page v2. The contents rail, the search, the films, the clips and
+// loops, the carousels, the guide reader, the larger pictures and the 3D viewer follow
+// the sibling plugin pages; the film tabs, the wipe's zoom button and the file:// links are ours.
+// ROOT is "" on the home page and "../" on the handbook; HANDBOOK is the handbook's address from here.
+var ROOT = document.documentElement.getAttribute("data-root") || "";
+var HANDBOOK = document.documentElement.getAttribute("data-handbook") || "handbook/";
+
+// Opened from the Finder, a folder link does not find its index.html: name it.
+if (location.protocol === "file:") {
+  [].forEach.call(document.querySelectorAll("a[href]"), function (a) {
+    var h = a.getAttribute("href");
+    if (/^(\.\.\/|handbook\/)(#.*)?$/.test(h)) a.setAttribute("href", h.replace(/^(\.\.\/|handbook\/)/, "$1index.html"));
+  });
+}
+
+function pageBehind(dialog, on) {
+  // While a dialog is open, everything else is inert: focus and screen readers stay in it.
+  for (var n = dialog; n.parentNode && n !== document.body; n = n.parentNode) {
+    [].forEach.call(n.parentNode.children, function (s) {
+      if (s === n || s.tagName === "SCRIPT" || s.tagName === "STYLE") return;
+      if (on) { if (!s.inert) { s.inert = true; s.setAttribute("data-behind", dialog.id); } }
+      else if (s.getAttribute("data-behind") === dialog.id) { s.inert = false; s.removeAttribute("data-behind"); }
+    });
+  }
+}
+
+(function () {
+  // Contents rail: open beside the page on wide screens, a closed card on narrow ones;
+  // the section in view, and its sub-section, are marked.
+  var toc = document.getElementById("toc"), det = toc.querySelector("details");
+  var mq = window.matchMedia("(max-width: 960px)");
+  function fit() { det.open = !mq.matches; }
+  fit();
+  if (mq.addEventListener) mq.addEventListener("change", fit); else if (mq.addListener) mq.addListener(fit);
+  det.querySelector("summary").addEventListener("click", function (e) { if (!mq.matches) e.preventDefault(); });
+  toc.addEventListener("click", function (e) { if (mq.matches && e.target.closest("a")) det.open = false; });
+  var marks = [].slice.call(toc.querySelectorAll("a[href^='#']")).map(function (a) {
+    var up = a.parentNode.parentNode.closest("li");
+    return { a: a, el: document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1))), up: up ? up.firstElementChild : null };
+  }).filter(function (m) { return m.el; });
+  var ticking = false;
+  function spy() {
+    ticking = false;
+    if (!marks.length) return;
+    var cur = marks[0];
+    marks.forEach(function (m) { if (m.el.getBoundingClientRect().top <= 140) cur = m; });
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) cur = marks[marks.length - 1];
+    marks.forEach(function (m) { m.a.removeAttribute("aria-current"); m.a.classList.remove("in"); });
+    cur.a.setAttribute("aria-current", "location");
+    if (cur.up) cur.up.classList.add("in");
+    if (!mq.matches) {
+      var t = cur.a.offsetTop, h = toc.clientHeight;
+      if (t < toc.scrollTop + 40 || t > toc.scrollTop + h - 60) toc.scrollTop = t - h / 3;
+    }
+  }
+  window.addEventListener("scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(spy); } }, { passive: true });
+  spy();
+
+  // Search: sections and sub-sections of this page, "/" to focus.
+  var q = document.getElementById("q"), box = document.getElementById("search"), panel = document.getElementById("q-panel");
+  var list = document.getElementById("q-results"), status = document.getElementById("q-status");
+  var idx = [], INLINE = /^(A|B|STRONG|EM|I|CODE|KBD|MARK|SMALL|SPAN|BR)$/;
+  function words(n) {
+    if (n.nodeType === 3) return n.nodeValue;
+    if (n.nodeType !== 1 || n.hidden || n.tagName === "SCRIPT" || n.tagName === "svg" || n.tagName === "VIDEO") return " ";
+    var t = "";
+    for (var c = n.firstChild; c; c = c.nextSibling) t += words(c);
+    return INLINE.test(n.tagName) && !/\b(k|lab)\b/.test(n.className) ? t : " " + t + " ";
+  }
+  [].forEach.call(document.querySelectorAll("[data-toc]"), function (s) {
+    var top = s.getAttribute("data-toc"), cur = { id: s.id, title: top, trail: "", text: "" };
+    idx.push(cur);
+    [].forEach.call(s.children, function (ch) {
+      if (ch.tagName === "H3" && ch.id) { cur = { id: ch.id, title: ch.textContent, trail: top, text: "" }; idx.push(cur); }
+      else cur.text += words(ch);
+    });
+  });
+  idx.forEach(function (e) { e.title = e.title.replace(/\s+/g, " ").trim(); e.text = e.text.replace(/\s+/g, " ").trim(); e.lt = e.title.toLowerCase(); e.lx = e.text.toLowerCase(); });
+  function esc(t) { return t.replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function hl(t, w) {
+    var lt = t.toLowerCase(), out = "", i = 0, j;
+    if (!w) return esc(t);
+    while ((j = lt.indexOf(w, i)) >= 0) { out += esc(t.slice(i, j)) + "<mark>" + esc(t.slice(j, j + w.length)) + "</mark>"; i = j + w.length; }
+    return out + esc(t.slice(i));
+  }
+  function snip(e, w) {
+    var j = e.lx.indexOf(w);
+    if (j < 0) return esc(e.text.slice(0, 120)) + (e.text.length > 120 ? "…" : "");
+    var a = Math.max(0, j - 50), b = Math.min(e.text.length, j + w.length + 80);
+    if (a > 0) { var s1 = e.text.indexOf(" ", a); if (s1 > -1 && s1 < j) a = s1 + 1; }
+    if (b < e.text.length) { var s2 = e.text.lastIndexOf(" ", b); if (s2 > j + w.length) b = s2; }
+    return (a > 0 ? "…" : "") + hl(e.text.slice(a, b), w) + (b < e.text.length ? "…" : "");
+  }
+  var hits = [], sel = -1;
+  function close() { panel.hidden = true; q.setAttribute("aria-expanded", "false"); q.removeAttribute("aria-activedescendant"); }
+  function pick(n) {
+    sel = n;
+    [].forEach.call(list.children, function (li, i) { li.setAttribute("aria-selected", i === n ? "true" : "false"); });
+    if (n >= 0 && list.children[n]) { q.setAttribute("aria-activedescendant", list.children[n].id); list.children[n].scrollIntoView({ block: "nearest" }); }
+  }
+  function run() {
+    var v = q.value.trim().toLowerCase().replace(/\s+/g, " ");
+    if (!v) { list.innerHTML = ""; status.textContent = ""; close(); return; }
+    var ws = v.split(" ");
+    hits = [];
+    idx.forEach(function (e, i) {
+      var sc = 0;
+      if (e.lt.indexOf(v) >= 0) sc = 3;
+      else if (e.lx.indexOf(v) >= 0) sc = 2;
+      else if (ws.every(function (w) { return e.lt.indexOf(w) >= 0 || e.lx.indexOf(w) >= 0; })) sc = 1;
+      if (sc) hits.push({ e: e, sc: sc, i: i });
+    });
+    hits.sort(function (x, y) { return y.sc - x.sc || x.i - y.i; });
+    var n = hits.length; hits = hits.slice(0, 8);
+    var key = hits.length && hits[0].sc === 1 ? ws[0] : v;
+    list.innerHTML = hits.map(function (h, i) {
+      return '<li role="option" id="q-o' + i + '" aria-selected="false"><a href="#' + h.e.id + '">' +
+        (h.e.trail ? '<span class="s-trail">' + esc(h.e.trail) + "</span>" : "") +
+        '<span class="s-title">' + hl(h.e.title, key) + '</span><span class="s-snip">' + snip(h.e, key) + "</span></a></li>";
+    }).join("");
+    if (n) status.textContent = n > 8 ? "8 of " + n + " matching sections" : n === 1 ? "1 matching section" : n + " matching sections";
+    else status.innerHTML = ROOT ? 'Nothing in the handbook. The <a href="' + ROOT + (location.protocol === "file:" ? "index.html" : "") + '">two stories</a> are on the main page.'
+      : 'Nothing on this page. The <a href="' + HANDBOOK + (location.protocol === "file:" ? "index.html" : "") + '">handbook</a> has the full manual and its own search.';
+    panel.hidden = false; q.setAttribute("aria-expanded", "true");
+    pick(hits.length ? 0 : -1);
+  }
+  function go(n) {
+    var h = hits[n]; if (!h) return;
+    close(); q.blur();
+    if (location.hash === "#" + h.e.id) document.getElementById(h.e.id).scrollIntoView(); else location.hash = h.e.id;
+  }
+  q.addEventListener("input", run);
+  q.addEventListener("focus", function () { if (q.value.trim()) run(); });
+  q.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowDown") { e.preventDefault(); if (hits.length) pick((sel + 1) % hits.length); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); if (hits.length) pick((sel - 1 + hits.length) % hits.length); }
+    else if (e.key === "Enter") { e.preventDefault(); go(sel < 0 ? 0 : sel); }
+    else if (e.key === "Escape") { if (q.value) { q.value = ""; run(); } else { q.blur(); } }
+  });
+  list.addEventListener("click", function (e) { if (e.target.closest("a")) { close(); q.blur(); } });
+  document.addEventListener("click", function (e) { if (!box.contains(e.target)) close(); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+    var t = document.activeElement;
+    if (t && (/^(input|textarea|select)$/i.test(t.tagName) || t.isContentEditable)) return;
+    var rd = document.getElementById("reader"), lb = document.getElementById("lightbox");
+    if ((rd && !rd.hidden) || (lb && !lb.hidden)) return;
+    e.preventDefault(); q.focus();
+  });
+
+  // Wipes.
+  [].forEach.call(document.querySelectorAll(".wipe"), function (w) {
+    var r = w.querySelector("input");
+    if (r) r.addEventListener("input", function () { w.style.setProperty("--cut", r.value + "%"); });
+  });
+})();
+
+(function () {
+  var still = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  // Films: a poster until the viewer presses play; one plays at a time.
+  var films = [].map.call(document.querySelectorAll(".film[data-state]"), function (film) {
+    var fv = film.querySelector("video"), fp = film.querySelector(".film-play");
+    fv.addEventListener("error", function () { film.setAttribute("data-state", "missing"); fv.controls = false; });
+    fp.addEventListener("click", function () {
+      if (film.getAttribute("data-state") === "missing") return;
+      fv.controls = true;
+      var p = fv.play();
+      film.setAttribute("data-state", "playing");
+      if (p && p.catch) p.catch(function (err) {
+        if (err && err.name === "NotAllowedError") return;
+        if (err && err.name === "AbortError") { film.setAttribute("data-state", "poster"); fv.controls = false; return; }
+        film.setAttribute("data-state", "missing"); fv.controls = false;
+      });
+    });
+    return fv;
+  });
+  function filmPlaying() { return films.some(function (f) { return !f.paused; }); }
+  function pauseFilms(but) { films.forEach(function (f) { if (f !== but && !f.paused) f.pause(); }); }
+
+  // The film tabs of the overview: one player, a tab per film. Left and Right move between tabs.
+  var tabs = [].slice.call(document.querySelectorAll(".ftabs [role='tab']"));
+  function showFilm(k, focus) {
+    tabs.forEach(function (t) {
+      var on = t.getAttribute("data-film") === k, p = document.getElementById(t.getAttribute("aria-controls"));
+      t.setAttribute("aria-selected", on ? "true" : "false"); t.tabIndex = on ? 0 : -1;
+      if (p) { p.hidden = !on; if (!on) { var v = p.querySelector("video"); if (v && !v.paused) v.pause(); } }
+      if (on && focus) t.focus();
+    });
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener("click", function () { showFilm(t.getAttribute("data-film"), false); });
+    t.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      e.preventDefault();
+      showFilm(tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length].getAttribute("data-film"), true);
+    });
+  });
+  if (tabs.length) showFilm(tabs[0].getAttribute("data-film"), false);
+
+  // Step clips and the loops in carousels: muted loops that play while in view and pause out of
+  // it. With reduced motion they wait for the viewer's own play. A clip the viewer paused stays paused.
+  var clips = [].slice.call(document.querySelectorAll("figure.clip video, video[data-loop]"));
+  clips.forEach(function (v) {
+    v.muted = true;
+    if (still.matches && v.hasAttribute("data-loop")) v.controls = true;
+    v.addEventListener("pause", function () { if (!v._auto) v._held = true; v._auto = false; });
+    v.addEventListener("play", function () { v._held = false; pauseFilms(null); });
+  });
+  films.forEach(function (f) {
+    f.addEventListener("play", function () { pauseFilms(f); clips.forEach(function (v) { if (!v.paused) { v._auto = true; v.pause(); } }); });
+  });
+  function auto(v, on) {
+    if (on) {
+      if (still.matches || v._held || filmPlaying()) return;
+      var p = v.play();
+      if (p && p.catch) p.catch(function (err) { if (err && err.name === "NotAllowedError") v.controls = true; });
+    } else if (!v.paused) { v._auto = true; v.pause(); }
+  }
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { auto(e.target, e.isIntersecting && e.intersectionRatio >= 0.6); }); }, { threshold: 0.6 });
+    clips.forEach(function (v) { io.observe(v); });
+  }
+  function stillChanged() { if (still.matches) clips.forEach(function (v) { auto(v, false); }); }
+  if (still.addEventListener) still.addEventListener("change", stillChanged); else if (still.addListener) still.addListener(stillChanged);
+
+  // Carousels: a track that scrolls and snaps, arrows, dots and a count, Left and Right keys.
+  [].forEach.call(document.querySelectorAll(".car"), function (car) {
+    var track = car.querySelector(".car-track"), slides = [].slice.call(track.children), n = slides.length, at = 0;
+    if (n < 2) return;
+    var nav = document.createElement("div"); nav.className = "car-nav";
+    var prev = document.createElement("button"), next = document.createElement("button");
+    prev.type = next.type = "button"; prev.className = next.className = "car-arrow";
+    prev.textContent = "‹"; next.textContent = "›";
+    prev.setAttribute("aria-label", "Previous"); next.setAttribute("aria-label", "Next");
+    var dots = document.createElement("span"); dots.className = "car-dots";
+    var count = document.createElement("span"); count.className = "car-n"; count.setAttribute("aria-live", "polite");
+    var dotButtons = slides.map(function (s, i) {
+      var d = document.createElement("button"); d.type = "button"; d.tabIndex = -1;
+      d.setAttribute("aria-label", (i + 1) + " of " + n);
+      d.addEventListener("click", function () { go(i); });
+      dots.appendChild(d); return d;
+    });
+    nav.appendChild(prev); nav.appendChild(dots); nav.appendChild(next); nav.appendChild(count);
+    car.appendChild(nav);
+    function go(i) {
+      i = Math.max(0, Math.min(n - 1, i));
+      track.scrollTo({ left: slides[i].offsetLeft, behavior: still.matches ? "auto" : "smooth" });
+    }
+    function mark() {
+      var x = track.scrollLeft, best = 0;
+      slides.forEach(function (s, i) { if (Math.abs(s.offsetLeft - x) < Math.abs(slides[best].offsetLeft - x)) best = i; });
+      at = best;
+      count.textContent = (at + 1) + " / " + n;
+      dotButtons.forEach(function (d, i) { d.setAttribute("aria-current", i === at ? "true" : "false"); });
+      prev.disabled = at === 0; next.disabled = at === n - 1;
+    }
+    var pending = false;
+    track.addEventListener("scroll", function () { if (!pending) { pending = true; requestAnimationFrame(function () { pending = false; mark(); }); } }, { passive: true });
+    prev.addEventListener("click", function () { go(at - 1); });
+    next.addEventListener("click", function () { go(at + 1); });
+    car.addEventListener("keydown", function (e) {
+      if (e.target.closest(".car-nav") && e.target !== prev && e.target !== next) return;
+      if (e.key === "ArrowRight") { e.preventDefault(); go(at + 1); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); go(at - 1); }
+    });
+    mark();
+  });
+
+  // The guide, page by page, when it is on the page.
+  var rd = document.getElementById("reader");
+  if (rd) {
+    var N = parseInt(rd.getAttribute("data-pages"), 10) || 1, page = 1, img = document.getElementById("reader-img"), num = document.getElementById("reader-n"), back = null;
+    var src = function (n) { return ROOT + "media/guide/pages/p" + (n < 10 ? "0" : "") + n + ".webp"; };
+    var show = function (n) {
+      page = Math.max(1, Math.min(N, n));
+      img.src = src(page); img.alt = "Guide page " + page + " of " + N; num.textContent = page + " / " + N;
+      if (page < N) { var pre = new Image(); pre.src = src(page + 1); }
+    };
+    var open = function () { back = document.activeElement; rd.hidden = false; pageBehind(rd, true); document.body.style.overflow = "hidden"; show(page); document.getElementById("reader-next").focus(); };
+    var close = function () { rd.hidden = true; pageBehind(rd, false); document.body.style.overflow = ""; if (back && back.focus) back.focus(); };
+    document.getElementById("kit-guide").addEventListener("click", open);
+    document.getElementById("kit-guide-go").addEventListener("click", open);
+    document.getElementById("reader-x").addEventListener("click", close);
+    document.getElementById("reader-prev").addEventListener("click", function () { show(page - 1); });
+    document.getElementById("reader-next").addEventListener("click", function () { show(page + 1); });
+    img.addEventListener("click", function (e) { var r = img.getBoundingClientRect(); show(page + (e.clientX - r.left < r.width / 2 ? -1 : 1)); });
+    document.addEventListener("keydown", function (e) {
+      if (rd.hidden) return;
+      if (e.key === "Escape") close(); else if (e.key === "ArrowRight" || e.key === "PageDown") show(page + 1); else if (e.key === "ArrowLeft" || e.key === "PageUp") show(page - 1);
+    });
+  }
+})();
+
+(function () {
+  // Pictures open larger: a click, or Enter on a focused picture. Arrows turn, Escape closes.
+  // The two pictures of a wipe sit under its slider, so each wipe gets a button that opens them.
+  var lb = document.getElementById("lightbox"), big = document.getElementById("lb-img"), cap = document.getElementById("lb-cap");
+  var num = document.getElementById("lb-n"), stage = document.getElementById("lb-stage"), at = 0, back = null;
+  var pics = [].slice.call(document.querySelectorAll("#main img")).filter(function (i) { return !i.closest("a, button, .reader"); });
+  function text(i) {
+    var w = i.closest(".wipe");
+    if (w) return i.alt;
+    var f = i.closest("figure"), c = f ? f.querySelector("figcaption") : null;
+    return (c ? c.textContent : i.alt || "").replace(/\s+/g, " ").trim();
+  }
+  function show(n) {
+    at = (n + pics.length) % pics.length;
+    var i = pics[at];
+    big.src = i.currentSrc || i.src; big.alt = i.alt; cap.textContent = text(i); num.textContent = (at + 1) + " / " + pics.length;
+  }
+  function open(n) { back = document.activeElement; lb.hidden = false; pageBehind(lb, true); document.body.style.overflow = "hidden"; show(n); document.getElementById("lb-x").focus(); }
+  function close() { lb.hidden = true; pageBehind(lb, false); document.body.style.overflow = ""; big.removeAttribute("src"); if (back && back.focus) back.focus(); }
+  pics.forEach(function (i, n) {
+    if (i.closest(".wipe")) return;
+    i.classList.add("zoom"); i.tabIndex = 0; i.setAttribute("role", "button");
+    i.setAttribute("aria-label", "Open larger: " + (i.alt || "picture"));
+    i.addEventListener("click", function () { open(n); });
+    i.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(n); } });
+  });
+  [].forEach.call(document.querySelectorAll(".wipe"), function (w) {
+    var first = w.querySelector("img"), n = pics.indexOf(first);
+    if (n < 0) return;
+    var b = document.createElement("button"); b.type = "button"; b.className = "zoomb"; b.textContent = "Open larger";
+    b.setAttribute("aria-label", "Open both pictures larger");
+    b.addEventListener("click", function () { open(n); });
+    w.appendChild(b);
+  });
+  document.getElementById("lb-x").addEventListener("click", close);
+  document.getElementById("lb-prev").addEventListener("click", function () { show(at - 1); });
+  document.getElementById("lb-next").addEventListener("click", function () { show(at + 1); });
+  stage.addEventListener("click", function (e) { if (e.target === stage) close(); });
+  document.addEventListener("keydown", function (e) {
+    if (lb.hidden) return;
+    if (e.key === "Escape") close(); else if (e.key === "ArrowRight") show(at + 1); else if (e.key === "ArrowLeft") show(at - 1);
+  });
+
+  // Tab turns through the buttons of an open dialog; the page behind is inert meanwhile.
+  [document.getElementById("reader"), lb].forEach(function (dialog) {
+    if (!dialog) return;
+    function stops() {
+      return [].filter.call(dialog.querySelectorAll("button, a[href], [tabindex]"), function (e) { return !e.disabled && e.tabIndex >= 0 && e.getClientRects().length; });
+    }
+    dialog.addEventListener("keydown", function (e) {
+      if (e.key !== "Tab") return;
+      var f = stops(), first = f[0], last = f[f.length - 1];
+      if (!first) { e.preventDefault(); return; }
+      if (e.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+  });
+
+  // A result in 3D: the viewer's code (three.js and Scenario's viewer, one file) is fetched when
+  // the first viewer comes near the view, each model when its own viewer does.
+  var boxes = [].slice.call(document.querySelectorAll(".v3d")), state = "idle", queue = [];
+  boxes.forEach(function (b) {
+    b.setAttribute("data-state", "waiting");
+    b.setAttribute("role", "group");
+    var w = document.createElement("span"); w.className = "v3d-wait"; w.setAttribute("role", "status"); w.textContent = "Loading the 3D view";
+    var l = document.createElement("span"); l.className = "lab"; l.textContent = "3D, drag to turn";
+    b.appendChild(w); b.appendChild(l);
+  });
+  function failAll() { boxes.forEach(function (b) { if (b.getAttribute("data-state") !== "ready") b.querySelector(".v3d-wait").textContent = "The 3D view could not load."; }); }
+  function mount(b) {
+    if (state === "ready") { window.ScenarioViewer3D.mount(b); return; }
+    if (state === "failed") return;
+    queue.push(b);
+    if (state === "loading") return;
+    state = "loading";
+    var s = document.createElement("script"); s.src = ROOT + "media/vendor/viewer3d.min.js"; s.async = true;
+    s.onload = function () {
+      if (!window.ScenarioViewer3D) { state = "failed"; failAll(); return; }
+      state = "ready"; queue.splice(0).forEach(function (x) { window.ScenarioViewer3D.mount(x); });
+    };
+    s.onerror = function () { state = "failed"; failAll(); };
+    document.head.appendChild(s);
+  }
+  if ("IntersectionObserver" in window) {
+    var near = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { near.unobserve(e.target); mount(e.target); } });
+    }, { rootMargin: "800px 0px" });
+    boxes.forEach(function (b) { near.observe(b); });
+  } else boxes.forEach(mount);
+})();
+
+</script>
+
+</body>
+</html>

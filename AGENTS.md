@@ -45,6 +45,8 @@ Instructions for anyone, person or AI agent, who changes this code. Read [README
     tests/live/           the live test driver (live.py and its scripts: dump.jsx, fixture.jsx, undo.jsx, panelcall.jsx); it runs against the real After Effects,
                           so only on the owner's word; its records go to evidence/live/, outside this repository
     docs/                 USER_GUIDE.md, MCP.md (generated), CLAIMS.md, KNOWN_LIMITATIONS.md
+    site/                 the page for after-effects.scenario.com (index.html), its handbook page (handbook/index.html)
+                          and their media; checked by tools/site_check.py
     dist/                 the packaged release; dist/archive/ keeps earlier builds
 
 ## Single sources of truth
@@ -87,6 +89,15 @@ The bridge runs only as the copy in After Effects' Startup scripts folder, polls
 4. Write the bridge side in `host/src/60_tools_read.jsx` or `70_tools_change.jsx`. A changing tool opens one undo group named `Scenario agent: <action>`, needs the first switch when an agent calls, and is taken back by one Edit > Undo on failure.
 5. Add tests on both sides, including a forced failure on the fault build and the refusal with the switch off. `server/tests/test_round2.py::test_every_tool_lists_every_error_its_jobs_can_answer` and the bridge's catalog tests catch a missing error type.
 6. Run the four suites, update the guide's "Agents" section, add the claim rows in `docs/CLAIMS.md`, and add a line to `CHANGELOG.md`.
+
+## The site
+
+`site/` is the static page for after-effects.scenario.com: `index.html`, the handbook page under `handbook/` (the chapters of `docs/USER_GUIDE.md`), and `media/` (the three films, the step clips, screenshots, the guide as a PDF with its page pictures, one 3D model and its viewer). Both pages are single files with their styles and script inside; the only requests to another host are the fonts. It is assembled outside this repository for now, from the finished films and takes, so a change to `docs/USER_GUIDE.md` reaches the handbook page only at the next build of the site by the maintainers.
+
+- **The release switch.** Everything about getting the plugin (the download buttons, the version, the changelog and repository links) carries `data-release` and stays hidden while `<html data-released="false">`. Do not turn it on before a release exists.
+- **No CNAME file.** The maintainers set the domain in the repository's settings.
+- **Before publishing:** `python3 tools/site_check.py` (every file a page names exists, the release switch is off, no leftovers, no file over 50 MB, no long dash, no home folder path). `.github/workflows/pages.yml` runs it, then publishes `site/` to GitHub Pages; it runs by hand only, from `main`, on the maintainers' word.
+- The films are drafts: a setup action is sometimes shown as a finished state with a caption, and they will be replaced when new takes are recorded.
 
 ## Packaging a release
 
