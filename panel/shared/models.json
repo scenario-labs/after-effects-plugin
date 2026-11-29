@@ -1,0 +1,334 @@
+{
+  "$comment": "The models the panel offers, per kind, as data (SPEC 5.3). The first of each kind is the default, marked Recommended. Chosen on 2026-11-26 with Scenario's recommend at quality priority (txt2img, txt2video, img2video) and the list of public models by creation date; the ranking as read again that day is in the maintainers' notes. Parameter names, ranges and allowed values are copied from each model's schema as read that day. size.rule pixels: the target's size, each side rounded to step and the long side capped at max. size.rule aspect: the allowed ratio nearest the target's, and the smallest tier that covers the target's side named by tier.by, up to tier.cap; tier.px values are nominal and were not measured. duration: the shortest value at or above the target's length, capped at max. fixed: parameters sent as they are. reference: the input that takes the reference image (image models). first_frame: the input that takes the starting frame (video models). No price is stored here: every price comes from a price check.",
+  "version": 1,
+  "image": [
+    {
+      "id": "model_openai-gpt-image-2-5-sunburst",
+      "name": "GPT Image 2.5 Sunburst",
+      "blurb": "Any size up to 3840 px a side.",
+      "prompt": {
+        "param": "prompt",
+        "max": 32000
+      },
+      "size": {
+        "rule": "pixels",
+        "width": "width",
+        "height": "height",
+        "step": 16,
+        "min": 16,
+        "max": 3840
+      },
+      "fixed": {
+        "numOutputs": 1
+      },
+      "reference": {
+        "param": "referenceImages",
+        "array": true
+      }
+    },
+    {
+      "id": "model_openai-gpt-image-2-6-sunburst",
+      "name": "GPT Image 2.6 Sunburst",
+      "blurb": "The newer GPT Image. Any size up to 3840 px a side.",
+      "prompt": {
+        "param": "prompt",
+        "max": 32000
+      },
+      "size": {
+        "rule": "pixels",
+        "width": "width",
+        "height": "height",
+        "step": 16,
+        "min": 16,
+        "max": 3840
+      },
+      "fixed": {
+        "numOutputs": 1
+      },
+      "reference": {
+        "param": "referenceImages",
+        "array": true
+      }
+    },
+    {
+      "id": "model_google-gemini-nano-banana-2-1",
+      "name": "Nano Banana 2.1",
+      "blurb": "Up to 4K, wide formats up to 8:1.",
+      "prompt": {
+        "param": "prompt",
+        "max": 250000
+      },
+      "size": {
+        "rule": "aspect",
+        "aspect": {
+          "param": "aspectRatio",
+          "values": [
+            "8:1",
+            "4:1",
+            "21:9",
+            "16:9",
+            "3:2",
+            "4:3",
+            "5:4",
+            "1:1",
+            "4:5",
+            "3:4",
+            "2:3",
+            "9:16",
+            "1:4",
+            "1:8"
+          ]
+        },
+        "tier": {
+          "param": "resolution",
+          "by": "long",
+          "px": {
+            "1K": 1024,
+            "2K": 2048,
+            "4K": 4096
+          },
+          "cap": "4K"
+        }
+      },
+      "fixed": {
+        "numOutputs": 1
+      },
+      "reference": {
+        "param": "referenceImages",
+        "array": true
+      }
+    },
+    {
+      "id": "model_ideogram-v4-6",
+      "name": "Ideogram 4.6",
+      "blurb": "Up to 4K, many aspect ratios.",
+      "prompt": {
+        "param": "prompt",
+        "max": 10000
+      },
+      "size": {
+        "rule": "aspect",
+        "aspect": {
+          "param": "aspectRatio",
+          "values": [
+            "3:1",
+            "8:3",
+            "23:9",
+            "22:9",
+            "12:5",
+            "2:1",
+            "16:9",
+            "8:5",
+            "3:2",
+            "4:3",
+            "5:4",
+            "1:1",
+            "4:5",
+            "3:4",
+            "2:3",
+            "5:8",
+            "9:16",
+            "1:2",
+            "5:12",
+            "9:22",
+            "9:23",
+            "3:8",
+            "1:3"
+          ]
+        },
+        "tier": {
+          "param": "resolution",
+          "by": "long",
+          "px": {
+            "2K": 2048,
+            "4K": 4096
+          },
+          "cap": "4K"
+        }
+      },
+      "fixed": {
+        "numOutputs": 1
+      },
+      "reference": {
+        "param": "referenceImages",
+        "array": true
+      }
+    }
+  ],
+  "video": [
+    {
+      "id": "model_google-omni-1-2-flash",
+      "name": "Gemini Omni 1.2 Flash",
+      "blurb": "3 to 15 s, 16:9 or 9:16. Always has sound.",
+      "prompt": {
+        "param": "prompt",
+        "max": 250000
+      },
+      "size": {
+        "rule": "aspect",
+        "aspect": {
+          "param": "aspectRatio",
+          "values": [
+            "16:9",
+            "9:16"
+          ]
+        },
+        "tier": {
+          "param": "resolution",
+          "by": "short",
+          "px": {
+            "360p": 360,
+            "720p": 720,
+            "1080p": 1080
+          },
+          "cap": "1080p"
+        }
+      },
+      "duration": {
+        "param": "duration",
+        "min": 3,
+        "max": 15,
+        "step": 1
+      },
+      "fixed": {},
+      "first_frame": {
+        "param": "image"
+      }
+    },
+    {
+      "id": "model_bytedance-seedance-2-5",
+      "name": "Seedance 2.5",
+      "blurb": "4 to 30 s, six aspect ratios.",
+      "prompt": {
+        "param": "prompt",
+        "max": 10000
+      },
+      "size": {
+        "rule": "aspect",
+        "aspect": {
+          "param": "aspectRatio",
+          "values": [
+            "21:9",
+            "16:9",
+            "4:3",
+            "1:1",
+            "3:4",
+            "9:16"
+          ]
+        },
+        "tier": {
+          "param": "resolution",
+          "by": "short",
+          "px": {
+            "480p": 480,
+            "720p": 720,
+            "1080p": 1080
+          },
+          "cap": "1080p"
+        }
+      },
+      "duration": {
+        "param": "duration",
+        "min": 4,
+        "max": 30,
+        "step": 1
+      },
+      "fixed": {
+        "generateAudio": false
+      },
+      "first_frame": {
+        "param": "image"
+      }
+    },
+    {
+      "id": "model_xai-grok-imagine-video-1-5",
+      "name": "Grok Imagine Video 1.5",
+      "blurb": "1 to 15 s, seven aspect ratios.",
+      "prompt": {
+        "param": "prompt",
+        "max": 10000
+      },
+      "size": {
+        "rule": "aspect",
+        "aspect": {
+          "param": "aspectRatio",
+          "values": [
+            "16:9",
+            "3:2",
+            "4:3",
+            "1:1",
+            "3:4",
+            "2:3",
+            "9:16"
+          ]
+        },
+        "tier": {
+          "param": "resolution",
+          "by": "short",
+          "px": {
+            "480p": 480,
+            "720p": 720,
+            "1080p": 1080
+          },
+          "cap": "1080p"
+        }
+      },
+      "duration": {
+        "param": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      "fixed": {
+        "numOutputs": 1
+      },
+      "first_frame": {
+        "param": "image"
+      }
+    },
+    {
+      "id": "model_alibaba-wan-3-0-prime",
+      "name": "Wan 3.0 Prime",
+      "blurb": "2 to 30 s, five aspect ratios.",
+      "prompt": {
+        "param": "prompt",
+        "max": 5000
+      },
+      "size": {
+        "rule": "aspect",
+        "aspect": {
+          "param": "aspectRatio",
+          "values": [
+            "16:9",
+            "4:3",
+            "1:1",
+            "3:4",
+            "9:16"
+          ]
+        },
+        "tier": {
+          "param": "resolution",
+          "by": "short",
+          "px": {
+            "480P": 480,
+            "720P": 720,
+            "1080P": 1080
+          },
+          "cap": "1080P"
+        }
+      },
+      "duration": {
+        "param": "duration",
+        "min": 2,
+        "max": 30,
+        "step": 1
+      },
+      "fixed": {
+        "audio": false
+      },
+      "first_frame": {
+        "param": "image"
+      }
+    }
+  ]
+}

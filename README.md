@@ -1,0 +1,62 @@
+# Scenario for After Effects
+
+Version 0.1.0, not released. Brings Scenario's generated images, video, audio and 3D models into the After Effects project you have open: for you through a docked panel, for an AI agent through a local MCP server that lands what the agent generated with hosted Scenario MCP [C3]. Every change is one Edit > Undo step, and the plugin never saves, closes or opens a project [C8]. After Effects 27.0, macOS first [C20].
+
+## State
+
+- **Verified live** (After Effects 27.0x78, one Apple silicon Mac, 2026-11-26; records in `evidence/live/`, which the maintainers keep outside this repository) [C1]: the packaged install on the real account [C387]; the signed panel listed and opened with CEP debug mode off [C362]; the bridge loaded from the Startup scripts folder and reached by the panel [C379]; every changing tool through the installed server, each taken back by one Edit > Undo, comments and a renderer switch included [C370]; the panel's place call [C378]; by hand, a sign-in and one paid image from the panel (13 CU quoted, 13 CU charged) [C390] [C391]; a real Claude Code session refused a change with the switch off [C393]; jobs forged in the mailbox refused [C376].
+- **Tested offline:** the bridge, the local server with its ten tools, the panel and the installer, against a fake After Effects and a fake Scenario API. The installer suite runs full installs and uninstalls in a scratch home folder with stand-ins, with no download [C306]. One trial in a scratch home folder ran this build with the real downloads: install, the installed server started with its ten tools listed, a second install, and the uninstaller, with stand-ins for the keychain, the process list, `claude` and `codex` [C57].
+- **Not tested:** the switch clicked in the panel, a paid video, sign-out, the job list's actions, a change made by a real client with the switch on, Codex, Cursor and Claude Desktop, failures forced in the middle of a tool, 16 and 32 bpc and OCIO projects, the uninstaller on a real account [C386]; another Mac, another After Effects build, Windows [C385]. The panel is signed with a self-signed certificate, which does not say who signed it [C54] [C363].
+
+## Install
+
+Unzip the download, compare `shasum -a 256 "Scenario for After Effects 0.1.0.zip"` with the published value, then run `bash "Scenario for After Effects 0.1.0/Install Scenario for After Effects.command"` with After Effects quit [C246] [C2]. The full steps, and what to do when Window > Extensions has no Scenario entry, are in the [user guide](docs/USER_GUIDE.md). The installer copy in `installer/` refuses to run: build the release first (below) [C31]. `dist/` holds the packaged release built by `tools/package.py`; a `dist/` built before a change of the sources or the documents is stale until it is built again.
+
+## Layout
+
+| Folder | What it holds |
+|---|---|
+| `host/` | The bridge: ExtendScript sources in `host/src/`, built into `host/dist/` by `host/build.py` |
+| `server/` | The local MCP server `scenario-after-effects` (Python), its tests and lock file |
+| `panel/` | The CEP panel: `core/` (logic, `texts.js`), `page/view.js`, `adapter.js`, `shared/` (copies) |
+| `shared/` | `catalog.json`, `errors.json`, `models.json`, `scenario-api.json`: data read by every part |
+| `installer/` | macOS `.command` and Windows `.ps1` installers and uninstallers, `lib/`, tests |
+| `tools/` | `sign_panel.py` (panel signature), `package.py` (release folder), `claims.py` (claims check), `release/README.md` (the first page of a download) |
+| `docs/` | User guide, MCP reference, claims, known limitations |
+| `dist/` | The packaged release, built by `tools/package.py` |
+
+## Tests
+
+    python3 host/build.py --check && python3 host/build.py && python3 host/build.py --test && node --test host/test/*.test.js
+    cd server && UV_NATIVE_TLS=1 uv run pytest -q
+    cd panel && python3 build.py --check && node --test test/*.test.js
+    cd server && UV_NATIVE_TLS=1 uv run pytest ../installer/tests -q -p no:cacheprovider
+
+On 2026-11-26: bridge 231, server 431, panel 634, installer 145.
+
+## Release and claims
+
+The release steps, in order:
+
+    python3 host/build.py               build the bridge
+    python3 panel/build.py              copy the shared data into panel/shared/
+    python3 tools/sign_panel.py         sign the panel again, only when a panel file changed
+    python3 tools/package.py            build dist/Scenario for After Effects 0.1.0/, its .zip and .zip.sha256
+
+Signing needs the certificate, its password and Adobe's ZXPSignCmd, kept on the build machine outside the repository [C364]. Other commands:
+
+    python3 tools/package.py --check    build in a temporary folder and compare with dist/
+    python3 tools/claims.py --check     the claims table and the documents agree
+    python3 tools/claims.py --count     claims per label
+
+## Documents
+
+- [User guide](docs/USER_GUIDE.md), with the agent setup guide in its "Agents" section
+- [MCP reference](docs/MCP.md): the ten tools, generated from `catalog.py`
+- [Known limitations](docs/KNOWN_LIMITATIONS.md) and [claims](docs/CLAIMS.md)
+- [Privacy](PRIVACY.md), [Security](SECURITY.md), [Changelog](CHANGELOG.md)
+- [Agent instructions](AGENTS.md) for anyone working on this code
+
+## License
+
+MIT: see [LICENSE](LICENSE). Third-party components are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
