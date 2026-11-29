@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # The four offline suites and the three checks of AGENTS.md. None of them
+  # reaches After Effects, Scenario's API or a keychain. macOS only: the plugin
+  # is built and tried on macOS, and the suites have not been run on Linux.
+  test:
+    name: suites on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.9"
+          python-version: "3.11"
+          enable-cache: false
+      - name: Nothing out of place in a public repository
+        run: python3 tools/public_check.py
+      - name: Bridge (the built files are not in the repository; the installer suite needs them too)
+        run: |
+          python3 host/build.py --check
+          python3 host/build.py
+          python3 host/build.py --test
+          node --test host/test/*.test.js
+      - name: Panel
+        working-directory: panel
+        run: |
+          python3 build.py --check
+          node --test test/*.test.js
+      - name: Server
+        working-directory: server
+        run: uv run --locked pytest -q
+      - name: Installer
+        working-directory: server
+        run: uv run --locked pytest ../installer/tests -q -p no:cacheprovider
+      - name: Generated files are up to date
+        working-directory: server
+        run: uv run --locked python -m scenario_after_effects.gen --check
+      - name: Claims table
+        run: python3 tools/claims.py --check
+
+  # The one check the main rulesets require from this workflow, so jobs can be
+  # added or renamed without touching the rulesets. Do not rename it.
+  ci-ok:
+    name: ci-ok
+    if: always()
+    needs: [test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every CI job to succeed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in $RESULTS; do
+            if [ "$result" != success ]; then
+              echo "::error::A CI job did not succeed: $RESULTS"
+              exit 1
+            fi
+          done

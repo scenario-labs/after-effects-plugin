@@ -1,0 +1,91 @@
+name: Bug report
+description: The panel, a generation, an agent tool or the install behaves wrong
+type: Bug
+projects: ["scenario-labs/31"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public and permanent. Before you submit, remove your API key and secret, signed asset URLs, e-mail addresses, local paths with your username, and any prompt, project or artwork you do not want published. Team and project ids identify your account: leave them out.
+
+        Would rather not post in public? Send the same fields to support@scenario.com. Account, billing, credit and security problems always go there or to in-app support at https://app.scenario.com.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened
+      description: One or two sentences. The symptom, not the suspected cause.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where
+      options:
+        - Panel (UI, settings, sign in)
+        - Model or API behaviour (the job ran but the result or cost is wrong)
+        - Placing the result in the comp
+        - Agent tools (the local server scenario-after-effects)
+        - Install or uninstall
+        - Documentation
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps. Name the model, the settings you changed and what was selected in the comp. For an agent problem, name the tool and the client.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: The verbatim error text. Paste text, not a screenshot, so it is searchable.
+    validations:
+      required: true
+  - type: input
+    id: after_effects_version
+    attributes:
+      label: After Effects version
+      description: From After Effects > About After Effects on macOS (Help > About After Effects on Windows).
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - macOS
+        - Windows
+    validations:
+      required: true
+  - type: input
+    id: plugin_version
+    attributes:
+      label: Plugin version
+      description: From Settings > About in the panel, or the version of the build you installed.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: "The text of Copy diagnostics (Settings), and only ids you can share publicly: the job id, the model and the UTC time. No signed asset URLs, they are credentials."
+      placeholder: |
+        job id: ...
+        model: ...
+        when: <UTC date and time>
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched open and closed issues for a duplicate.
+          required: true
+        - label: This report contains no keys, tokens, signed asset URLs or personal data.
+          required: true
