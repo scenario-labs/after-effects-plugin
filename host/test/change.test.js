@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const { FakeHost, signed } = require('./fakehost.js');
+const { FakeHost, signed, VERSION } = require('./fakehost.js');
 
 const CLASSIC = 'ADBE Advanced 3d', ADVANCED = 'ADBE Calder';
 const PROV = { asset_id: 'asset_abc123456', job_id: 'job_1', model_id: 'model_x', model_name: 'Flux', prompt: 'a red fox', negative_prompt: 'blur',
@@ -55,7 +55,7 @@ describe('m2 tag_layer', () => {
     assert.deepEqual(l.comment.split('\n')[0], 'keep this note'); assert.equal(it.comment.split('\n')[0], 'from the shoot');
     const t = tagOf(l.comment);
     assert.deepEqual(t, { schema: '1', assetId: 'asset_abc123456', jobId: 'job_1', modelId: 'model_x', modelName: 'Flux', prompt: 'a red fox', negativePrompt: 'blur',
-      parameters: { seed: 7 }, cuQuoted: '1.5', cuCharged: '1.5', createdAt: '2026-11-26T10:00:00Z', kind: 'image', origin: 'agent:test-client', pluginVersion: '0.1.0' });
+      parameters: { seed: 7 }, cuQuoted: '1.5', cuCharged: '1.5', createdAt: '2026-11-26T10:00:00Z', kind: 'image', origin: 'agent:test-client', pluginVersion: VERSION });
     assert.deepEqual(tagOf(it.comment), t);
     assert.equal(r.result.tag.prompt, undefined); assert.equal(r.result.tag.negativePrompt, undefined); assert.equal(r.result.tag.assetId, 'asset_abc123456');
     assert.deepEqual(r.result.layer_ids, [l.id]); assert.equal(r.result.tagged_item_id, it.id); assert.equal(r.result.comp_id, c.id);

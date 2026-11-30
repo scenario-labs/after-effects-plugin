@@ -1,10 +1,15 @@
 # Release automation, after photoshop-plugin's. On each push to main,
 # release-please keeps the release PR up to date: CHANGELOG.md from the
-# Conventional Commit titles, and the version in .release-please-manifest.json.
-# It edits no version in the sources: the version lives in several files the
-# suites, the generator and the panel's signature depend on, so a maintainer
-# sets it with the repository's own steps before merging the release PR, and
-# CI fails that PR while the sources disagree with it (ci.yml).
+# Conventional Commit titles, the version in .release-please-manifest.json,
+# and the version in every file that holds it, listed under extra-files in
+# release-please-config.json: the sources by a x-release-please-version marker
+# on their line (or a block around them), the JSON and TOML files by a path,
+# and the generated files (shared/catalog.json, panel/shared/version.json,
+# docs/MCP.md, server/uv.lock) alongside their sources, so the generator's and
+# the panel's checks pass on the release PR as they are. In server/uv.lock the
+# path reads the name as name.value: release-please parses TOML into values
+# that carry their position. CI fails the release PR when a file did not
+# follow (ci.yml).
 #
 # Merging the release PR is the maintainers' word for a release. release-please
 # then creates a draft release and its after-effects-plugin-vX.Y.Z tag; "check"
@@ -83,13 +88,15 @@ jobs:
           python3 - "${TAG#after-effects-plugin-v}" <<'PY'
           import re, sys
           want = sys.argv[1]
+          MARK = r"  # x-release-please-version$"
           sources = {
               "server/pyproject.toml": r'^version = "([^"]+)"$',
-              "server/src/scenario_after_effects/__init__.py": r'^__version__ = "([^"]+)"$',
-              "server/src/scenario_after_effects/catalog.py": r'^VERSION = "([^"]+)"$',
-              "panel/build.py": r'^VERSION = "([^"]+)"$',
-              "installer/Install Scenario for After Effects.command": r'^VERSION="([^"]+)"$',
-              "installer/install.ps1": r"^\$Version = '([^']+)'$",
+              "server/uv.lock": r'^name = "scenario-after-effects"\nversion = "([^"]+)"$',
+              "server/src/scenario_after_effects/__init__.py": r'^__version__ = "([^"]+)"' + MARK,
+              "server/src/scenario_after_effects/catalog.py": r'^VERSION = "([^"]+)"' + MARK,
+              "panel/build.py": r'^VERSION = "([^"]+)"' + MARK,
+              "installer/Install Scenario for After Effects.command": r'^VERSION="([^"]+)"' + MARK,
+              "installer/install.ps1": r"^\$Version = '([^']+)'" + MARK,
           }
           bad = 0
           for path, pattern in sources.items():

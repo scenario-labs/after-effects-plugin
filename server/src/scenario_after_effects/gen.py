@@ -161,7 +161,7 @@ def mcp_md(errors):
     L.append("")
     L.append("Generated from `after-effects-plugin/server/src/scenario_after_effects/catalog.py` (the one source of the tool contract) and "
              "`after-effects-plugin/shared/errors.json` (version %s, mailbox protocol %d). Do not edit: change the catalog and run "
-             "`python -m scenario_after_effects.gen`." % (catalog.VERSION, catalog.PROTOCOL))
+             "`python -m scenario_after_effects.gen`. <!-- x-release-please-version -->" % (catalog.VERSION, catalog.PROTOCOL))
     L.append("")
     L.append("Rules shared by all tools are in `SPEC.md` 3.1 (names, argument groups, targets, times, results, errors), 2.3 (calls, "
              "the %d s answer, time limits, call states) and 2.5 (the switches and the three classes). `null` means omitted: every "

@@ -59,9 +59,10 @@ jobs:
         run: uv run --locked python -m scenario_after_effects.gen --check
       - name: Claims table
         run: python3 tools/claims.py --check
-      # release-please.yml edits no version in the sources: on its release PR, a
-      # maintainer sets the version with the repository's own steps first
-      # (RELEASING.md). Until then this step fails, so ci-ok blocks the merge.
+      # release-please sets the version in the files that hold it, listed under
+      # extra-files in release-please-config.json, in the release PR itself. This
+      # step fails, and ci-ok blocks the merge, when one of them did not follow:
+      # a file missing from that list, or a marker or a path that no longer matches.
       - name: The sources hold the release PR's version
         if: startsWith(github.head_ref, 'release-please--')
         run: |
@@ -69,20 +70,22 @@ jobs:
           import json, re, sys
           with open(".release-please-manifest.json", encoding="utf-8") as f:
               want = json.load(f)["."]
+          MARK = r"  # x-release-please-version$"
           sources = {
               "server/pyproject.toml": r'^version = "([^"]+)"$',
-              "server/src/scenario_after_effects/__init__.py": r'^__version__ = "([^"]+)"$',
-              "server/src/scenario_after_effects/catalog.py": r'^VERSION = "([^"]+)"$',
-              "panel/build.py": r'^VERSION = "([^"]+)"$',
-              "installer/Install Scenario for After Effects.command": r'^VERSION="([^"]+)"$',
-              "installer/install.ps1": r"^\$Version = '([^']+)'$",
+              "server/uv.lock": r'^name = "scenario-after-effects"\nversion = "([^"]+)"$',
+              "server/src/scenario_after_effects/__init__.py": r'^__version__ = "([^"]+)"' + MARK,
+              "server/src/scenario_after_effects/catalog.py": r'^VERSION = "([^"]+)"' + MARK,
+              "panel/build.py": r'^VERSION = "([^"]+)"' + MARK,
+              "installer/Install Scenario for After Effects.command": r'^VERSION="([^"]+)"' + MARK,
+              "installer/install.ps1": r"^\$Version = '([^']+)'" + MARK,
           }
           bad = 0
           for path, pattern in sources.items():
               with open(path, encoding="utf-8") as f:
                   found = re.findall(pattern, f.read(), re.M)
               if found != [want]:
-                  print("::error file=%s::version %s, the release PR proposes %s: set it first (RELEASING.md)" % (path, found or "missing", want))
+                  print("::error file=%s::version %s, the release PR proposes %s: check its entry in the extra-files of release-please-config.json" % (path, found or "missing", want))
                   bad += 1
           sys.exit(1 if bad else 0)
           PY

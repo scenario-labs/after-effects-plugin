@@ -7,9 +7,11 @@
   panel flag, which starts no poller) is described in SPEC 2.4.
   panel/build.py checks this file: one extension, this version, MainPath ./index.html, the one CEF parameter below.
 -->
+<!-- x-release-please-start-version -->
 <ExtensionManifest Version="7.0" ExtensionBundleId="com.scenario.aftereffects" ExtensionBundleVersion="0.1.0" ExtensionBundleName="Scenario for After Effects" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <ExtensionList>
     <Extension Id="com.scenario.aftereffects.panel" Version="0.1.0"/>
+    <!-- x-release-please-end -->
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList>

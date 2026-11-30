@@ -7,7 +7,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { createWorld, target, PROMPT, answers, flush } = require("./helpers/fakes-controller.js");
+const { createWorld, target, PROMPT, answers, flush, VERSION } = require("./helpers/fakes-controller.js");
 const texts = require("../core/texts.js");
 const { T } = texts;
 
@@ -777,7 +777,7 @@ test("one name per thing in what the person reads: the Scenario script in After 
   assert.match(T.confirm_note_2, /CU limit/);
   const w = createWorld();
   await w.start();
-  assert.match(w.ctl.diagnostics(), /^Scenario script in After Effects: 0\.1\.0 \(ok\)$/m);
+  assert.ok(w.ctl.diagnostics().split("\n").includes("Scenario script in After Effects: " + VERSION + " (ok)"));
   assert.doesNotMatch(w.ctl.diagnostics(), /Bridge/);
 });
 
