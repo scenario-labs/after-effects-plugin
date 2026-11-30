@@ -507,6 +507,7 @@ describe("Sign in with Scenario on the page", () => {
     assert.equal(q('[data-ui="account-email"]').textContent, "Signed in as someone");
     assert.equal(q('[data-ui="stored"]').textContent, T.stored_keychain_browser);
     assert.equal(q('[data-ui="sign-out-note"]').textContent, T.sign_out_browser_note);
+    assert.equal(q('[data-ui="sign-out-jobs"]').textContent, T.sign_out_jobs_browser);
     q('[data-ui="sign-out"]').click();
     assert.equal(q('[data-ui="sign-out"]').textContent, T.sign_out_browser_confirm);
     const another = q('[data-ui="choose-another-project"]');

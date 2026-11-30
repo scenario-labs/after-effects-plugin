@@ -847,6 +847,7 @@ function mount(doc, win, controller) {
     // no sign-out while a project of this sign-in is being saved
     signOutBtn.disabled = !!(v.account.browser && v.account.browser.saving);
     setText(signOutNote, isBrowser ? T.sign_out_browser_note : T.sign_out_note);
+    setText(signOutJobs, isBrowser ? T.sign_out_jobs_browser : T.sign_out_jobs);
     if (signOutBtn.getAttribute("data-kind") !== (isBrowser ? "browser" : "key")) signOutBtn.setAttribute("data-kind", isBrowser ? "browser" : "key");
     var avail = !!s.switches.available;
     sw1.box.checked = !!s.switches.agents_may_modify;

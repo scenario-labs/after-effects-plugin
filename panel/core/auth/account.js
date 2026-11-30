@@ -13,7 +13,9 @@
 //   refuses (invalid_grant) ends the sign-in here too: the entry and account.json go, as at Sign out.
 // - The panel's data folder holds only account.json: {v, key_hash}, the name of that entry. Nothing else about the
 //   account is written to a file or a log. The ledger carries the same hash, so a job is offered again at the next
-//   sign-in with the same key, or the same person and project.
+//   sign-in with the same key. A browser sign-in's job also carries a hash of the identity provider and the subject
+//   (the person, whatever the project) and the id of the Scenario project it was made in: it is followed in its own
+//   project while that person is signed in, whichever project is chosen.
 // - The bridge is told whether an account is saved and the Scenario project's name (controller.js tellBridge,
 //   panel_state), kept in After Effects' memory only; scenario_status gives both to agents. Never the key, the secret,
 //   a token, the email, the project id or the hash.
@@ -29,6 +31,11 @@ var NAME_MAX = 100;
 
 function keyHash(key) {
   return sha.toHex(sha.sha256(utf8.encode(key)));
+}
+
+// One person of a browser sign-in, whatever the project: a job made in one project is still theirs in another.
+function personHash(issuer, subject) {
+  return keyHash(String(issuer) + "\n" + String(subject));
 }
 
 // The entry name of a browser sign-in's project: one person, one project.
@@ -104,6 +111,7 @@ function createAccount(o) {
       out.kind = "browser";
       out.team_name = info.team_name;
       out.email = info.email;
+      out.person_hash = browser ? personHash(browser.issuer, browser.subject) : null;
     }
     return out;
   }
@@ -474,4 +482,4 @@ function createAccount(o) {
   };
 }
 
-module.exports = { createAccount: createAccount, keyHash: keyHash, sessionHash: sessionHash, cleanName: cleanName, FILE: FILE };
+module.exports = { createAccount: createAccount, keyHash: keyHash, sessionHash: sessionHash, personHash: personHash, cleanName: cleanName, FILE: FILE };

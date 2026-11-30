@@ -108,7 +108,8 @@ describe("Sign in with Scenario: the device grant", () => {
       project_name: "Fall campaign",
       project_id: "project_A",
       team_name: "Studio",
-      email: emailOf("signed.in")
+      email: emailOf("signed.in"),
+      person_hash: accountMod.personHash(s.idp.issuer, s.idp.state.subject)
     });
     assert.deepEqual(s.auth.status(), { signed_in: true, project_name: "Fall campaign" });
     // every request to the identity provider is a form POST with the client id and no Authorization
@@ -733,5 +734,38 @@ describe("Sign in with Scenario: second review", () => {
     assert.equal(s.account.current(), null);
     assert.equal(s.account.credentials(), null);
     assert.equal(s.store.entries.size, 0);
+  });
+});
+
+// ---- another project of the same sign-in is not another account
+
+describe("Sign in with Scenario: jobs keep their own project", () => {
+  test("the person is the same in every project of the sign-in, and differs from the project's entry name", async () => {
+    const s = setup({ teams: TWO_TEAMS });
+    await s.auth.signInWithBrowser({});
+    const a = (await s.auth.chooseProject("project_A")).account;
+    const z = (await s.auth.chooseProject("project_Z")).account;
+    assert.equal(a.person_hash, z.person_hash);
+    assert.notEqual(a.key_hash, z.key_hash);
+    assert.match(a.person_hash, /^[0-9a-f]{64}$/);
+    assert.notEqual(a.person_hash, a.key_hash);
+  });
+
+  test("a read about a job names the job's own project, whichever project is chosen; nothing paid or priced can", async () => {
+    const jobsApi = require("../core/scenario/jobs-api.js");
+    const s = setup({ teams: TWO_TEAMS });
+    await s.auth.signInWithBrowser({});
+    await s.auth.chooseProject("project_Z");
+    s.mock.on("GET", "/v1/jobs/job_TEST0001", answers.job("job_TEST0001", "queued"));
+    const row = { scenario_project: "project_A" };
+    await jobsApi.getJob(jobsApi.forRow(s.client, row), "job_TEST0001");
+    assert.equal(s.mock.to("/v1/jobs/").pop().query.projectId, "project_A");
+    await jobsApi.getJob(jobsApi.forRow(s.client, { scenario_project: null }), "job_TEST0001");
+    assert.equal(s.mock.to("/v1/jobs/").pop().query.projectId, "project_Z");
+    const before = s.mock.requests.length;
+    await assert.rejects(s.client.request("POST", "/generate/custom/model_x", { body: {}, paid: paidMod.PAID_REQUEST, project: "project_A" }), (e) => e.beforeSend === true);
+    await assert.rejects(s.client.request("POST", "/assets", { body: { image: "x" }, project: "project_A" }), (e) => e.beforeSend === true);
+    await assert.rejects(s.client.request("GET", "/jobs/job_TEST0001", { project: "a b&c=d" }), (e) => e.beforeSend === true);
+    assert.equal(s.mock.requests.length, before);
   });
 });

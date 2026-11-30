@@ -528,6 +528,8 @@ function create(ports) {
         job_id: paidMod.validJobId(jobId) ? jobId : null,
         from_price_check: true,
         key_hash: acc ? acc.key_hash : null,
+        person_hash: acc && acc.person_hash ? acc.person_hash : null,
+        scenario_project: acc && acc.kind === "browser" ? acc.project_id : null,
         model_id: req.model_id,
         model_name: m ? m.name : req.model_id,
         kind: m && models.get("video", req.model_id) ? "video" : "image",
@@ -676,6 +678,9 @@ function create(ports) {
   function rowFields(d, m, acc, extra) {
     var out = {
       key_hash: acc ? acc.key_hash : null,
+      // a browser sign-in's job: the person, and the Scenario project its requests name (jobs-api.js forRow)
+      person_hash: acc && acc.person_hash ? acc.person_hash : null,
+      scenario_project: acc && acc.kind === "browser" ? acc.project_id : null,
       kind: kind(),
       model_id: m.id,
       model_name: m.name,
@@ -996,10 +1001,20 @@ function create(ports) {
 
   // ---- Sign in with Scenario
 
-  // After a browser sign-in or a project change was saved: as after Save and test.
+  // After a browser sign-in or a project change was saved: as after Save and test. The same person choosing another
+  // of their projects is not a sign-out: jobs still running in the first project are followed and land as they
+  // would have. What was priced or uploaded for the first project is dropped, since the next request goes to the other.
   async function afterSaved(before) {
     var after = account.current();
-    if (before && after && before.key_hash !== after.key_hash) await afterSignOut();
+    var samePerson = !!(before && after && before.person_hash && before.person_hash === after.person_hash);
+    if (before && after && before.key_hash !== after.key_hash) {
+      if (samePerson) {
+        rows = {};
+        dropReference();
+        dropAwaiting(T.not_sent_project_changed);
+        quotes.forget();
+      } else await afterSignOut();
+    }
     if (account.leftBehindOnce()) {
       recordError("KeyNotRemoved");
       signIn = { ok: true, note: "old_key_kept" };
@@ -1262,8 +1277,10 @@ function create(ports) {
     // Nothing polls a running job of another key, or any job while signed out.
     if (UNFOLLOWED.indexOf(rec.state) >= 0) {
       var acc = account.current();
-      if (!acc) return T.job_not_followed_signed_out;
-      if (rec.key_hash !== acc.key_hash) return T.job_not_followed_other_key;
+      // a job a browser sign-in made says "account", one a key made says "key"
+      if (!acc) return rec.person_hash ? T.job_not_followed_signed_out_browser : T.job_not_followed_signed_out;
+      var samePerson = !!(acc.person_hash && rec.person_hash === acc.person_hash && rec.scenario_project);
+      if (rec.key_hash !== acc.key_hash && !samePerson) return rec.person_hash ? T.job_not_followed_other_account : T.job_not_followed_other_key;
     }
     if (rec.state !== "applied" && rec.state !== "ready") return null;
     return rec.in_project_folder === false ? T.unsaved_note : null;

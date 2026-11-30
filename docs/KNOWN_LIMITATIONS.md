@@ -43,7 +43,6 @@ Scenario for After Effects 0.1.0, not released. This page lists what the build d
 - **Sign in with Scenario not tried live.** It was tested against a fake of Scenario's sign-in only; it was not run in After Effects and no sign-in was approved with a real account [C409]. One request from a terminal showed that Scenario's sign-in knows the panel's application [C401]. Whether the API's answers to a browser sign-in (teams, roles, a Reader role in the chosen project) match those the Photoshop plugin measured was not checked [C421].
 - **A browser sign-in checks no role.** The panel lists every project the team listing gives and reads no role; what Scenario answers for a project where the account cannot generate was not measured [C419].
 - **Ending a browser sign-in is one request.** Sign out, a key saved over it and a new sign-in ask Scenario once to end it; when that request fails it is not retried, and the sign-in stays valid at Scenario until it expires [C406]. The uninstaller removes it from the keychain without asking Scenario [C412].
-- **Job texts still say "key".** A job started under a browser sign-in is followed again after a sign-in with the same account and project, but the rows' texts say "Sign in with the key that made it" [C420].
 - **No rule for a key or plan CU-limit message.** Scenario's wording for that refusal was never measured, so the panel has no rule that recognises it.
 
 ## Generation and prices

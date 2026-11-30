@@ -338,3 +338,83 @@ test("a price check Scenario refuses for a browser sign-in speaks of the sign-in
   assert.equal(v.price_error.retry, null);
   assert.doesNotMatch(v.price_error.text, /key/i);
 });
+
+// ---- choosing another project is not a sign-out
+
+test("a job paid in the first project is still followed after another project is chosen, read in its own project, and lands by itself", async () => {
+  const w = await signedOutWorld({ teams: TWO });
+  await w.ctl.signInWithBrowser();
+  await w.ctl.chooseProject("project_A");
+  w.started = true;
+  await w.quoted();
+  w.scen.jobs.push((r, id) => answers.job(id, "queued"));
+  await w.ctl.generate();
+  await w.settle();
+  assert.equal(w.paid().length, 1);
+  assert.equal(w.paid()[0].search, "?projectId=project_A");
+  let row = w.disk()[0];
+  assert.equal(row.state, "queued");
+  assert.equal(row.scenario_project, "project_A");
+  assert.match(row.person_hash, /^[0-9a-f]{64}$/);
+  // another project of the same sign-in
+  await w.ctl.chooseAnotherProject();
+  await w.ctl.chooseProject("project_B");
+  await w.settle();
+  assert.equal(w.ctl.view().account.project_name, "Spring");
+  row = w.disk()[0];
+  assert.equal(row.signed_out_at, undefined, "not marked as having lived through a sign-out");
+  assert.equal(w.rows()[0].note, null, "followed: no note about another key or account");
+  // the job goes on in its own project and lands without a click on Place
+  w.scen.jobs.length = 0;
+  w.scen.jobs.push((r, id) => answers.job(id, "success"));
+  const from = w.mock.requests.length;
+  await w.settle(10000);
+  await w.settle(10000);
+  const later = w.mock.requests.slice(from).filter((r) => /^\/v1\/(jobs|assets)\//.test(r.path));
+  assert.ok(later.length >= 2, "the job and its result were read");
+  for (const r of later) assert.equal(r.query.projectId, "project_A", r.path);
+  assert.equal(w.disk()[0].state, "applied");
+  assert.equal(w.host.calls("place").length, 1);
+  // what is priced next goes to the project now chosen
+  await w.quoted("another prompt, TESTPROMPT0002");
+  assert.equal(w.priceChecks().pop().query.projectId, "project_B");
+});
+
+test("a job of another Scenario account, or of this account while signed out, says so in words for an account", async () => {
+  const w = await signedOutWorld({ teams: TWO });
+  await w.ctl.signInWithBrowser();
+  await w.ctl.chooseProject("project_A");
+  w.started = true;
+  await w.quoted();
+  w.scen.jobs.push((r, id) => answers.job(id, "queued"));
+  await w.ctl.generate();
+  await w.settle();
+  await w.ctl.signOut();
+  await w.settle();
+  assert.equal(w.rows()[0].note, T.job_not_followed_signed_out_browser);
+  // the saved key of the fake API signs in: another account altogether
+  const { KEY, SECRET } = require("./helpers/fakes-controller.js");
+  assert.equal((await w.ctl.saveAndTest(KEY, SECRET)).ok, true);
+  await w.settle();
+  assert.equal(w.rows()[0].note, T.job_not_followed_other_account);
+});
+
+test("a reference waiting for its second click is not sent once another project is chosen", async () => {
+  const w = await signedOutWorld({ teams: TWO });
+  await w.ctl.signInWithBrowser();
+  await w.ctl.chooseProject("project_A");
+  w.started = true;
+  await w.quoted();
+  await w.ctl.setReference(true);
+  await w.settle();
+  await w.ctl.generate(); // uploads the reference to project A, then prices
+  await w.settle(600);
+  assert.equal(w.uploads().length, 1);
+  await w.ctl.chooseAnotherProject();
+  await w.ctl.chooseProject("project_B");
+  await w.settle();
+  const row = w.disk()[0];
+  assert.equal(row.state, "not_sent");
+  assert.equal(row.error, T.not_sent_project_changed);
+  assert.equal(w.paid().length, 0);
+});

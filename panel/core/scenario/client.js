@@ -23,6 +23,9 @@
 //   for once the token is there, nothing is sent (`beforeSend`,
 //   `accountChanged`): a sign-out or a project change during a refresh never
 //   lets a paid request or an upload leave.
+// - A read about a job names that job's own project (`project`), which can be
+//   another project of the same sign-in than the one chosen now: it is sent
+//   while that sign-in is the saved one, whatever its project.
 // - Redirects are refused (`redirect: "error"`): no redirected request carries
 //   the key. The panel's network function refuses redirects on this host.
 // - Reads (GET) retry on 429 and on 502 to 504; nothing else is retried.
@@ -213,7 +216,8 @@ function createClient(opts) {
   function stillSame(browser, o) {
     if (o.credentials || !opts.credentials) return;
     var cur = opts.credentials();
-    if (cur && cur.session === browser.session && cur.project_id === browser.project_id) return;
+    // a request that names its own project holds for the sign-in, whichever project is chosen now
+    if (cur && cur.session === browser.session && (o.project || cur.project_id === browser.project_id)) return;
     var e = refuse("NotSignedIn", "The Scenario account or project changed before the request was sent.");
     e.accountChanged = !!cur;
     throw e;
@@ -221,8 +225,9 @@ function createClient(opts) {
 
   // o: { query, body, credentials (overrides the saved account, for Save and
   //      test and a sign-in's first reads), unscoped (a browser sign-in's read
-  //      that names no project), retries, timeoutMs, paid, priceCheck,
-  //      onWait(seconds, error) }
+  //      that names no project), project (a browser sign-in's read about a
+  //      job made in that project; never with paid or priceCheck), retries,
+  //      timeoutMs, paid, priceCheck, onWait(seconds, error) }
   // Resolves { status, body }; rejects with a ScenarioError.
   async function request(method, path, o) {
     o = o || {};
@@ -231,7 +236,10 @@ function createClient(opts) {
     var pair = o.credentials || (opts.credentials ? opts.credentials() : null);
     var browser = pair && pair.session ? pair : null;
     if (!browser && (!pair || !pair.key || !pair.secret)) throw refuse("NotSignedIn", texts.T.no_account);
-    if (browser && !o.unscoped && !browser.project_id) throw refuse("NotSignedIn", "Choose a Scenario project first.");
+    // Only a read may name another project than the chosen one: what is paid or priced goes to the chosen project.
+    if (o.project !== undefined && o.project !== null && (method !== "GET" || o.paid || o.priceCheck || !/^[A-Za-z0-9_-]{1,128}$/.test(String(o.project)))) throw refuse("Internal", "Refused before sending: only a read names its own project.");
+    var projectId = browser ? o.project || browser.project_id : null;
+    if (browser && !o.unscoped && !projectId) throw refuse("NotSignedIn", "Choose a Scenario project first.");
     var url;
     try {
       url = buildUrl(path, o.query);
@@ -240,7 +248,7 @@ function createClient(opts) {
       throw e;
     }
     if (o.paid === paidMod.PAID_REQUEST && url.indexOf("?") >= 0) throw refuse("Internal", "Refused before sending: the paid request carries no query string.");
-    if (browser && !o.unscoped) url += (url.indexOf("?") >= 0 ? "&" : "?") + encodeURIComponent(API.sign_in.project_query) + "=" + encodeURIComponent(browser.project_id);
+    if (browser && !o.unscoped) url += (url.indexOf("?") >= 0 ? "&" : "?") + encodeURIComponent(API.sign_in.project_query) + "=" + encodeURIComponent(projectId);
     var bearer = browser ? await bearerOf(browser, false) : null;
     if (browser) stillSame(browser, o);
     var headers = { Accept: "application/json" };
