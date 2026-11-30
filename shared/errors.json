@@ -1,0 +1,517 @@
+{
+  "$comment": "Error types of Scenario for After Effects. 'tools' (per type) and 'used' (every type a tool can return) are written by `python -m scenario_after_effects.gen`; edit only 'format', 'shape' and each 'message'.",
+  "format": "Type: message",
+  "shape": "A failed call returns isError true, the text 'Type: message' (one line, no credential, no path other than the ones the caller gave, no content of a file) and structuredContent {error: {type, message}, outcome, changed, call_id, started, stage, stayed, pending_job, undo_name} where the fields apply. outcome is committed, rolled_back, partial, not_started or unknown; changed is true, false, or null with unknown; undo_name is set when a capture step was left on top of Edit > Undo.",
+  "used": [
+    "AfterEffectsBusy",
+    "AmbiguousName",
+    "CallInterrupted",
+    "Cancelled",
+    "ClassicRenderer",
+    "CommentFull",
+    "CompNotFound",
+    "DiskFull",
+    "EmptyFootprint",
+    "FfmpegMissing",
+    "FieldsChanged",
+    "FileChanged",
+    "FileExists",
+    "FileNotFound",
+    "FrameTimeout",
+    "ImportFailed",
+    "Internal",
+    "InvalidParameter",
+    "ItemNotFound",
+    "JobInterrupted",
+    "JobNotFound",
+    "KindMismatch",
+    "LayerHasParent",
+    "LayerNotFound",
+    "MailboxPermissions",
+    "NetworkPath",
+    "NeutralMissing",
+    "NoActiveComp",
+    "NoSourceSize",
+    "NotAModel",
+    "NotAModelLayer",
+    "NotConnected",
+    "NotRestored",
+    "NotRunning",
+    "PathNotAbsolute",
+    "ProjectChanged",
+    "RendererNotAdvanced",
+    "ScriptingPrefOff",
+    "SequenceNotAlone",
+    "SizeMismatch",
+    "SwitchOff",
+    "TargetChanged",
+    "TimeOutOfRange",
+    "Timeout",
+    "TooLarge",
+    "UnsupportedType",
+    "VersionMismatch"
+  ],
+  "types": {
+    "NotRunning": {
+      "message": "After Effects is not running. Start After Effects 27.0, then call again.",
+      "tools": [
+        "import_result",
+        "fit_model",
+        "add_environment_light",
+        "swap_placeholder",
+        "export_frames",
+        "check_integration",
+        "tag_layer",
+        "read_tags"
+      ]
+    },
+    "NotConnected": {
+      "message": "After Effects is running but the Scenario bridge does not answer. Ask the person to quit and start After Effects again; if this stays, to run the Scenario for After Effects installer again.",
+      "tools": [
+        "import_result",
+        "fit_model",
+        "add_environment_light",
+        "swap_placeholder",
+        "export_frames",
+        "check_integration",
+        "tag_layer",
+        "read_tags"
+      ]
+    },
+    "ScriptingPrefOff": {
+      "message": "As of the last quit, 'Allow Scripts to Write Files and Access Network' is off in After Effects' own settings (After Effects > Settings > Scripting & Expressions; on Windows, Edit > Preferences > Scripting & Expressions). The bridge needs it: ask the person to turn it on, then to quit and start After Effects again.",
+      "tools": [
+        "import_result",
+        "fit_model",
+        "add_environment_light",
+        "swap_placeholder",
+        "export_frames",
+        "check_integration",
+        "tag_layer",
+        "read_tags"
+      ]
+    },
+    "AfterEffectsBusy": {
+      "message": "After Effects is not taking jobs: a dialog, a render or the person's own action holds it. Tell the person; do not retry in a loop.",
+      "tools": [
+        "import_result",
+        "fit_model",
+        "add_environment_light",
+        "swap_placeholder",
+        "export_frames",
+        "check_integration",
+        "tag_layer",
+        "read_tags"
+      ]
+    },
+    "VersionMismatch": {
+      "message": "The server and the bridge inside After Effects are different versions; the message names both. Restart After Effects.",
+      "tools": [
+        "import_result",
+        "fit_model",
+        "add_environment_light",
+        "swap_placeholder",
+        "export_frames",
+        "check_integration",
+        "tag_layer",
+        "read_tags"
+      ]
+    },
+    "MailboxPermissions": {
+      "message": "The plugin's data folder is readable by other accounts on this computer. Reinstall, or set the folder to the owner only.",
+      "tools": [
+        "import_result",
+        "fit_model",
+        "add_environment_light",
+        "swap_placeholder",
+        "export_frames",
+        "check_integration",
+        "tag_layer",
+        "read_tags",
+        "wait_for_call"
+      ]
+    },
+    "SwitchOff": {
+      "message": "Ask the person to turn on 'Agents may modify the project' in the Scenario panel, Settings > Connect an AI agent. Only the panel sets it: without the panel this tool cannot run. Nothing was changed.",
+      "tools": [
+        "import_result",
+        "fit_model",
+        "add_environment_light",
+        "swap_placeholder",
+        "export_frames",
+        "check_integration",
+        "tag_layer"
+      ]
+    },
+    "InvalidParameter": {
+      "message": "An argument is missing, of the wrong type, out of range or does not apply; the message names it. A path with a control character, a % followed by two hex digits, a .. segment or, on macOS, a backslash is refused too.",
+      "tools": [
+        "scenario_status",
+        "import_result",
+        "fit_model",
+        "add_environment_light",
+        "swap_placeholder",
+        "export_frames",
+        "check_integration",
+        "tag_layer",
+        "read_tags",
+        "wait_for_call"
+      ]
+    },
+    "NoActiveComp": {
+      "message": "No comp was named and none is active. Pass comp_id (see scenario_status) or ask the person to click a comp.",
+      "tools": [
+        "import_result",
+        "fit_model",
+        "add_environment_light",
+        "swap_placeholder",
+        "export_frames",
+        "check_integration",
+        "tag_layer",
+        "read_tags"
+      ]
+    },
+    "CompNotFound": {
+      "message": "No comp has that id or name; scenario_status lists the comps.",
+      "tools": [
+        "scenario_status",
+        "import_result",
+        "fit_model",
+        "add_environment_light",
+        "swap_placeholder",
+        "export_frames",
+        "check_integration",
+        "tag_layer",
+        "read_tags"
+      ]
+    },
+    "LayerNotFound": {
+      "message": "No layer has that id or name in the comp.",
+      "tools": [
+        "fit_model",
+        "add_environment_light",
+        "swap_placeholder",
+        "export_frames",
+        "check_integration",
+        "tag_layer"
+      ]
+    },
+    "ItemNotFound": {
+      "message": "No project item has that id, or it is a comp or a folder.",
+      "tools": [
+        "swap_placeholder",
+        "tag_layer"
+      ]
+    },
+    "AmbiguousName": {
+      "message": "More than one comp or layer has that name; the message lists their ids. Use the id.",
+      "tools": [
+        "import_result",
+        "fit_model",
+        "add_environment_light",
+        "swap_placeholder",
+        "export_frames",
+        "check_integration",
+        "tag_layer",
+        "read_tags"
+      ]
+    },
+    "PathNotAbsolute": {
+      "message": "File arguments must be absolute paths.",
+      "tools": [
+        "import_result",
+        "fit_model",
+        "add_environment_light",
+        "swap_placeholder",
+        "export_frames",
+        "check_integration"
+      ]
+    },
+    "NetworkPath": {
+      "message": "A path names a network location: a path that begins with two separators; on macOS /net, /home, /Network, anything under /System/Volumes/ or under an automount point. Checked without regard to case and through symbolic links. Paths must be on this computer or on a volume the person already mounted, written as the Finder shows them (/Users/..., /Volumes/...).",
+      "tools": [
+        "import_result",
+        "fit_model",
+        "add_environment_light",
+        "swap_placeholder",
+        "export_frames",
+        "check_integration"
+      ]
+    },
+    "FileNotFound": {
+      "message": "The file does not exist or is not a regular file.",
+      "tools": [
+        "import_result",
+        "fit_model",
+        "add_environment_light",
+        "swap_placeholder",
+        "export_frames",
+        "check_integration"
+      ]
+    },
+    "FileExists": {
+      "message": "The target already exists. No tool overwrites a file it did not create in the same call.",
+      "tools": [
+        "fit_model",
+        "add_environment_light",
+        "export_frames",
+        "check_integration"
+      ]
+    },
+    "TooLarge": {
+      "message": "The file is over the size limit for its kind.",
+      "tools": [
+        "import_result",
+        "add_environment_light",
+        "swap_placeholder",
+        "check_integration"
+      ]
+    },
+    "DiskFull": {
+      "message": "Not enough free space to write the job or its files. Nothing was queued.",
+      "tools": [
+        "import_result",
+        "fit_model",
+        "add_environment_light",
+        "swap_placeholder",
+        "export_frames",
+        "check_integration",
+        "tag_layer",
+        "read_tags"
+      ]
+    },
+    "Timeout": {
+      "message": "The tool's time limit passed. started says whether the changing job, the call's last, was taken; it does not cover the steps before it. With outcome not_started nothing changed; for a capture, ask for fewer frames or layers rather than the same call. With outcome partial an earlier step (a capture or a probe) left what stayed lists, and undo_name the step that takes it back: look at it before calling again. With pending_job, wait_for_call gives that job's answer when it arrives. With started true the changing job was running and could not be stopped: outcome is unknown, wait_for_call gives its answer when it arrives; do not call the tool again before. If no late_result arrives within a few minutes, ask the person to look at After Effects (a dialog may be open) and at Edit > Undo for 'Scenario agent: <action>'.",
+      "tools": [
+        "import_result",
+        "fit_model",
+        "add_environment_light",
+        "swap_placeholder",
+        "export_frames",
+        "check_integration",
+        "tag_layer",
+        "read_tags"
+      ]
+    },
+    "Expired": {
+      "message": "The job waited past its time limit before After Effects took it, or its id is more than 24 hours old, and it was not run. The agent sees Timeout with started false.",
+      "tools": [
+        "bridge"
+      ]
+    },
+    "JobInterrupted": {
+      "message": "The server lost contact with After Effects while a job of this call was running or waiting: After Effects stopped, or its heartbeat stayed missing. A job that was running is not run again; a job still waiting was withdrawn and never runs (started false, outcome not_started). For the changing job outcome is unknown and pending_job names it: should After Effects still answer, wait_for_call gives that answer as late_result. Before doing anything else, read the project (scenario_status, read_tags): a layer tagged with the asset_id you passed may come from an earlier call, so it alone does not show that this one landed; compare with what the project held before the call. For a probe or capture job outcome is not_started.",
+      "tools": [
+        "import_result",
+        "fit_model",
+        "add_environment_light",
+        "swap_placeholder",
+        "export_frames",
+        "check_integration",
+        "tag_layer",
+        "read_tags"
+      ]
+    },
+    "BadJson": {
+      "message": "The job file is not strict JSON and was not run. The agent sees Internal.",
+      "tools": [
+        "bridge"
+      ]
+    },
+    "Internal": {
+      "message": "An unexpected error in the server or the bridge; the message says what failed.",
+      "tools": [
+        "scenario_status",
+        "import_result",
+        "fit_model",
+        "add_environment_light",
+        "swap_placeholder",
+        "export_frames",
+        "check_integration",
+        "tag_layer",
+        "read_tags",
+        "wait_for_call"
+      ]
+    },
+    "UnsupportedType": {
+      "message": "After Effects 27.0 does not import this type (WebM with alpha, SRT); the message names a route that works.",
+      "tools": [
+        "import_result",
+        "swap_placeholder"
+      ]
+    },
+    "KindMismatch": {
+      "message": "The file is not what 'kind' says; the message names what the probe found.",
+      "tools": [
+        "import_result",
+        "add_environment_light",
+        "swap_placeholder",
+        "check_integration"
+      ]
+    },
+    "FileChanged": {
+      "message": "A file changed between the server's check and the import (size, modification time or number of frames). Nothing was imported; call the tool again.",
+      "tools": [
+        "import_result",
+        "add_environment_light",
+        "swap_placeholder"
+      ]
+    },
+    "NotAModel": {
+      "message": "The file is not a valid GLB (magic bytes, chunk lengths or alignment); the message says which check failed.",
+      "tools": [
+        "import_result"
+      ]
+    },
+    "ImportFailed": {
+      "message": "After Effects could not load the file; the message carries its error.",
+      "tools": [
+        "import_result",
+        "add_environment_light",
+        "swap_placeholder"
+      ]
+    },
+    "SequenceNotAlone": {
+      "message": "An image sequence must be alone in its folder.",
+      "tools": [
+        "import_result"
+      ]
+    },
+    "NotAModelLayer": {
+      "message": "The layer is not a 3D model layer.",
+      "tools": [
+        "fit_model"
+      ]
+    },
+    "LayerHasParent": {
+      "message": "fit_model does not fit a parented layer in this version.",
+      "tools": [
+        "fit_model"
+      ]
+    },
+    "ClassicRenderer": {
+      "message": "This comp is not on the Advanced 3D renderer and already holds 3D layers, cameras or lights, so it was not switched: switching changes how they render. The person can switch it (Composition > Composition Settings > 3D Renderer > Advanced 3D), or turn on 'Agents may switch a comp to Advanced 3D' in the Scenario panel, Settings > Connect an AI agent.",
+      "tools": [
+        "import_result",
+        "add_environment_light"
+      ]
+    },
+    "RendererNotAdvanced": {
+      "message": "This comp is not on the Advanced 3D renderer, and this tool works only there. The person can switch it (Composition > Composition Settings > 3D Renderer > Advanced 3D).",
+      "tools": [
+        "fit_model"
+      ]
+    },
+    "EmptyFootprint": {
+      "message": "The model has no measurable footprint in this comp.",
+      "tools": [
+        "import_result",
+        "fit_model"
+      ]
+    },
+    "FrameTimeout": {
+      "message": "A frame was not written within the limit for one frame (180 s by default); the message says which frame.",
+      "tools": [
+        "import_result",
+        "fit_model",
+        "add_environment_light",
+        "export_frames",
+        "check_integration"
+      ]
+    },
+    "NoSourceSize": {
+      "message": "The layer has no source that can show a result (text, shape, camera, light, null, adjustment or audio-only): it is not a placeholder that can be swapped.",
+      "tools": [
+        "swap_placeholder"
+      ]
+    },
+    "FieldsChanged": {
+      "message": "The swap would have changed fields of the layer other than its source; it was taken back. The message lists them.",
+      "tools": [
+        "swap_placeholder"
+      ]
+    },
+    "TargetChanged": {
+      "message": "The layer was moved, retimed or removed between the tool's measuring step and its change. Nothing was changed; call the tool again.",
+      "tools": [
+        "fit_model"
+      ]
+    },
+    "ProjectChanged": {
+      "message": "Another project is open in After Effects than the one this call started on, or than the one project_token names. Nothing was changed. Call scenario_status, then call the tool again.",
+      "tools": [
+        "import_result",
+        "fit_model",
+        "add_environment_light",
+        "swap_placeholder",
+        "export_frames",
+        "check_integration",
+        "tag_layer",
+        "read_tags"
+      ]
+    },
+    "NotRestored": {
+      "message": "An earlier step of the call (a capture or a probe) left something in the project that it could not put back; stayed lists it. The change was not made. Look at the project, put it right, then call the tool again.",
+      "tools": [
+        "fit_model",
+        "add_environment_light"
+      ]
+    },
+    "TimeOutOfRange": {
+      "message": "A frame or time is outside the comp (valid frames are 0 to N-1; start_s is 0 up to the comp's duration, excluded).",
+      "tools": [
+        "import_result",
+        "add_environment_light",
+        "export_frames",
+        "check_integration"
+      ]
+    },
+    "NeutralMissing": {
+      "message": "The gates asked for with 'only' need the element under flat white light ('neutral'); the message names them.",
+      "tools": [
+        "check_integration"
+      ]
+    },
+    "SizeMismatch": {
+      "message": "The files do not have the same pixel size.",
+      "tools": [
+        "import_result",
+        "check_integration"
+      ]
+    },
+    "CommentFull": {
+      "message": "A comment has no room left for a tag (4,000 characters). Nothing was written. Ask the person to shorten that comment, then call again.",
+      "tools": [
+        "import_result",
+        "swap_placeholder",
+        "tag_layer"
+      ]
+    },
+    "FfmpegMissing": {
+      "message": "No ffmpeg binary was found in the server's environment; reinstall the plugin.",
+      "tools": [
+        "import_result",
+        "swap_placeholder",
+        "export_frames"
+      ]
+    },
+    "JobNotFound": {
+      "message": "No call has that id, or its record was trimmed (records are kept 24 hours).",
+      "tools": [
+        "wait_for_call"
+      ]
+    },
+    "CallInterrupted": {
+      "message": "The server that ran this call is gone (its process ended). The record gives the last stage known, and late_result when the changing job had been written and its answer has arrived.",
+      "tools": [
+        "record"
+      ]
+    },
+    "Cancelled": {
+      "message": "The client cancelled the call. No further step started and a job still in the inbox was withdrawn; a job already taken ran to its end, and its answer comes as late_result.",
+      "tools": [
+        "record"
+      ]
+    }
+  }
+}

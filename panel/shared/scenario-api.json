@@ -1,0 +1,122 @@
+{
+  "$comment": "How the panel talks to Scenario's REST API (SPEC 5.4, 5.5). Data, not code. Taken from the Scenario plugin for Photoshop (shared/scenario-api.json), where each value was measured live on 2026-10-19 with an Editor Project key unless a comment says otherwise; nothing here was measured again from After Effects yet. The Authorization header goes to base_url only.",
+  "base_url": "https://api.cloud.scenario.com/v1",
+  "sign_in": {
+    "$comment": "Save and test and Test connection run two free reads. auth_check needs a valid key (private models). projects returns the key's project with its name, id and keys; the panel finds its own key by apiKeyId and keeps only the project name, the project id and its own role and scope. The same answer lists members' emails and every key id: it is never logged or stored.",
+    "auth_check": {
+      "path": "/models",
+      "query": {
+        "pageSize": "1"
+      }
+    },
+    "projects": {
+      "path": "/projects",
+      "page_size": 100,
+      "max_pages": 5
+    }
+  },
+  "reads": {
+    "timeout_ms": 30000,
+    "retries": 2,
+    "retry_statuses": [
+      429,
+      502,
+      503,
+      504
+    ],
+    "rate_limit_default_wait_s": 5,
+    "rate_limit_max_wait_s": 30,
+    "server_error_wait_s": 1
+  },
+  "paid": {
+    "$comment": "SPEC 5.4: the paid request is sent once, never retried, and times out after 60 s; a 429 pauses paid requests for Retry-After, else pause_default_s.",
+    "timeout_ms": 60000,
+    "pause_default_s": 60
+  },
+  "downloads": {
+    "$comment": "SPEC 5.5: results are fetched only from these origins, over https, without any Authorization header, with at most one redirect to the same host. A result link on any other host stops the download (ResultUnreachable). Measured live 2026-10-19 from Photoshop: result links are signed cdn.cloud.scenario.com links that answer 302 to the same host, then the file. max_bytes are the local server's caps per kind (SPEC 2.3).",
+    "origins": [
+      "https://cdn.cloud.scenario.com"
+    ],
+    "max_redirects": 1,
+    "timeout_ms": 600000,
+    "max_bytes": {
+      "image": 200000000,
+      "video": 4000000000
+    },
+    "attempts": 3,
+    "backoff_ms": [
+      1000,
+      3000
+    ]
+  },
+  "jobs": {
+    "$comment": "SPEC 5.4 (No double charge). GET /v1/jobs lists the project's jobs newest first, `pageSize` and `paginationToken` in, `jobs` and `nextPaginationToken` out; `createdAfter` cannot be combined with `status` or `type` (documented). Rows carry jobId, jobType (`custom` for model jobs), status, createdAt, billing and metadata.input with modelId and every valid input; a processed prompt is a text asset id whose text is in that asset's metadata.preview (measured live 2026-10-19). Unknown resolution lists from the claim time minus before_ms and keeps jobs created until the claim time plus after_ms; a scan that stops at max_pages is incomplete, so nothing is marked not sent from it.",
+    "path": "/jobs",
+    "page_size": 50,
+    "max_pages": 20,
+    "model_job_type": "custom",
+    "window": {
+      "before_ms": 600000,
+      "after_ms": 3600000
+    },
+    "check_valid_ms": 600000,
+    "poll_offline_ms": 15000,
+    "poll_ms": 2000,
+    "poll_mid_ms": 5000,
+    "poll_mid_after_ms": 60000,
+    "poll_slow_ms": 15000,
+    "poll_slow_after_ms": 600000
+  },
+  "blocked": {
+    "$comment": "Texts that mark a content-policy refusal, in a failed job's metadata.error or hint, or in a refused paid request's reason. None was measured, so the list is empty and every failure reads as failed; a text added here reads as blocked, matched without case as a substring.",
+    "texts": []
+  },
+  "uploads": {
+    "$comment": "SPEC 5.3: the reference goes through POST /v1/assets as base64, to the API host only, so a file must stay under max_file_bytes; the request body cap is about 6 MiB (413 above it, measured live 2026-10-19 from Photoshop). A capture that does not fit is encoded again with its long side reduce_step smaller, at most reduce_steps times.",
+    "max_file_bytes": 4000000,
+    "reduce_step": 0.9,
+    "reduce_steps": 12,
+    "min_long_side_px": 256,
+    "name_prefix": "aftereffects-reference-"
+  },
+  "roles_that_cannot_generate": {
+    "$comment": "Inferred from Scenario's description of the Reader role (read-only); a Reader key's dry run was not measured. Custom roles are not judged.",
+    "roles": [
+      "reader"
+    ]
+  },
+  "known_errors": {
+    "$comment": "Error bodies carry `reason` (400, 403, 404) or `message` (401, 413), never a code. A known text (matched without case, as a substring) at its status gives an error type of shared/errors.json; any other answer is classified by status and shows Scenario's text. An unknown key answers 403, not 401.",
+    "texts": [
+      {
+        "status": 403,
+        "text": "Given APIKey does not exists",
+        "type": "Unauthorized"
+      }
+    ]
+  },
+  "links": {
+    "$comment": "Opened in the system browser, https and scenario.com hosts only (SPEC 5.6). Scenario documents no deep link to the API keys page, so create_key opens the Scenario Academy lesson that explains it (\"Create API keys and authenticate requests\"; chosen on 2026-11-26, in place of the help center article). report_problem and get_help both open the help center until the maintainers name where reports about this plugin go. create_key, get_help, terms and privacy_policy answered 200 on 2026-11-26; the app.scenario.com links need a signed-in browser and were not opened.",
+    "hosts": [
+      "scenario.com",
+      "app.scenario.com",
+      "help.scenario.com",
+      "learn.scenario.com",
+      "www.scenario.com"
+    ],
+    "create_key": "https://learn.scenario.com/api/api-keys-and-authentication",
+    "plans": "https://app.scenario.com/settings/organization-plans",
+    "create_account": "https://app.scenario.com/",
+    "open_on_scenario": "https://app.scenario.com/",
+    "get_help": "https://help.scenario.com/",
+    "report_problem": "https://help.scenario.com/",
+    "terms": "https://www.scenario.com/terms-and-conditions",
+    "privacy_policy": "https://www.scenario.com/privacy-policy"
+  },
+  "quotes": {
+    "$comment": "SPEC 5.4: a quote is single use and lasts ttl_ms; the automatic price check waits debounce_ms after the last change.",
+    "ttl_ms": 120000,
+    "debounce_ms": 600
+  }
+}

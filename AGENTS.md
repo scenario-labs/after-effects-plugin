@@ -1,0 +1,96 @@
+# Working on Scenario for After Effects
+
+Instructions for anyone, person or AI agent, who changes this code. Read [README.md](README.md) first, then [docs/MCP.md](docs/MCP.md) for the tool contract and [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) for what is not done.
+
+## Rules
+
+- **No release without the maintainers.** No published release, no submission to Adobe or to any store, without the maintainers' word.
+- **Signing is the maintainers' step.** Never run `python3 tools/sign_panel.py` to sign the panel or to make a certificate, and never read the signing folder (`../signing/`, or the folder `SCENARIO_AE_SIGNING_DIR` names), its certificate or its password, without the maintainers' word. A panel signed with the project's certificate loads in After Effects with CEP debug mode off.
+- **No install outside this folder.** Copying the bridge into After Effects' Startup scripts folder, a panel into a CEP extensions folder, or an entry into an AI client's configuration all count as installs and need the owner's word. Turning on CEP debug mode counts too.
+- **Never launch, quit or close After Effects** without the owner's word, and never stop it with a signal. Another session may be using it.
+- **Never `rm`.** Move what goes to an `archive/` folder; keep earlier versions of a document in `versions/`.
+- **Never run the real server against the real home folder.** Tests use temporary folders; the installer trial ran with `HOME` set to a scratch folder.
+- **Installer tests never reach the real machine.** They run only copies of the scripts in which `/usr/bin/security`, `/usr/bin/pgrep` and `/usr/bin/curl` are stand-ins and the search for `claude` and `codex` is cut to the scratch home; `run()` refuses a script that still names a real tool. `security` does not follow `HOME`, so a scratch home alone does not keep a test off the real keychain. No test may reach the real keychain, process list, downloads or agent clients. The server's mailbox is `~/Library/Application Support/Scenario/After Effects/`, and a server started there talks to a real After Effects if one is running.
+- **No code from the Scenario Blender plugin** (GPL-3.0) or from third-party projects. Adobe's bundled plugins may be read for their interface only.
+- **Never print, log or commit a Scenario key or secret.** The panel's redactor and the tests check this; keep it so.
+- **Every claim is labeled** "verified live", "tested offline" or "not tested", with its row in [docs/CLAIMS.md](docs/CLAIMS.md). A "verified live" row names its record under `evidence/live/`, which the maintainers keep outside this repository: what ran in After Effects 27.0x78 on 2026-11-26 is listed in `evidence/live/README.md`, and nothing else may carry that label. Write what the build does, nothing more.
+- **One Edit > Undo step per action**, and never leave the person's project dirty by surprise, saved, closed or replaced.
+- **No em dashes** in documents or strings: use commas, colons or periods.
+- **Every https request of the panel passes `rejectUnauthorized: true`.** `python3 panel/build.py --check` refuses an https request without it, and a certificate check turned off anywhere under `panel/`.
+
+## Layout
+
+    host/src/*.jsx        the bridge, in name order: head, JSON, core, schema, session, capture, tags,
+                          read tools, changing tools, panel calls, bridge loop, test hooks (95_test.jsx), tail
+    host/build.py         builds host/dist/scenario_after_effects.jsx (release) and .test.jsx (fault build)
+    host/test/            the bridge suite (node --test), with fakehost.js, a fake After Effects
+    server/src/scenario_after_effects/
+                          catalog.py (the tool contract), gen.py, server.py, tools.py (read tools),
+                          tools_change.py (changing tools), calls.py, mailbox.py, probe.py, media.py,
+                          gates.py, envmap.py, paths.py, validate.py, cli.py
+    server/tests/         the server suite (pytest), with a fake bridge in conftest.py
+    panel/                index.html, adapter.js (the only file that touches CEP and Node), page/view.js,
+                          core/ (controller, auth, money, jobs, scenario, models, texts.js), shared/ (copies)
+    panel/test/           the panel suite (node --test), with a fake Scenario API and a fake bridge
+    shared/               catalog.json, errors.json, models.json, scenario-api.json
+    installer/            the macOS .command scripts, the Windows .ps1 scripts (never run), lib/scenario_install.py
+    installer/tests/      the installer suite and the claims check's own tests (pytest)
+    tools/                package.py, claims.py
+    tests/live/           the live test driver (live.py and its scripts: dump.jsx, fixture.jsx, undo.jsx, panelcall.jsx); it runs against the real After Effects,
+                          so only on the owner's word; its records go to evidence/live/, outside this repository
+    docs/                 USER_GUIDE.md, MCP.md (generated), CLAIMS.md, KNOWN_LIMITATIONS.md
+    dist/                 the packaged release; dist/archive/ keeps earlier builds
+
+## Single sources of truth
+
+- **`server/src/scenario_after_effects/catalog.py`** holds the tool contract: names, classes, inputs, outputs, errors, time limits, the panel's own calls. `cd server && uv run python -m scenario_after_effects.gen` writes `shared/catalog.json`, `docs/MCP.md` and the generated lists of `shared/errors.json`; add `--check` to fail when one is out of date. Never edit `docs/MCP.md` or `shared/catalog.json` by hand.
+- **`shared/errors.json`** holds every error type and its message. Edit only `format`, `shape` and each `message`; `tools` and `used` are generated.
+- **`shared/models.json`** holds the models the panel offers, per kind, the first being the default. No price lives there: every price comes from a price check.
+- **`panel/shared/`** holds copies of `shared/models.json` and `shared/scenario-api.json` and `version.json`, so the panel folder is complete by itself. `python3 panel/build.py` refreshes them; `python3 panel/build.py --check` fails when a copy is stale or a content rule is broken (no `innerHTML`, no `eval`, the content security policy word for word, no `.debug` file).
+- **`panel/core/texts.js`** holds the panel's sentences. Some status words are built in `models.js`, `money/charges.js` and `controller.js`; prefer adding to `texts.js`, so the guide and the tests quote the same words.
+- **`host/build.py`** reads `shared/catalog.json` and `shared/errors.json`, so the bridge and the server cannot drift.
+
+## The four suites
+
+Run all four before calling a change done, and say the counts. Each line starts from the repository root; the first one builds the bridge, which the installer suite needs.
+
+    python3 host/build.py --check && python3 host/build.py && python3 host/build.py --test && node --test host/test/*.test.js
+    (cd server && UV_NATIVE_TLS=1 uv run pytest -q)
+    (cd panel && python3 build.py --check && node --test test/*.test.js)
+    (cd server && UV_NATIVE_TLS=1 uv run pytest ../installer/tests -q -p no:cacheprovider)
+
+Counts on 2026-11-26: bridge 231, server 431, panel 634, installer 145. The installer suite's `test_the_table_of_this_build_passes` runs the claims check. The server suite takes about a minute; each server test has a limit of 120 s (`server/tests/conftest.py`), past which that test fails and the run goes on.
+
+## The bridge and the fault build
+
+`host/build.py` joins `host/src/*.jsx` in name order into one ExtendScript file. The release file (`host/dist/scenario_after_effects.jsx`) leaves out `95_test.jsx` and is refused when it holds anything a user plugin must not do: saving, closing, opening or creating a project, quitting After Effects, and the other calls the release check lists. `python3 host/build.py --test` writes `host/dist/scenario_after_effects.test.jsx`, the fault build: the same code with `95_test.jsx`, which exposes the kit to the tests and adds fault points where a failure can be forced in the middle of a tool. The host suite runs against both files. A claim about a forced failure is made on the fault build and says so.
+
+The bridge runs only as the copy in After Effects' Startup scripts folder, polls the mailbox, takes one job per tick, and answers through `outbox/`. Agent calls need the switches; panel calls never do.
+
+## Adding a tool
+
+1. Add it to `catalog.py`: name, class (read, capture or change), input schema, output, errors, time limit, and the host job or jobs it sends.
+2. Run `gen` to regenerate `shared/catalog.json`, `docs/MCP.md` and `shared/errors.json`. Write any new error message in `shared/errors.json`.
+3. Write the server side in `tools.py` (read) or `tools_change.py` (change): check paths and files before any job, send jobs through `calls.py`, answer within the call limit with `still_running` when needed.
+4. Write the bridge side in `host/src/60_tools_read.jsx` or `70_tools_change.jsx`. A changing tool opens one undo group named `Scenario agent: <action>`, needs the first switch when an agent calls, and is taken back by one Edit > Undo on failure.
+5. Add tests on both sides, including a forced failure on the fault build and the refusal with the switch off. `server/tests/test_round2.py::test_every_tool_lists_every_error_its_jobs_can_answer` and the bridge's catalog tests catch a missing error type.
+6. Run the four suites, update the guide's "Agents" section, add the claim rows in `docs/CLAIMS.md`, and add a line to `CHANGELOG.md`.
+
+## Packaging a release
+
+`python3 tools/package.py` builds `dist/Scenario for After Effects <version>/`: the installers and uninstallers, the built bridge, the panel without its tests, the server's sources with its project and lock files, the installer's Python helper, and the documents. It writes `SHA256SUMS.txt` (the SHA-256 of every payload file and of both uninstallers), writes the panel's hash and the list's own SHA-256 into the installers, and writes `RELEASE.json` (name, version, the panel's hash, the list's hash, `signed`). It also makes a reproducible `.zip` of the folder and writes its SHA-256 beside it as `<name>.zip.sha256`; it prints that line, to publish apart from the download. A previous build, folder, zip and `.sha256`, goes to `dist/archive/`. `python3 tools/package.py --check` builds in a temporary folder, compares the folder and the zip with `dist/`, checks the release's `SHA256SUMS.txt` against its files, and writes nothing there. The panel's signature is not kept in the sources: `panel/META-INF/` and `panel/mimetype` are ignored by git, so a change to the panel never waits for a signature, and a build from the sources is unsigned (the package step says so and records `"signed": false`) [C54, C305]. A release is signed when it is built, by a maintainer, with `python3 tools/sign_panel.py` (see Rules), which uses Adobe's ZXPSignCmd 4.1.3 and a self-signed certificate; the certificate, its password and the tool are never in the repository [C364]. Once signed, any change to a shipped file under `panel/` (other than `panel/test/` and `panel/build.py`) breaks the signature, and `tools/package.py` refuses to build until the panel is signed again. Order for a signed build: `python3 host/build.py`, `python3 panel/build.py`, `python3 tools/sign_panel.py` (the maintainers' step), `python3 tools/package.py`. A download opens on `tools/release/README.md` and holds no developer README, no AGENTS.md and no `docs/archive/` [C365]. Rebuild after any change to the sources or the documents, then run the installer suite again.
+
+## Claims
+
+Every checkable fact in README.md, AGENTS.md, PRIVACY.md, SECURITY.md, docs/USER_GUIDE.md and docs/KNOWN_LIMITATIONS.md carries an id, and `docs/CLAIMS.md` has one row per id: claim, label, evidence. The guide puts its ids in an HTML comment at the end of each paragraph or list item, on the same line (`<!-- C12, C13 -->`); the other documents write `[C12]` in the sentence. The check reads both forms per line, refuses a test title found only in a document outside `evidence/`, and refuses a word written like an error type that is not a type of `shared/errors.json` (other names go in backticks) [C366].
+
+    python3 tools/claims.py --check     exit 0 when the table and the documents agree
+    python3 tools/claims.py --count     claims per label
+
+A "tested offline" row names the test file in backticks and the test title in double quotes, found word for word in that file (a Python test by its function name). A "verified live" row must name a file under `evidence/` or `tests/live/`. The records under `evidence/` are kept by the maintainers outside this repository: in a clone without that folder the check takes such a path as named and reads nothing from it. A "not tested" row says in words what was read or not done. Ids C1 to C199 belong to the guide and are all used; C200 to C299 belong to PRIVACY.md and SECURITY.md; new ids of any document continue after the highest (C394 on 2026-11-26). Reuse an id only for the same claim; never renumber. When a test is renamed, run the check: it names every row that lost its evidence.
+
+## What agents and people read since round 4
+
+- An agent session starts with `scenario_status`: call it first, and read `project.token` from it. The token has a second sign, the saved project's path: a Save As of a saved project during a call answers `ProjectChanged` with nothing changed; the first save of an untitled project keeps the token [C347].
+- `SwitchOff`, `NotConnected`, `ScriptingPrefOff` and `CommentFull` tell the agent what to ask the person; their texts are in `shared/errors.json`. `SwitchOff` says that only the panel sets the switch [C352].
+- In what a person reads, the bridge is "the Scenario script in After Effects" [C344]. The panel's texts are in `panel/core/texts.js`: quote them from there, character for character, for example "After Effects is busy: close any open dialog or stop the preview." [C345].

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Scenario for After Effects: the panel (SPEC 2.4, 5.6).
+  Node is on for the adapter (adapter.js); mixed context is not asked for, and no file-access or web-security flag is set.
+  The bridge is loaded by After Effects from its Startup scripts folder, not from here: there is no ScriptPath. Whether the
+  panel's ExtendScript engine sees that bridge is to measure live; the fallback (a ScriptPath to the same built file with a
+  panel flag, which starts no poller) is described in SPEC 2.4.
+  panel/build.py checks this file: one extension, this version, MainPath ./index.html, the one CEF parameter below.
+-->
+<ExtensionManifest Version="7.0" ExtensionBundleId="com.scenario.aftereffects" ExtensionBundleVersion="0.1.0" ExtensionBundleName="Scenario for After Effects" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <ExtensionList>
+    <Extension Id="com.scenario.aftereffects.panel" Version="0.1.0"/>
+  </ExtensionList>
+  <ExecutionEnvironment>
+    <HostList>
+      <Host Name="AEFT" Version="[27.0,27.9]"/>
+    </HostList>
+    <LocaleList>
+      <Locale Code="All"/>
+    </LocaleList>
+    <RequiredRuntimeList>
+      <RequiredRuntime Name="CSXS" Version="11.0"/>
+    </RequiredRuntimeList>
+  </ExecutionEnvironment>
+  <DispatchInfoList>
+    <Extension Id="com.scenario.aftereffects.panel">
+      <DispatchInfo>
+        <Resources>
+          <MainPath>./index.html</MainPath>
+          <CEFCommandLine>
+            <Parameter>--enable-nodejs</Parameter>
+          </CEFCommandLine>
+        </Resources>
+        <Lifecycle>
+          <AutoVisible>true</AutoVisible>
+        </Lifecycle>
+        <UI>
+          <Type>Panel</Type>
+          <Menu>Scenario</Menu>
+          <Geometry>
+            <Size>
+              <Height>640</Height>
+              <Width>320</Width>
+            </Size>
+            <MinSize>
+              <Height>360</Height>
+              <Width>280</Width>
+            </MinSize>
+          </Geometry>
+        </UI>
+      </DispatchInfo>
+    </Extension>
+  </DispatchInfoList>
+</ExtensionManifest>
