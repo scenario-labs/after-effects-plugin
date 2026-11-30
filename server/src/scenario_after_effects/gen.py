@@ -9,7 +9,7 @@ from pathlib import Path
 
 from . import catalog
 
-PLUGIN = Path(__file__).resolve().parents[3]          # aftereffects-plugin/
+PLUGIN = Path(__file__).resolve().parents[3]          # after-effects-plugin/
 MISSION = PLUGIN.parent
 CATALOG_JSON = PLUGIN / "shared" / "catalog.json"
 ERRORS_JSON = PLUGIN / "shared" / "errors.json"
@@ -159,8 +159,8 @@ def mcp_md(errors):
     L = []
     L.append("# Scenario for After Effects: tool reference")
     L.append("")
-    L.append("Generated from `aftereffects-plugin/server/src/scenario_after_effects/catalog.py` (the one source of the tool contract) and "
-             "`aftereffects-plugin/shared/errors.json` (version %s, mailbox protocol %d). Do not edit: change the catalog and run "
+    L.append("Generated from `after-effects-plugin/server/src/scenario_after_effects/catalog.py` (the one source of the tool contract) and "
+             "`after-effects-plugin/shared/errors.json` (version %s, mailbox protocol %d). Do not edit: change the catalog and run "
              "`python -m scenario_after_effects.gen`." % (catalog.VERSION, catalog.PROTOCOL))
     L.append("")
     L.append("Rules shared by all tools are in `SPEC.md` 3.1 (names, argument groups, targets, times, results, errors), 2.3 (calls, "
@@ -282,7 +282,7 @@ def tools_list():
 
 
 def catalog_json():
-    return json.dumps({"$comment": "Generated from aftereffects-plugin/server/src/scenario_after_effects/catalog.py by "
+    return json.dumps({"$comment": "Generated from after-effects-plugin/server/src/scenario_after_effects/catalog.py by "
                                    "`python -m scenario_after_effects.gen`. Do not edit.",
                        "version": catalog.VERSION, "protocol": catalog.PROTOCOL, "call_id": catalog.CALL_ID,
                        "call_answer_s": catalog.CALL_ANSWER_S, "max_renders": catalog.MAX_RENDERS,
