@@ -47,7 +47,7 @@ test("the handbook builds from the docs with every link and picture resolved", (
   // for docs/CLAIMS.md, are left out.
   assert.ok(/class="claim claim-live">verified live/i.test(html));
   assert.ok(/class="claim claim-none">not tested/i.test(html));
-  const text = html.replace(/<script[\s\S]*?<\/script>/g, " ");
+  const text = html.replace(/<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/gi, " ");
   assert.doesNotMatch(text, /\[C\d+|&lt;!--/);
   assert.ok(!EM_DASH.test(html));
   // Every handbook section the main page links to is there.

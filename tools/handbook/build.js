@@ -164,9 +164,22 @@ function splitSections(blocks) {
 // HTML comment at the end of a paragraph (<!-- C12, C13 -->). A reader of the
 // handbook does not need them.
 // Code spans keep what they quote.
+function dropComments(text) {
+  // Scanned rather than replaced, so no "<!--" can survive a removal.
+  let out = "";
+  let i = 0;
+  for (;;) {
+    const a = text.indexOf("<!--", i);
+    if (a < 0) return out + text.slice(i);
+    out += text.slice(i, a).replace(/[ \t]+$/, "");
+    const b = text.indexOf("-->", a + 4);
+    if (b < 0) return out;
+    i = b + 3;
+  }
+}
+
 function stripClaims(text) {
-  return text
-    .replace(/[ \t]*<!--[\s\S]*?-->/g, "")
+  return dropComments(text)
     .split(/(`[^`\n]*`)/)
     .map((part, i) => (i % 2 ? part : part.replace(/[ \t]*\[C\d+(?:,\s*C\d+)*\]/g, "")))
     .join("");
@@ -428,7 +441,8 @@ function restore(s, keep) {
 }
 
 function claimClass(text) {
-  const t = text.replace(/<[^>]+>/g, "").trim().toLowerCase();
+  // Only reads the text to pick a class: the tags are dropped, nothing is output.
+  const t = text.split(/<[^>]*>/).join("").trim().toLowerCase();
   if (/^(verified live|seen live)/.test(t)) return "claim-live";
   if (/^not verified live|^not tested/.test(t)) return "claim-none";
   if (/^tested (automated|headless)/.test(t)) return "claim-auto";
@@ -507,7 +521,7 @@ function page(meta, chapters, docs, mode, extra = {}) {
   const notice = readme.intro.find((b) => b.type === "quote");
   const hero = heroBlock ? /^!\[([^\]]*)\]\(([^)]+)\)$/.exec(heroBlock.text.trim()) : null;
   const heroImg = hero ? r.imgTag("README.md", hero[2], hero[1]) : null;
-  const logo = fs.readFileSync(path.join(__dirname, "scenario-logo.svg"), "utf8").replace(/<!--[\s\S]*?-->\s*/, "").replace("<svg ", '<svg role="img" aria-label="Scenario" ');
+  const logo = dropComments(fs.readFileSync(path.join(__dirname, "scenario-logo.svg"), "utf8")).trim().replace("<svg ", '<svg role="img" aria-label="Scenario" ');
 
   const index = [];
   const toc = [];
@@ -630,7 +644,7 @@ ${body}
 // ---------------------------------------------------------------- checks
 
 function check(full, outDir, label, problems, later = []) {
-  const html = full.replace(/<script[\s\S]*?<\/script>/g, " ");
+  const html = full.replace(/<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/gi, " ");
   const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
   for (const m of html.matchAll(/href="#([^"]*)"/g)) if (m[1] && !ids.has(m[1])) problems.push(`${label}: link #${m[1]} has no target`);
   for (const m of html.matchAll(/\s(?:src|href)="([^"#][^"]*)"/g)) {
@@ -645,7 +659,7 @@ function check(full, outDir, label, problems, later = []) {
     const ok = m[1] === GITHUB_REF ? inRepo(m[2]) : fs.existsSync(path.join(ROOT, m[2]));
     if (!ok) problems.push(`${label}: GitHub link to a file not in the repository${m[1] === GITHUB_REF && TREE ? ` at ${TREE}` : ""}: ${m[2]}`);
   }
-  const text = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ");
+  const text = html.replace(/<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/gi, " ").replace(/<style\b[^>]*>[\s\S]*?<\/style\b[^>]*>/gi, " ");
   if (EM_DASH.test(text)) problems.push(`${label}: em dash`);
   if (/\/Users\/(?!&lt;you&gt;|\.\.\.)|(?<![\w.-])\/home\/[a-z]|[A-Z]:\\Users\\(?!&lt;you&gt;)/.test(text.replace(/data:[^"]+/g, ""))) problems.push(`${label}: machine path`);
   for (const m of text.replace(/data:[^"]+/g, "").matchAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g)) {

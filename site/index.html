@@ -1404,9 +1404,9 @@ html[data-released="false"] [data-release] { display: none !important; }
 // Scenario for After Effects, page v2. The contents rail, the search, the films, the clips and
 // loops, the carousels, the guide reader, the larger pictures and the 3D viewer follow
 // the sibling plugin pages; the film tabs, the wipe's zoom button and the file:// links are ours.
-// ROOT is "" on the home page and "../" on the handbook; HANDBOOK is the handbook's address from here.
-var ROOT = document.documentElement.getAttribute("data-root") || "";
-var HANDBOOK = document.documentElement.getAttribute("data-handbook") || "handbook/";
+// This is the site's only hand-written page: the handbook under handbook/ is built from the docs, with its own script.
+var ROOT = "";
+var HANDBOOK = "handbook/";
 
 // Opened from the Finder, a folder link does not find its index.html: name it.
 if (location.protocol === "file:") {
