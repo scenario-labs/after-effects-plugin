@@ -197,11 +197,18 @@ function mount(doc, win, controller) {
     });
   });
 
+  var browserBtn = button(T.sign_in_browser, "sign-in-browser", function () {
+    controller.signInWithBrowser();
+  }, { "class": "primary" });
+
   add(
     signin,
     el("h2", null, T.connect_title),
     el("p", { "class": "small" }, T.generative),
     el("p", null, T.connect_lead),
+    el("p", null, T.browser_lead),
+    browserBtn,
+    el("h3", null, T.or_key),
     add(el("div", { "class": "field" }), el("label", { "for": "api-key" }, T.api_key), keyInput),
     add(el("div", { "class": "field" }), el("label", { "for": "api-secret" }, T.api_secret), secretInput),
     saveBtn,
@@ -297,7 +304,74 @@ function mount(doc, win, controller) {
     confirmCard,
     lastBox
   );
-  add(mainScreen, linkCard, signin, work);
+  // Sign in with Scenario: the code while the browser page is open, then the project to use.
+  var browserCard = el("div", { "class": "card", "data-ui": "browser-signin" });
+  var browserTitle = el("h2", null, T.sign_in_browser);
+  var browserLine = el("p", { "class": "status", "aria-live": "polite", "data-ui": "browser-line" });
+  // A choice that could not be saved: the list stays, with what went wrong.
+  var browserError = el("p", { "class": "status warn-text", "aria-live": "polite", "data-ui": "browser-error" });
+  var codeValue = el("p", { "class": "code", "data-ui": "browser-code" });
+  var codeBox = add(
+    el("div", { "data-ui": "browser-code-box" }),
+    el("p", { "class": "small" }, T.browser_code_label),
+    codeValue,
+    add(
+      el("div", { "class": "row" }),
+      button(T.open_page_again, "open-sign-in-page", function () {
+        controller.openSignInPage();
+      }),
+      button(T.copy_code, "copy-sign-in-code", function () {
+        Promise.resolve(controller.copySignInCode()).then(function (ok) {
+          if (ok && !stopped) setText(notice, T.copied);
+        }, function () {});
+      })
+    )
+  );
+  var chooser = el("div", { "class": "chooser", "data-ui": "browser-chooser" });
+  var browserCancel = button(T.cancel, "cancel-sign-in", function () {
+    controller.cancelBrowser();
+  });
+  add(browserCard, browserTitle, browserLine, browserError, codeBox, chooser, browserCancel);
+
+  function renderChooser(b) {
+    if (!changedSig(chooser, { teams: b.teams, saving: b.saving })) {
+      return;
+    }
+    clear(chooser);
+    var teams = b.teams || [];
+    for (var i = 0; i < teams.length; i++) {
+      var t = teams[i];
+      add(chooser, el("h3", null, t.name));
+      if (t.none) add(chooser, el("p", { "class": "small" }, t.none));
+      for (var j = 0; j < t.projects.length; j++) {
+        (function (p) {
+          var b2 = button(p.name, "choose-project", function () {
+            controller.chooseProject(p.id);
+          }, { "data-project": p.id, "class": p.current ? "choice current" : "choice" });
+          b2.disabled = !!b.saving;
+          add(chooser, b2);
+        })(t.projects[j]);
+      }
+    }
+  }
+
+  function renderBrowser(b) {
+    setText(browserTitle, b.phase === "choose" ? T.browser_choose_title : T.sign_in_browser);
+    setText(browserLine, b.line || "");
+    setText(browserError, b.error || "");
+    show(browserError, !!b.error);
+    show(codeBox, b.phase === "code" && !!b.code);
+    setText(codeValue, b.code || "");
+    show(chooser, b.phase === "choose");
+    if (b.phase === "choose") renderChooser(b);
+    else if (chooser.firstChild) {
+      clear(chooser);
+      chooser.__sig = null;
+    }
+    browserCancel.disabled = !b.can_cancel;
+  }
+
+  add(mainScreen, linkCard, browserCard, signin, work);
 
   // ---- jobs screen
 
@@ -320,7 +394,7 @@ function mount(doc, win, controller) {
   });
   var signOutBtn = button(T.sign_out, "sign-out", function () {
     if (!signOutArmed) {
-      setText(signOutBtn, T.sign_out_confirm);
+      setText(signOutBtn, signOutBtn.getAttribute("data-kind") === "browser" ? T.sign_out_browser_confirm : T.sign_out_confirm);
       signOutArmed = win.setTimeout(function () {
         signOutArmed = null;
         setText(signOutBtn, T.sign_out);
@@ -332,9 +406,18 @@ function mount(doc, win, controller) {
     setText(signOutBtn, T.sign_out);
     controller.signOut();
   });
-  var signOutNote = el("p", { "class": "small" }, T.sign_out_note);
+  var signOutNote = el("p", { "class": "small", "data-ui": "sign-out-note" }, T.sign_out_note);
   var signOutJobs = el("p", { "class": "small", "data-ui": "sign-out-jobs" }, T.sign_out_jobs);
-  var signedInBox = add(el("div", { "data-ui": "account-signed-in" }), storedLine, add(el("div", { "class": "row" }), testBtn, signOutBtn), signOutNote, signOutJobs);
+  // A browser sign-in: its project, who signed in, and the way to another project.
+  var projectLine = el("p", { "data-ui": "account-project" });
+  var signedInAs = el("p", { "class": "small", "data-ui": "account-email" });
+  // The list opens on the main screen once it is read; a read that fails stays here, where its words show.
+  var chooseAnotherBtn = button(T.choose_another, "choose-another-project", function () {
+    Promise.resolve(controller.chooseAnotherProject()).then(function (out) {
+      if (out && out.ok && !stopped) go("main");
+    }, function () {});
+  });
+  var signedInBox = add(el("div", { "data-ui": "account-signed-in" }), projectLine, signedInAs, storedLine, add(el("div", { "class": "row" }), testBtn, chooseAnotherBtn, signOutBtn), signOutNote, signOutJobs);
   add(accountBox, el("h3", null, T.account), signedInBox, signedOutLine, accountStatus);
 
   var agentBox = el("div", { "class": "group" });
@@ -575,11 +658,15 @@ function mount(doc, win, controller) {
     var linkOff = !!v.link.text;
     setText(linkCard, v.link.text || "");
     show(linkCard, linkOff);
-    show(signin, !v.account.signed_in);
+    var b = v.account.browser || null;
+    show(browserCard, !!b);
+    if (b) renderBrowser(b);
+    show(signin, !v.account.signed_in && !b);
     setText(signinStatus, v.account.testing || (v.account.outcome ? v.account.outcome.text : ""));
     saveBtn.disabled = !!v.account.testing;
-    show(work, !!v.account.signed_in);
-    if (!v.account.signed_in) {
+    browserBtn.disabled = !!v.account.testing;
+    show(work, !!v.account.signed_in && !b);
+    if (!v.account.signed_in || b) {
       dropThumb();
       return;
     }
@@ -750,6 +837,18 @@ function mount(doc, win, controller) {
     setText(storedLine, v.account.signed_in ? v.account.stored : "");
     setText(accountStatus, v.account.testing || (v.account.outcome ? v.account.outcome.text : ""));
     testBtn.disabled = !!v.account.testing;
+    var isBrowser = v.account.kind === "browser";
+    setText(projectLine, v.account.project_line || "");
+    show(projectLine, !!v.account.project_line);
+    setText(signedInAs, v.account.signed_in_as || "");
+    show(signedInAs, !!v.account.signed_in_as);
+    show(chooseAnotherBtn, isBrowser);
+    chooseAnotherBtn.disabled = !!v.account.testing || !!v.account.browser;
+    // no sign-out while a project of this sign-in is being saved
+    signOutBtn.disabled = !!(v.account.browser && v.account.browser.saving);
+    setText(signOutNote, isBrowser ? T.sign_out_browser_note : T.sign_out_note);
+    setText(signOutJobs, isBrowser ? T.sign_out_jobs_browser : T.sign_out_jobs);
+    if (signOutBtn.getAttribute("data-kind") !== (isBrowser ? "browser" : "key")) signOutBtn.setAttribute("data-kind", isBrowser ? "browser" : "key");
     var avail = !!s.switches.available;
     sw1.box.checked = !!s.switches.agents_may_modify;
     sw2.box.checked = !!s.switches.agents_may_switch_renderer;

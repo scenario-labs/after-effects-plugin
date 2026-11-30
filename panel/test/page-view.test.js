@@ -103,6 +103,12 @@ function fakeController(v) {
     saveAndTest: record("saveAndTest", () => Promise.resolve(c.saveResult)),
     testConnection: record("testConnection", Promise.resolve({ ok: true })),
     signOut: record("signOut", Promise.resolve()),
+    signInWithBrowser: record("signInWithBrowser", Promise.resolve({ ok: true })),
+    cancelBrowser: record("cancelBrowser"),
+    chooseAnotherProject: record("chooseAnotherProject", Promise.resolve({ ok: true })),
+    chooseProject: record("chooseProject", Promise.resolve({ ok: true })),
+    openSignInPage: record("openSignInPage", Promise.resolve(true)),
+    copySignInCode: record("copySignInCode", Promise.resolve(true)),
     setBridge: record("setBridge", Promise.resolve()),
     setConfirmAbove: record("setConfirmAbove"),
     diagnostics: record("diagnostics", "Scenario for After Effects 0.1.0\nJobs: none"),
@@ -420,6 +426,124 @@ describe("m3 page: the signed-out card", () => {
     assert.equal(page.screen(), "settings");
     assert.equal(q('[data-ui="screen-settings"]').hidden, false);
     assert.equal(q('[data-ui="signed-out"]').hidden, false);
+  });
+});
+
+describe("Sign in with Scenario on the page", () => {
+  test("the signed-out card leads with Sign in with Scenario, above the key fields", () => {
+    const v = baseView();
+    v.account.signed_in = false;
+    const { c, q } = setup(v);
+    const btn = q('[data-ui="sign-in-browser"]');
+    assert.equal(btn.textContent, T.sign_in_browser);
+    btn.click();
+    assert.equal(count(c, "signInWithBrowser"), 1);
+    const order = env.document.descendants().map((n) => (n.getAttribute ? n.getAttribute("data-ui") : null)).filter(Boolean);
+    assert.ok(order.indexOf("sign-in-browser") < order.indexOf("api-key"));
+    assert.equal(q('[data-ui="browser-signin"]').hidden, true);
+  });
+
+  test("while the code is on screen: the code, Open the page again, Copy code and Cancel; the key card and the form are hidden", () => {
+    const v = baseView();
+    v.account.signed_in = false;
+    v.account.browser = { phase: "code", code: "ABCD-EFGH", line: T.browser_code_wait, can_cancel: true, teams: null, saving: false };
+    const { c, q } = setup(v);
+    assert.equal(q('[data-ui="browser-signin"]').hidden, false);
+    assert.equal(q('[data-ui="signin"]').hidden, true);
+    assert.equal(q('[data-ui="work"]').hidden, true);
+    assert.equal(q('[data-ui="browser-code"]').textContent, "ABCD-EFGH");
+    assert.equal(q('[data-ui="browser-line"]').textContent, T.browser_code_wait);
+    assert.equal(q('[data-ui="browser-chooser"]').hidden, true);
+    q('[data-ui="open-sign-in-page"]').click();
+    q('[data-ui="copy-sign-in-code"]').click();
+    q('[data-ui="cancel-sign-in"]').click();
+    assert.deepEqual(["openSignInPage", "copySignInCode", "cancelBrowser"].map((n) => count(c, n)), [1, 1, 1]);
+  });
+
+  test("the chooser lists each team's projects as buttons, names as text only, and a click chooses that project", () => {
+    const v = baseView();
+    v.account.signed_in = false;
+    v.account.browser = {
+      phase: "choose",
+      code: null,
+      line: T.browser_choose_note,
+      can_cancel: true,
+      saving: false,
+      teams: [
+        { name: "Team " + HOSTILE, none: null, projects: [{ id: "project_A", name: "Project " + HOSTILE, current: false }, { id: "project_B", name: "Spring", current: true }] },
+        { name: "Empty", none: T.browser_choose_none, projects: [] }
+      ]
+    };
+    const { c, q, qa } = setup(v);
+    assert.equal(q('[data-ui="browser-code-box"]').hidden, true);
+    assert.equal(q('[data-ui="browser-chooser"]').hidden, false);
+    const buttons = qa('[data-ui="choose-project"]');
+    assert.deepEqual(Array.from(buttons).map((b) => b.textContent), ["Project " + HOSTILE, "Spring"]);
+    assert.equal(buttons[1].getAttribute("class"), "choice current");
+    assert.ok(env.document.descendants().some((n) => n._text === T.browser_choose_none));
+    buttons[0].click();
+    assert.deepEqual(c.calls.filter((x) => x[0] === "chooseProject").pop(), ["chooseProject", "project_A"]);
+  });
+
+  test("a choice that could not be saved shows what went wrong above the list, which stays", () => {
+    const v = baseView();
+    v.account.signed_in = false;
+    v.account.browser = { phase: "choose", code: null, line: T.browser_choose_note, error: T.state.storage_failed, can_cancel: true, saving: false, teams: [{ name: "Studio", none: null, projects: [{ id: "project_A", name: "Fall campaign", current: false }] }] };
+    const { c, q } = setup(v);
+    assert.equal(q('[data-ui="browser-error"]').hidden, false);
+    assert.equal(q('[data-ui="browser-error"]').textContent, T.state.storage_failed);
+    assert.equal(q('[data-ui="cancel-sign-in"]').disabled, false);
+    v.account.browser = Object.assign({}, v.account.browser, { error: null });
+    c.emit();
+    assert.equal(q('[data-ui="browser-error"]').hidden, true);
+  });
+
+  test("Settings for a browser sign-in: project, who signed in, Choose another project, and the sign-out words of a sign-in", async () => {
+    const v = baseView();
+    Object.assign(v.account, { kind: "browser", key_last4: null, project_line: "Project: Studio / Fall campaign", signed_in_as: "Signed in as someone", stored: T.stored_keychain_browser });
+    const { c, q, page } = setup(v);
+    q('[data-ui="settings"]').click();
+    assert.equal(q('[data-ui="account-project"]').textContent, "Project: Studio / Fall campaign");
+    assert.equal(q('[data-ui="account-email"]').textContent, "Signed in as someone");
+    assert.equal(q('[data-ui="stored"]').textContent, T.stored_keychain_browser);
+    assert.equal(q('[data-ui="sign-out-note"]').textContent, T.sign_out_browser_note);
+    assert.equal(q('[data-ui="sign-out-jobs"]').textContent, T.sign_out_jobs_browser);
+    q('[data-ui="sign-out"]').click();
+    assert.equal(q('[data-ui="sign-out"]').textContent, T.sign_out_browser_confirm);
+    const another = q('[data-ui="choose-another-project"]');
+    assert.equal(another.hidden, false);
+    another.click();
+    assert.equal(count(c, "chooseAnotherProject"), 1);
+    await tick();
+    assert.equal(page.screen(), "main", "the list is read: it shows on the main screen");
+  });
+
+  test("a project list that could not be read keeps Settings open, where its words show; no sign-out while a project is saved", async () => {
+    const v = baseView();
+    Object.assign(v.account, { kind: "browser", key_last4: null, project_line: "Project: Studio / Fall campaign", signed_in_as: "Signed in as someone", stored: T.stored_keychain_browser });
+    const { c, q, page } = setup(v);
+    c.chooseAnotherProject = () => Promise.resolve({ ok: false });
+    q('[data-ui="settings"]').click();
+    q('[data-ui="choose-another-project"]').click();
+    await tick();
+    assert.equal(page.screen(), "settings");
+    v.account.outcome = { ok: false, text: T.state.browser_check_failed };
+    c.emit();
+    assert.equal(q('[data-ui="account-status"]').textContent, T.state.browser_check_failed);
+    assert.equal(q('[data-ui="sign-out"]').disabled, false);
+    v.account.browser = { phase: "choose", code: null, line: T.browser_saving, error: null, can_cancel: false, saving: true, teams: [] };
+    c.emit();
+    assert.equal(q('[data-ui="sign-out"]').disabled, true);
+  });
+
+  test("Settings for a key: no project line, no Choose another project, the key's sign-out words", () => {
+    const { q } = setup(baseView());
+    q('[data-ui="settings"]').click();
+    assert.equal(q('[data-ui="account-project"]').hidden, true);
+    assert.equal(q('[data-ui="choose-another-project"]').hidden, true);
+    assert.equal(q('[data-ui="sign-out-note"]').textContent, T.sign_out_note);
+    q('[data-ui="sign-out"]').click();
+    assert.equal(q('[data-ui="sign-out"]').textContent, T.sign_out_confirm);
   });
 });
 

@@ -87,6 +87,19 @@ function readJob(job, texts) {
 }
 
 // texts: the blocked texts to use (tests); shared/scenario-api.json by default.
+// The client for the requests about one ledger row: a row made by a browser sign-in names the Scenario project it
+// was made in, so its job and its results are read there, whichever project is chosen now. A key's row has none.
+function forRow(client, rec) {
+  var project = rec && typeof rec.scenario_project === "string" && rec.scenario_project ? rec.scenario_project : null;
+  if (!project) return client;
+  return {
+    baseUrl: client.baseUrl,
+    request: function (method, path, o) {
+      return client.request(method, path, Object.assign({}, o, { project: project }));
+    }
+  };
+}
+
 async function getJob(client, jobId, texts) {
   if (!paidMod.validJobId(jobId)) throw new errorsMod.ScenarioError("Internal", "Not a Scenario job id.");
   var res;
@@ -165,4 +178,4 @@ async function getAsset(client, assetId) {
   };
 }
 
-module.exports = { getJob: getJob, getAsset: getAsset, listJobs: listJobs, getText: getText, readJob: readJob, isBlockedText: isBlockedText, STATUS: STATUS, BLOCKED_TEXTS: BLOCKED_TEXTS };
+module.exports = { forRow: forRow, getJob: getJob, getAsset: getAsset, listJobs: listJobs, getText: getText, readJob: readJob, isBlockedText: isBlockedText, STATUS: STATUS, BLOCKED_TEXTS: BLOCKED_TEXTS };

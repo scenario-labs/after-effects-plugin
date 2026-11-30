@@ -18,7 +18,7 @@ Scenario for After Effects 0.1.0, not released. This page lists what the build d
 - **No proposal card for agents.** With the first switch off, an agent's change is refused (`SwitchOff`); there is no card with Apply and Dismiss [C167].
 - **No spending view for agents.** What an agent spends through hosted Scenario MCP is not shown, approved or capped by the panel [C189]. There is no log of agent calls in the panel.
 - **No no-spend mode.** Agents spend through hosted Scenario MCP, so a switch in the panel would stop only the person's own button.
-- **One Scenario project per install.** The panel holds one key; there is no "add a key for another project".
+- **One Scenario project at a time.** The panel holds one key or one browser sign-in with one project; a browser sign-in can switch project in Settings ("Choose another project") [C409], a key cannot, and there is no "add a key for another project".
 - **No renderer control in the panel**, and no side comp built for a model: the panel places images and video only [C87].
 - **No skills bundled.** "Copy skills command" copies the command; the plugin does not install skills [C158].
 
@@ -40,6 +40,10 @@ Scenario for After Effects 0.1.0, not released. This page lists what the build d
 - **Three pastes the key parser does not catch:** a URL pasted by mistake, a pair in quotes, a single labeled line. Each reaches "Save and test" as typed and Scenario refuses it. Tested offline in `panel/test/auth-split.test.js`.
 - **A key stored in the keychain or in a file** can be read by any program running under the person's account; the CU limit set on the key on app.scenario.com is the control that holds outside this computer [C69].
 - **One key tried.** A sign-in by hand with one Project key saved it in the keychain [C390]. A Reader key, a team key, a refused pair and Scenario's refusals were not tried with a real key; sign-out was not run in After Effects [C66] [C386].
+- **Sign in with Scenario tried once by hand.** On one Mac, in After Effects 27.0x78, a real sign-in was approved, a project chosen, the sign-in kept across a restart, and Test connection answered; no record of that run is kept [C411]. Everything else is tested against a fake of Scenario's sign-in only: a price check or a generation with a browser sign-in, a job, Choose another project, Sign out, Cancel, a declined or an expired sign-in [C411]. Scenario's answers to those requests were not checked [C423].
+- **The keychain record of a browser sign-in was not measured.** On macOS it is one line of hexadecimal given to `security -i`, longer than a key's. One real sign-in's record was kept and read back; its length and the longest line the tool takes are not known. A record the keychain does not keep is noticed (it is read back) and the sign-in is not saved [C432].
+- **A browser sign-in checks no role.** The panel lists every project the team listing gives and reads no role; what Scenario answers for a project where the account cannot generate was not measured [C421].
+- **Ending a browser sign-in is one request.** Sign out, a key saved over it and a new sign-in ask Scenario once to end it; when that request fails it is not retried, and the sign-in stays valid at Scenario until it expires [C408]. The uninstaller removes it from the keychain without asking Scenario [C414].
 - **No rule for a key or plan CU-limit message.** Scenario's wording for that refusal was never measured, so the panel has no rule that recognises it.
 
 ## Generation and prices

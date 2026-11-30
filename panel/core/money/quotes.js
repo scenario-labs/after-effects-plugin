@@ -19,6 +19,7 @@ var price = require("./price.js");
 var canonical = require("../util/canonical-json.js");
 var sha = require("../util/sha256.js");
 var utf8 = require("../util/utf8.js");
+var texts = require("../texts.js");
 
 var TTL_MS = API.quotes.ttl_ms;
 var KEEP_MS = 10 * 60 * 1000;
@@ -44,7 +45,8 @@ function fingerprint(acc, req) {
 }
 
 // o: { client, account() -> {key_hash} | null, random: {bytes(n)}, now(),
-//      stopped() -> bool, onAlarm(jobId) }
+//      stopped() -> bool, onAlarm(jobId, req, account) (the account the
+//      check was sent with: the job belongs to it, whatever is saved now) }
 function createQuotes(o) {
   var now =
     o.now ||
@@ -88,7 +90,7 @@ function createQuotes(o) {
     if (o.stopped && o.stopped()) throw new errorsMod.ScenarioError("DryRunCreatedJob", "A price check created a job on Scenario. Price checks are stopped until After Effects restarts.");
     var acc = o.account();
     if (!acc) {
-      var e = new errorsMod.ScenarioError("NotSignedIn", "No Scenario key is saved in the panel.");
+      var e = new errorsMod.ScenarioError("NotSignedIn", texts.T.no_account);
       e.beforeSend = true;
       throw e;
     }
@@ -100,7 +102,7 @@ function createQuotes(o) {
     try {
       answer = await priceChecks.priceCheck(o.client, req.model_id, body);
     } catch (err) {
-      if (err && err.type === "DryRunCreatedJob" && o.onAlarm) o.onAlarm(err.jobId || null, { model_id: req.model_id, body: body });
+      if (err && err.type === "DryRunCreatedJob" && o.onAlarm) o.onAlarm(err.jobId || null, { model_id: req.model_id, body: body }, acc);
       throw err;
     }
     prune();

@@ -26,6 +26,7 @@ var runnerMod = require("./jobs/runner.js");
 var downloadMod = require("./download.js");
 var accountMod = require("./auth/account.js");
 var authMod = require("./auth/auth.js");
+var oauthMod = require("./auth/oauth.js");
 var split = require("./auth/split.js");
 var redactMod = require("./util/redact.js");
 var sha = require("./util/sha256.js");
@@ -108,11 +109,30 @@ function create(ports) {
   var prompts = {}; // row id -> prompt, this session only
   var last = null; // the last placement of this session
   var signIn = null; // the last sign-in outcome
+  // The browser sign-in on screen: { phase: "starting" | "code" | "reading" | "choose", code, page, teams, current }
+  var browserView = null;
+  var accountRev = 0; // moves at every change of the saved account or its project
   var debounce = null;
   var started = false;
   var clients = [];
 
-  var account = accountMod.createAccount({ store: ports.store, files: ports.files, redactor: redactor });
+  var oauth = oauthMod.createOAuth({
+    fetch: ports.net.fetch,
+    AbortController: ports.net.AbortController || null,
+    timers: { setTimeout: setT, clearTimeout: clearT, now: now },
+    redactor: redactor,
+    target: ports.oauthTarget || null,
+    sleep: ports.oauthSleep
+  });
+  var account = accountMod.createAccount({
+    store: ports.store,
+    files: ports.files,
+    redactor: redactor,
+    oauth: oauth,
+    makeSession: function (s) {
+      return oauthMod.createSession({ oauth: oauth, refresh_token: s.refresh_token, access_token: s.access_token, expires_at: s.expires_at, now: now, save: s.save, onEnd: s.onEnd });
+    }
+  });
   var client = clientMod.createClient({
     fetch: ports.net.fetch,
     AbortController: ports.net.AbortController || null,
@@ -123,7 +143,18 @@ function create(ports) {
     },
     sleep: ports.sleep
   });
-  var auth = authMod.createAuth({ client: client, account: account, redactor: redactor, log: log, recordError: recordError });
+  var auth = authMod.createAuth({
+    client: client,
+    account: account,
+    redactor: redactor,
+    log: log,
+    recordError: recordError,
+    oauth: oauth,
+    openPage: function (url) {
+      return ports.openPage ? ports.openPage(url) : Promise.resolve(false);
+    },
+    now: now
+  });
   var ledger = ledgerMod.createLedger({ host: ports.files, random: ports.random, now: now, log: log, importsDir: ports.importsDir });
   var quotes = quotesMod.createQuotes({
     client: client,
@@ -135,8 +166,8 @@ function create(ports) {
     stopped: function () {
       return checksStopped;
     },
-    onAlarm: function (jobId, req) {
-      alarm(jobId, req).catch(function () {});
+    onAlarm: function (jobId, req, made) {
+      alarm(jobId, req, made).catch(function () {});
     }
   });
   var resolver = resolveMod.createResolver({ client: client, ledger: ledger, now: now, log: log });
@@ -173,7 +204,7 @@ function create(ports) {
     },
     // A job read refused the key: the account says so as a refused sign-in does.
     onKeyRefused: function () {
-      signIn = { ok: false, state: "key_refused" };
+      signIn = { ok: false, state: refusedState() };
       changed();
     }
   });
@@ -183,7 +214,27 @@ function create(ports) {
     changed();
   });
   account.onChange(function () {
+    accountRev++;
     tellBridge();
+  });
+
+  // What Scenario refusing the saved account reads as: a key and its secret, or a sign-in with Scenario.
+  function isBrowser() {
+    var acc = account.current();
+    return !!(acc && acc.kind === "browser");
+  }
+  function refusedState() {
+    return isBrowser() ? "browser_refused" : "key_refused";
+  }
+  // The identity provider refused the refresh token: the sign-in is gone here too, as after Sign out.
+  account.onEnd(function () {
+    log("browser sign-in: ended by Scenario's sign-in");
+    recordError("NotSignedIn");
+    signIn = { ok: false, state: "session_ended" };
+    afterSignOut().then(function () {
+      formChanged();
+      changed();
+    });
   });
 
   function changed() {
@@ -385,7 +436,7 @@ function create(ports) {
 
   function explain(err) {
     var type = (err && err.type) || "Internal";
-    if (type === "Unauthorized") return T.state.key_refused;
+    if (type === "Unauthorized") return T.state[refusedState()];
     if (type === "Forbidden") return texts.fill(T.forbidden, { message: texts.plain(err.scenarioMessage || "forbidden") });
     if (type === "InsufficientCredits") return T.not_enough;
     if (type === "PlanLimit") return T.state.plan_limit;
@@ -441,12 +492,31 @@ function create(ports) {
       var planned = models.plan(m, kind(), { width: d.size.width, height: d.size.height, seconds: d.seconds });
       var key = rowKey(d);
       if (rows[m.id] && rows[m.id].key === key) continue;
-      rows[m.id] = { key: key, label: "…", note: null };
+      // this request's own placeholder: only it is taken away when the request is dropped
+      var waiting = { key: key, label: "…", note: null };
+      rows[m.id] = waiting;
       changed();
+      // A price that comes back after a sign-out, another key or another project is not this account's: it is dropped,
+      // also when the same account or project is back by then (the rows were cleared at the change).
+      var rev = accountRev;
+      var stale = function () {
+        if (accountRev === rev && account.current()) return false;
+        // its own "…" goes with it, so the row is priced again; a newer price or a newer request's "…" is left alone
+        if (rows[m.id] === waiting) delete rows[m.id];
+        return true;
+      };
       try {
         var q = await quotes.check({ model_id: m.id, body: models.body(m, kind(), planned, prompt, wantsRef ? ref.asset_id : null), target: d.ids, project: d.ids.project_path, price_kind: m.price_kind, max_cu: m.price_max_cu });
+        if (stale()) {
+          changed();
+          return;
+        }
         rows[m.id] = { key: key, label: q.label, note: null };
       } catch (e) {
+        if (stale()) {
+          changed();
+          return;
+        }
         rows[m.id] = { key: key, label: T.no_price, note: explain(e) };
         if (e && e.type === "DryRunCreatedJob") break;
       }
@@ -456,11 +526,13 @@ function create(ports) {
 
   // A price check that came back with a job: price checks stop until After
   // Effects restarts, and the job is kept as an Unknown row the person sees.
-  async function alarm(jobId, req) {
+  // made: the account the price check was sent with. The job was created in its project, so the row records that
+  // account, also when another project or account was saved while the check was on its way.
+  async function alarm(jobId, req, made) {
     checksStopped = true;
     recordError("DryRunCreatedJob");
     call("panel_state", { price_checks_stopped: true }).catch(function () {});
-    var acc = account.current();
+    var acc = made || account.current();
     var m = models.get("image", req.model_id) || models.get("video", req.model_id);
     try {
       await ledger.create({
@@ -469,6 +541,8 @@ function create(ports) {
         job_id: paidMod.validJobId(jobId) ? jobId : null,
         from_price_check: true,
         key_hash: acc ? acc.key_hash : null,
+        person_hash: acc && acc.person_hash ? acc.person_hash : null,
+        scenario_project: acc && acc.kind === "browser" ? acc.project_id : null,
         model_id: req.model_id,
         model_name: m ? m.name : req.model_id,
         kind: m && models.get("video", req.model_id) ? "video" : "image",
@@ -617,6 +691,9 @@ function create(ports) {
   function rowFields(d, m, acc, extra) {
     var out = {
       key_hash: acc ? acc.key_hash : null,
+      // a browser sign-in's job: the person, and the Scenario project its requests name (jobs-api.js forRow)
+      person_hash: acc && acc.person_hash ? acc.person_hash : null,
+      scenario_project: acc && acc.kind === "browser" ? acc.project_id : null,
       kind: kind(),
       model_id: m.id,
       model_name: m.name,
@@ -863,7 +940,7 @@ function create(ports) {
         return;
       }
       // Refused before anything left this computer, or refused by Scenario.
-      var text = e && e.type === "NotSignedIn" ? T.not_sent_signed_out : "Not sent: " + texts.plain((e && e.message) || "the request could not be prepared.");
+      var text = e && e.type === "NotSignedIn" ? (e.accountChanged ? T.not_sent_account_changed : T.not_sent_signed_out) : "Not sent: " + texts.plain((e && e.message) || "the request could not be prepared.");
       message = e && e.type === "QuoteInvalid" ? null : text;
       if (rowId) {
         var n = charges.notSent();
@@ -894,6 +971,8 @@ function create(ports) {
   // What a sign-out leaves behind it in this panel, once the key is gone from memory: the reference and its
   // waiting row, the prices, and every job still running, marked so it waits for Place after the next sign-in.
   async function afterSignOut() {
+    // the model list's prices were another account's or another project's
+    rows = {};
     dropReference();
     dropAwaiting(T.not_sent_signed_out);
     quotes.forget();
@@ -933,6 +1012,127 @@ function create(ports) {
     return { ok: !!out.ok };
   }
 
+  // ---- Sign in with Scenario
+
+  // After a browser sign-in or a project change was saved: as after Save and test. The same person choosing another
+  // of their projects is not a sign-out: jobs still running in the first project are followed and land as they
+  // would have. What was priced or uploaded for the first project is dropped, since the next request goes to the other.
+  async function afterSaved(before) {
+    var after = account.current();
+    var samePerson = !!(before && after && before.person_hash && before.person_hash === after.person_hash);
+    if (before && after && before.key_hash !== after.key_hash) {
+      if (samePerson) {
+        rows = {};
+        dropReference();
+        dropAwaiting(T.not_sent_project_changed);
+        quotes.forget();
+      } else await afterSignOut();
+    }
+    if (account.leftBehindOnce()) {
+      recordError("KeyNotRemoved");
+      signIn = { ok: true, note: "old_key_kept" };
+    }
+    runner.resume();
+    formChanged();
+  }
+
+  async function signInWithBrowser() {
+    if (busy.signing || browserView) return { ok: false };
+    signIn = null;
+    browserView = { phase: "starting" };
+    changed();
+    var before = account.current();
+    var me = browserView;
+    var out = await auth.signInWithBrowser({
+      onCode: function (c) {
+        if (browserView !== me) return;
+        me.phase = "code";
+        me.code = c.user_code;
+        me.page = c.page;
+        changed();
+      },
+      onStep: function () {
+        if (browserView !== me) return;
+        me.phase = "reading";
+        changed();
+      },
+      // The one project is being saved: Cancel is off until that ends.
+      onSaving: function () {
+        if (browserView !== me) return;
+        me.saving = true;
+        changed();
+      }
+    });
+    if (browserView !== me) return { ok: false };
+    if (out.ok && out.choose) {
+      browserView = { phase: "choose", teams: out.teams, current: null };
+      changed();
+      return { ok: true };
+    }
+    browserView = null;
+    signIn = out.state === "cancelled" ? null : out;
+    if (out.ok) await afterSaved(before);
+    changed();
+    return { ok: !!out.ok };
+  }
+
+  // Cancel, or leaving the sign-in: nothing is saved, and a sign-in waiting for its project is revoked. While a
+  // project is being saved there is nothing to cancel: the sign-in screen stays until the save ends.
+  function cancelBrowser() {
+    if (auth.cancelBrowser() === false) return;
+    browserView = null;
+    changed();
+  }
+
+  // Choose another project, for the saved browser sign-in: the chooser opens on its projects.
+  async function chooseAnotherProject() {
+    var c = account.current();
+    if (!c || c.kind !== "browser" || busy.signing || browserView) return { ok: false };
+    signIn = null;
+    browserView = { phase: "reading" };
+    changed();
+    var me = browserView;
+    var out = await auth.listChoices();
+    if (browserView !== me) return { ok: false };
+    if (!out.ok) {
+      browserView = null;
+      signIn = out;
+      changed();
+      return { ok: false };
+    }
+    browserView = { phase: "choose", teams: out.teams, current: c.project_id };
+    changed();
+    return { ok: true };
+  }
+
+  async function chooseProject(projectId) {
+    if (!browserView || browserView.phase !== "choose" || browserView.saving) return { ok: false };
+    var me = browserView;
+    me.saving = true;
+    changed();
+    var before = account.current();
+    var out = await auth.chooseProject(String(projectId));
+    me.saving = false;
+    signIn = out;
+    // Not saved: the list stays, with what went wrong, while there is still a sign-in to choose for (the one waiting
+    // for its project, or the saved one). Choosing again tries again; Cancel ends a sign-in that waits.
+    var cur = account.current();
+    var canRetry = !out.ok && (auth.waiting() || !!(cur && cur.kind === "browser"));
+    if (browserView === me && !canRetry) browserView = null;
+    if (out.ok) await afterSaved(before);
+    changed();
+    return { ok: !!out.ok };
+  }
+
+  // The sign-in page again, for a browser that did not open or a tab that was closed.
+  function openSignInPage() {
+    return browserView && browserView.page && ports.openPage ? ports.openPage(browserView.page) : Promise.resolve(false);
+  }
+
+  function copySignInCode() {
+    return browserView && browserView.code ? ports.copy(browserView.code) : Promise.resolve(false);
+  }
+
   async function testConnection() {
     busy.signing = { n: 1, of: 2 };
     changed();
@@ -953,14 +1153,19 @@ function create(ports) {
   // after the next sign-in. Not removed: the panel stays signed in, says the key is still saved and where, and
   // polling goes on.
   async function signOut() {
+    // A project of the saved sign-in is being saved: Sign out waits for another click once that ends, so the removal
+    // never runs between that save's entry and its pointer.
+    if (browserView && browserView.saving) return;
     runner.stop();
     signIn = null;
+    if (browserView) cancelBrowser();
+    var wasBrowser = !!(account.current() && account.current().kind === "browser");
     changed();
     try {
       await auth.signOut();
     } catch (e) {
       recordError(e && e.keyKept ? "KeyNotRemoved" : "Internal");
-      if (e && e.keyKept) signIn = { ok: false, state: "key_kept" };
+      if (e && e.keyKept) signIn = { ok: false, state: ports.store.kind === "file" ? "kept_file" : wasBrowser ? "sign_in_kept" : "key_kept" };
       runner.resume();
       changed();
       return;
@@ -1026,7 +1231,7 @@ function create(ports) {
       "Scenario script in After Effects: " + (link.version || "not loaded") + " (" + link.state + ")",
       "System: " + texts.plain((ports.platform && ports.platform.os) || "unknown", 80),
       "After Effects: " + texts.plain((ports.platform && ports.platform.host) || "unknown", 40),
-      "Signed in: " + (account.current() ? "yes" : "no") + " (key stored in: " + (ports.store.kind || "keychain") + ")",
+      texts.fill(T.diag_signed_in, { how: account.current() ? (account.current().kind === "browser" ? T.diag_signed_in_how.browser : T.diag_signed_in_how.key) : T.diag_signed_in_how.none, store: ports.store.kind || "keychain" }),
       "Agents may modify the project: " + (bridge.agents_may_modify ? "on" : "off"),
       "Agents may switch a comp to Advanced 3D: " + (bridge.agents_may_switch_renderer ? "on" : "off"),
       "Leave prompts out: " + (bridge.leave_prompts ? "on" : "off") + ", leave prices out: " + (bridge.leave_prices ? "on" : "off"),
@@ -1081,12 +1286,14 @@ function create(ports) {
   }
 
   function rowNote(rec) {
-    if (rec.key_refused && (rec.state === "queued" || rec.state === "generating")) return T.job_key_refused;
+    if (rec.key_refused && (rec.state === "queued" || rec.state === "generating")) return isBrowser() ? T.job_sign_in_refused : T.job_key_refused;
     // Nothing polls a running job of another key, or any job while signed out.
     if (UNFOLLOWED.indexOf(rec.state) >= 0) {
       var acc = account.current();
-      if (!acc) return T.job_not_followed_signed_out;
-      if (rec.key_hash !== acc.key_hash) return T.job_not_followed_other_key;
+      // a job a browser sign-in made says "account", one a key made says "key"
+      if (!acc) return rec.person_hash ? T.job_not_followed_signed_out_browser : T.job_not_followed_signed_out;
+      var samePerson = !!(acc.person_hash && rec.person_hash === acc.person_hash && rec.scenario_project);
+      if (rec.key_hash !== acc.key_hash && !samePerson) return rec.person_hash ? T.job_not_followed_other_account : T.job_not_followed_other_key;
     }
     if (rec.state !== "applied" && rec.state !== "ready") return null;
     return rec.in_project_folder === false ? T.unsaved_note : null;
@@ -1199,7 +1406,7 @@ function create(ports) {
     return {
       version: VERSION,
       header: {
-        title: T.product + (acc ? " · " + (acc.project_name || "key …" + acc.key_last4) : ""),
+        title: T.product + (acc ? " · " + (acc.project_name || (acc.kind === "browser" ? T.scenario_project : "key …" + acc.key_last4)) : ""),
         dot: link.state === "ok" ? (acc ? "ok" : "idle") : "off",
         agents_can_edit: !!bridge.agents_may_modify,
         attention: all.filter(needsPerson).length
@@ -1207,11 +1414,16 @@ function create(ports) {
       link: { state: link.state, text: linkText, version: link.version, busy: !!link.busy },
       account: {
         signed_in: !!acc,
+        kind: acc ? acc.kind || "key" : null,
         project_name: acc ? acc.project_name : null,
         key_last4: acc ? acc.key_last4 : null,
-        stored: ports.store.kind === "file" ? T.stored_file : T.stored_keychain,
+        // a browser sign-in: "Team / Project" and who signed in
+        project_line: acc && acc.kind === "browser" ? texts.fill(T.project_line, { project: (acc.team_name ? acc.team_name + " / " : "") + (acc.project_name || T.scenario_project) }) : null,
+        signed_in_as: acc && acc.kind === "browser" ? (acc.email ? texts.fill(T.signed_in_as, { email: acc.email }) : T.signed_in_browser) : null,
+        stored: ports.store.kind === "file" ? T.stored_file : acc && acc.kind === "browser" ? T.stored_keychain_browser : T.stored_keychain,
+        browser: browserView ? browserLines(browserView) : null,
         testing: busy.signing ? texts.fill(T.testing, busy.signing) : null,
-        outcome: signIn ? (signIn.ok ? { ok: true, text: T.connected + (signIn.note && T.state[signIn.note] ? " " + T.state[signIn.note] : "") } : { ok: false, text: (T.state[signIn.state] || T.state.failed) + (signIn.scenario_message && (signIn.state === "cannot_generate" || signIn.state === "failed") ? " " + texts.plain(signIn.scenario_message) : "") }) : null
+        outcome: outcomeOf()
       },
       target: { valid: d.valid, line: d.line, sub_line: d.sub_line, modes: d.modes, mode_line: d.mode_line, notes: d.notes },
       form: {
@@ -1228,7 +1440,7 @@ function create(ports) {
       button: button,
       under: under,
       // A refused key: Retry cannot succeed; the way out is in Settings.
-      price_error: quote.state === "failed" ? (quote.type === "Unauthorized" ? { text: texts.fill(T.price_failed, { text: quote.error }) + " " + T.key_refused_next, retry: null, settings: T.open_settings } : { text: texts.fill(T.price_failed, { text: quote.error }), retry: T.retry, settings: null }) : null,
+      price_error: quote.state === "failed" ? (quote.type === "Unauthorized" ? { text: texts.fill(T.price_failed, { text: quote.error }) + " " + (isBrowser() ? T.browser_refused_next : T.key_refused_next), retry: null, settings: T.open_settings } : { text: texts.fill(T.price_failed, { text: quote.error }), retry: T.retry, settings: null }) : null,
       price_expired: quote.state === "quoted" && expired,
       confirm: conf,
       last: lastRec && lastRec.placed ? { line: texts.fill(T.last, { kind: texts.kindWord(lastRec.kind), price: charges.words(lastRec), comp: lastRec.placed.comp_name || lastRec.comp_name || "" }), undo: lastRec.placed.undo_name ? texts.fill(T.undo, { name: lastRec.placed.undo_name }) : null, undo_note: lastRec.place_no_undo || null, lines: placeLines(lastRec, false) } : null,
@@ -1243,6 +1455,33 @@ function create(ports) {
         clients: connect.rows(clients, now(), VERSION, ports.platform || {})
       }
     };
+  }
+
+  // The last sign-in outcome in words: { ok, text }, or null.
+  function outcomeOf() {
+    return signIn ? (signIn.ok ? { ok: true, text: T.connected + (signIn.note && T.state[signIn.note] ? " " + T.state[signIn.note] : "") } : { ok: false, text: (T.state[signIn.state] || T.state.failed) + (signIn.scenario_message && ["cannot_generate", "failed", "browser_failed", "browser_check_failed"].indexOf(signIn.state) >= 0 ? " " + texts.plain(signIn.scenario_message) : "") }) : null;
+  }
+
+  // What the panel shows of the browser sign-in on screen.
+  function browserLines(b) {
+    var failed = b.phase === "choose" && !b.saving && signIn && !signIn.ok ? outcomeOf() : null;
+    var out = { phase: b.phase, code: b.phase === "code" && b.code ? b.code : null, line: null, error: failed ? failed.text : null, can_cancel: !b.saving, teams: null, saving: !!b.saving };
+    if (b.phase === "starting") out.line = T.browser_starting;
+    else if (b.phase === "code") out.line = T.browser_code_wait;
+    else if (b.phase === "reading") out.line = b.saving ? T.browser_saving : T.browser_reading;
+    else if (b.phase === "choose") {
+      out.line = b.saving ? T.browser_saving : T.browser_choose_note;
+      out.teams = (b.teams || []).map(function (t) {
+        return {
+          name: t.name,
+          none: t.projects.length ? null : T.browser_choose_none,
+          projects: t.projects.map(function (p) {
+            return { id: p.id, name: p.name, current: p.id === b.current };
+          })
+        };
+      });
+    }
+    return out;
   }
 
   async function start() {
@@ -1314,6 +1553,12 @@ function create(ports) {
       return split.splitPair(text);
     },
     saveAndTest: saveAndTest,
+    signInWithBrowser: signInWithBrowser,
+    cancelBrowser: cancelBrowser,
+    chooseAnotherProject: chooseAnotherProject,
+    chooseProject: chooseProject,
+    openSignInPage: openSignInPage,
+    copySignInCode: copySignInCode,
     testConnection: testConnection,
     signOut: signOut,
     // settings

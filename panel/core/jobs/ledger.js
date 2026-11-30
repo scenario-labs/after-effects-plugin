@@ -23,7 +23,12 @@
 //   ids and times    local_id, revision, created_at, claimed_at, submitted_at,
 //                    finished_at, placed_at, recovered_from, recovered_at,
 //                    linked_at, signed_out_at, dismissed_at;
-//   the request      state, key_hash (a hash of the key, never the key), kind,
+//   the request      state, key_hash (a hash of the key, never the key; for a
+//                    browser sign-in, of the identity provider, the subject
+//                    and the project), person_hash and scenario_project (a
+//                    browser sign-in's job only: a hash of the identity
+//                    provider and the subject, and the id of the Scenario
+//                    project the job was made in), kind,
 //                    model_id, model_name, parameters (without the prompt),
 //                    prompt_param, prompt_sha256, body_hash, fingerprint,
 //                    idempotency_key (the quote id), reference_asset_id,

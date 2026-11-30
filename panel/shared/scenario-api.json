@@ -1,8 +1,23 @@
 {
   "$comment": "How the panel talks to Scenario's REST API (SPEC 5.4, 5.5). Data, not code. Taken from the Scenario plugin for Photoshop (shared/scenario-api.json), where each value was measured live on 2026-10-19 with an Editor Project key unless a comment says otherwise; nothing here was measured again from After Effects yet. The Authorization header goes to base_url only.",
   "base_url": "https://api.cloud.scenario.com/v1",
+  "oauth": {
+    "$comment": "Sign in with Scenario: the OAuth 2.0 device authorization grant (RFC 8628) against Scenario's identity provider, as the registered public application of the After Effects panel (client id, no secret). Tokens go to the issuer and to base_url only. Taken from the Scenario plugin for Photoshop, whose values were measured on 2026-11-03 (errors follow RFC 8628: authorization_pending, slow_down, access_denied, expired_token; a refused refresh token answers invalid_grant). For this client id, the device authorization endpoint answered 200 with a code, verification_uri https://accounts.scenario.com/device, expires_in 600 and interval 5 on 2026-11-30, from a terminal; no sign-in was approved with it.",
+    "issuer": "https://clerk.scenario.com",
+    "client_id": "hOB385z0a2vltIMd",
+    "scope": "openid email profile offline_access",
+    "device_authorization_path": "/oauth/device_authorization",
+    "token_path": "/oauth/token",
+    "revocation_path": "/oauth/token/revoke",
+    "timeout_ms": 30000,
+    "poll_default_interval_s": 5,
+    "slow_down_step_s": 5,
+    "poll_max_interval_s": 60,
+    "device_default_life_s": 600,
+    "refresh_margin_s": 60
+  },
   "sign_in": {
-    "$comment": "Save and test and Test connection run two free reads. auth_check needs a valid key (private models). projects returns the key's project with its name, id and keys; the panel finds its own key by apiKeyId and keeps only the project name, the project id and its own role and scope. The same answer lists members' emails and every key id: it is never logged or stored.",
+    "$comment": "Save and test and Test connection run two free reads. auth_check needs a valid key (private models). projects returns the key's project with its name, id and keys; the panel finds its own key by apiKeyId and keeps only the project name, the project id and its own role and scope. The same answer lists members' emails and every key id: it is never logged or stored. A browser sign-in reads its teams and projects instead: teams lists every team of the account with the projects it may use (taken from the Photoshop plugin), and every later request carries the chosen project as project_query.",
     "auth_check": {
       "path": "/models",
       "query": {
@@ -13,7 +28,11 @@
       "path": "/projects",
       "page_size": 100,
       "max_pages": 5
-    }
+    },
+    "teams": {
+      "path": "/teams"
+    },
+    "project_query": "projectId"
   },
   "reads": {
     "timeout_ms": 30000,
