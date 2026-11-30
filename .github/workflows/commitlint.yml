@@ -9,7 +9,8 @@ permissions:
 jobs:
   # Meant as a required check in the main ruleset, with pr-title. It lints
   # every commit the PR adds on top of its base branch with the same
-  # tools/commitlint/commitlint.config.mjs as the pr-title job in pr-name.yml.
+  # tools/commitlint/commitlint.config.mjs rules as the pr-title job in pr-name.yml,
+  # with commitlint's default ignores, which let merge commits pass.
   # Do not rename it.
   commits:
     runs-on: ubuntu-latest

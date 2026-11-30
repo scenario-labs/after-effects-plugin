@@ -11,6 +11,8 @@ jobs:
   # PRs are squash-merged, so the PR title becomes the commit header on main.
   # The main ruleset should require this check by its context, which is the
   # job id: do not rename it.
+  # Titles use pr-title.config.mjs: the same rules with commitlint's default
+  # ignores off, so a "Revert ..." or "Merge ..." title is checked too.
   pr-title:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -30,4 +32,4 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
           printf '%s\n' "$PR_TITLE" \
-            | tools/commitlint/node_modules/.bin/commitlint --config tools/commitlint/commitlint.config.mjs --verbose
+            | tools/commitlint/node_modules/.bin/commitlint --config tools/commitlint/pr-title.config.mjs --verbose

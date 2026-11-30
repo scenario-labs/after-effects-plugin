@@ -1,4 +1,5 @@
-// Single source of truth for commit headers and pull request titles. CI
+// Single source of truth for commit headers and pull request titles (titles go
+// through pr-title.config.mjs, which turns commitlint's default ignores off). CI
 // installs commitlint from the lockfile next to this file
 // (.github/workflows/pr-name.yml and commitlint.yml); it is a contributor and
 // CI tool, and ships in no release. The same check locally, with Node 22.12
@@ -6,7 +7,7 @@
 //
 //   npm ci --prefix tools/commitlint --ignore-scripts
 //   printf '%s\n' "fix(panel): keep the button in view" \
-//     | tools/commitlint/node_modules/.bin/commitlint --config tools/commitlint/commitlint.config.mjs
+//     | tools/commitlint/node_modules/.bin/commitlint --config tools/commitlint/pr-title.config.mjs
 
 // U+2014 written as a code point so that this file contains no long dash itself.
 const LONG_DASH = String.fromCharCode(0x2014);
