@@ -10,7 +10,7 @@ name: publish-changelog
 # published tag by hand. Existing entries are skipped, even when their
 # processing failed; check the website entry before treating a rerun as
 # recovery. A maintainer publishes the draft that release-please.yml created,
-# after attaching the release built on the build machine (RELEASING.md); that
+# once its "build" job has attached the signed release (RELEASING.md); that
 # event starts this workflow.
 on:
   release:
