@@ -39,18 +39,21 @@
             return out;
         }
         // find(comment): { tag, form, lines } or null. lines are the indexes (in pieces) the tag occupies. The last current-form
-        // line wins; the skills' block is read only when no current-form line exists. A line that does not parse is not a tag.
+        // line wins; the skills' block is read only when no current-form line exists. A line that does not parse is not a tag,
+        // nor is one without an asset or a job id: such a line is the person's text, and a new tag leaves it as it is.
         function find(comment) {
-            var ps = pieces(comment), i, t, o, k, hit = null, older, m, block = null;
+            var ps = pieces(comment), i, t, o, k, hit = null, older, m, block = null, tag;
             for (i = 0; i < ps.length; i++) {
                 t = trim(ps[i].text);
                 if (t.indexOf(PREFIX) !== 0) { continue; }
                 o = null;
                 try { o = SCN.json.parseObject(t.substring(PREFIX.length), MAX); } catch (e) { o = null; }
                 if (!o) { continue; }
+                tag = current(o);
+                if (!isScenario(tag)) { continue; }
                 older = false;
                 for (k in o) { if (SCN.own(o, k) && SCN.own(OLDER, k)) { older = true; } }
-                hit = { tag: current(o), form: older ? "older" : "current", lines: (hit ? hit.lines : []).concat([i]) };
+                hit = { tag: tag, form: older ? "older" : "current", lines: (hit ? hit.lines : []).concat([i]) };
             }
             if (hit) { return hit; }
             for (i = 0; i < ps.length; i++) {
@@ -133,11 +136,19 @@
             for (i = 0; i < keep.length; i++) { s += keep[i].text + keep[i].end; }
             return s;
         }
+        // gap(ps, lines): the line ending an earlier tag sat behind (or, when it came first, the one that followed it), so the
+        // new tag is set off from the text as the old one was: a CRLF comment stays CRLF
+        function gap(ps, lines) {
+            var i, last = -1;
+            for (i = 0; i < ps.length; i++) { if (!SCN.inList(lines, i)) { last = i; } }
+            if (last >= 0 && ps[last].end !== "") { return ps[last].end; }
+            return ps[lines[lines.length - 1]].end || "\n";
+        }
         // compose(comment, tag, opts): the new comment. The existing text stays; an earlier tag is replaced; the prompt is cut to
         // fit 4,000 characters, the negative prompt first; CommentFull when the tag does not fit even without them.
         function compose(comment, tag, opts) {
-            var had = find(comment), base = had ? without(pieces(comment), had.lines) : String(comment === null || comment === undefined ? "" : comment);
-            var t = leaveOut(copy(tag), opts || {}), sep = base === "" ? "" : "\n", line, over, cut = false, p;
+            var had = find(comment), ps = pieces(comment), base = had ? without(ps, had.lines) : String(comment === null || comment === undefined ? "" : comment);
+            var t = leaveOut(copy(tag), opts || {}), sep = base === "" ? "" : (had ? gap(ps, had.lines) : "\n"), line, over, cut = false, p;
             function size() { line = PREFIX + SCN.json.stringify(t); return base.length + sep.length + line.length - MAX; }
             over = size();
             if (over > 0 && SCN.own(t, "negativePrompt")) { delete t.negativePrompt; cut = true; over = size(); }

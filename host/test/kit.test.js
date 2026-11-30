@@ -260,6 +260,22 @@ describe('m1 tags', () => {
     assert.equal(tags.compose('', h.into(TAG), h.into({})).comment, 'scenario:' + JSON.stringify(TAG));
     assert.equal(tags.compose('scenario job=j\nasset=a\nkeep me', h.into(TAG), h.into({})).comment, 'keep me\nscenario:' + JSON.stringify(TAG));
   });
+  test('a tag replaced keeps the line ending that set it off from the text', () => {
+    const h = host(); const { tags } = h.SCN; const line = 'scenario:' + JSON.stringify(TAG);
+    assert.equal(tags.compose('note\r\nscenario:{"assetId":"old"}', h.into(TAG), h.into({})).comment, 'note\r\n' + line);
+    assert.equal(tags.compose('scenario:{"assetId":"old"}\r\nnote', h.into(TAG), h.into({})).comment, 'note\r\n' + line);
+    assert.equal(tags.compose('a\r\nscenario:{"assetId":"old"}\r\nb', h.into(TAG), h.into({})).comment, 'a\r\nb\r\n' + line);
+    assert.equal(tags.compose('scenario:{"assetId":"old"}', h.into(TAG), h.into({})).comment, line);
+  });
+  test('a "scenario:" line with no asset or job id is the person\'s text: it is not read as a tag and a new tag leaves it', () => {
+    const h = host(); const { tags } = h.SCN; const note = 'scenario:{"note":"keep this"}';
+    assert.equal(tags.find(note), null);
+    const real = tags.find('scenario:{"assetId":"a1"}\n' + note);
+    assert.equal(real.tag.assetId, 'a1'); assert.deepEqual(plain(real.lines), [0]);
+    const r = tags.compose(note + '\nscenario:{"assetId":"old"}', h.into(TAG), h.into({}));
+    assert.equal(r.comment, note + '\nscenario:' + JSON.stringify(TAG)); assert.equal(r.replaced, true);
+    assert.equal(tags.compose(note, h.into(TAG), h.into({})).comment, note + '\nscenario:' + JSON.stringify(TAG));
+  });
   test('fits 4,000 characters: negative prompt first, then the prompt is cut; else CommentFull', () => {
     const h = host(); const { tags } = h.SCN;
     const big = Object.assign({}, TAG, { prompt: 'p'.repeat(3000), negativePrompt: 'n'.repeat(500) });
