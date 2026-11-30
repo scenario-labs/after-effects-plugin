@@ -141,6 +141,40 @@ def test_a_file_that_is_a_link_is_written_through_to_its_target_and_the_link_sta
     assert backups(real.parent) == []
 
 
+def test_the_backup_of_a_link_to_a_file_in_another_folder_is_readable_by_its_owner_only(tmp_path, capsys):
+    private = tmp_path / "private"
+    private.mkdir()
+    real = private / "cursor-mcp.json"
+    real.write_text('{"mcpServers": {"other": {"url": "https://example.com/mcp", "headers": {"Authorization": "Bearer x"}}}}')
+    os.chmod(real, 0o644)
+    os.chmod(private, 0o700)
+    (tmp_path / "home").mkdir()
+    link = tmp_path / "home" / "mcp.json"
+    link.symlink_to(real)
+    code, out = run(capsys, "client-add", "--file", link, *LOCAL)
+    assert code == 0 and out["result"] == "added" and out["credentials"] is True
+    assert mode(real) == 0o644, "the target keeps its mode"
+    assert mode(out["backup"]) == 0o600, "the copy beside the link does not widen who can read it"
+    # a link to a file in the same folder: the backup sits beside the target and keeps its mode
+    (tmp_path / "home" / "real.json").write_text('{"mcpServers": {}}')
+    os.chmod(tmp_path / "home" / "real.json", 0o644)
+    near = tmp_path / "home" / "near.json"
+    near.symlink_to(tmp_path / "home" / "real.json")
+    code, out = run(capsys, "client-add", "--file", near, *LOCAL)
+    assert code == 0 and mode(out["backup"]) == 0o644
+
+
+def test_an_edit_that_would_make_the_file_larger_than_the_limit_is_refused_and_changes_nothing(tmp_path, capsys):
+    f = tmp_path / "mcp.json"
+    # compact, about 2 MB; written back with one value per indented line, about 7 MB
+    f.write_text('{"mcpServers": {}, "history": [' + ",".join(["0"] * (1024 * 1024)) + "]}")
+    raw = f.read_bytes()
+    assert len(raw) < si.MAX_CLIENT_FILE
+    code, out = run(capsys, "client-add", "--file", f, *LOCAL)
+    assert code == 1 and out["result"] == "refused" and "larger than 5 MB after the edit" in out["reason"]
+    assert f.read_bytes() == raw and sorted(p.name for p in tmp_path.iterdir()) == ["mcp.json"], "no backup, no temporary file"
+
+
 def test_a_link_to_nothing_a_folder_and_an_oversized_file_are_refused(tmp_path, capsys):
     dangling = tmp_path / "dangling.json"
     dangling.symlink_to(tmp_path / "missing.json")

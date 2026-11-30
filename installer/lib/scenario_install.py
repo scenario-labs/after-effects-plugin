@@ -12,7 +12,10 @@ Commands:
 
 Rules for a client file (SPEC 9, item 5): only the named entry is touched; a file that does not parse is left as it
 is and reported; a file that is a symbolic link is written through to its target, the link is never replaced; the
-backup and the rewrite keep the original file's mode; a new file is 0600. No key and no token is ever written.
+backup and the rewrite keep the original file's mode, except that the backup of a link to a file in another folder is
+readable by its owner only (it sits beside the link, outside the folder that may have kept the target private); a new
+file is 0600. No key and no token is ever written. An edit that would make the file larger than 5 MB is refused, so
+the file stays one the next edit can read.
 
 A file is refused, left byte for byte as it was and with no backup made, when it would not come back out as the same
 JSON: NaN or Infinity, a key written twice in one object, a number that a rewrite would change (1e400,
@@ -123,9 +126,12 @@ def _render(data):
     """The bytes the file will hold. Refused here, before any backup, when they cannot be written as they were read."""
     try:
         text = json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
-        return text.encode("utf-8")
+        body = text.encode("utf-8")
     except (ValueError, UnicodeError):
         raise Refused("The file holds a value this installer cannot write back unchanged. It was left as it is.")
+    if len(body) > MAX_CLIENT_FILE:
+        raise Refused("The file would be larger than 5 MB after the edit. It was left as it is.")
+    return body
 
 
 def _credentials(data):
@@ -154,8 +160,12 @@ def _read(real):
 
 
 def _backup(path, raw, mode, stamp):
-    """One backup per install, beside the file the client names, with the original's mode. Never replaces a file."""
+    """One backup per install, beside the file the client names, with the original's mode. Never replaces a file.
+    When that name is a link to a file in another folder, the backup is beside the link, not beside the target:
+    owner-only there, whatever the target's mode, since the target's folder may be what kept it private."""
     dest = "%s.scenario-backup-%s" % (path, stamp)
+    if os.path.realpath(os.path.dirname(path)) != os.path.dirname(os.path.realpath(path)):
+        mode &= 0o600
     try:
         fd = os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
     except FileExistsError:
