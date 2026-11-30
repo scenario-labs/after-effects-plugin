@@ -2,8 +2,7 @@
 // Built from after-effects-plugin/host/src by host/build.py: edit the sources, not this file.
 // It runs named tool functions for job files that are strict JSON. It evaluates no text, and no tool saves, closes,
 // opens or creates a project.
-(function (g) {
-    var VERSION = "@VERSION@", PROTOCOL = @PROTOCOL@;
+    var VERSION = "@VERSION@", PROTOCOL = /*@PROTOCOL@*/0;
     var SCN = { version: VERSION, protocol: PROTOCOL, tools: {}, ptools: {},
         panel: { signed_in: null, project_name: null, uncertain_jobs: null, panel_version: null, price_checks_stopped: false } };
     // fail(type, message, details): every error a tool raises carries a type from shared/errors.json
@@ -43,14 +42,14 @@
         return "'" + out + (s.length > 64 ? "..." : "") + "'";
     };
     // host calls and their argument schemas, generated from the catalog (server/src/scenario_after_effects/catalog.py)
-    SCN.host = @HOST@;
+    SCN.host = /*@HOST@*/null;
     // the panel's own calls and the messages of the errors only they answer (catalog.py, PANEL)
-    SCN.phost = @PANEL@;
-    SCN.pmsg = @PANEL_MESSAGES@;
+    SCN.phost = /*@PANEL@*/null;
+    SCN.pmsg = /*@PANEL_MESSAGES@*/null;
     // messages of the errors the bridge loop raises itself (shared/errors.json), and limits from the catalog
-    SCN.msg = @MESSAGES@;
-    SCN.maxRenders = @MAX_RENDERS@;
-    SCN.hardReserveMs = @HARD_RESERVE_MS@;
+    SCN.msg = /*@MESSAGES@*/null;
+    SCN.maxRenders = /*@MAX_RENDERS@*/0;
+    SCN.hardReserveMs = /*@HARD_RESERVE_MS@*/0;
     // noPaths(s): After Effects' own error text can name a file of the project; a path in it is replaced before the text
     // reaches an agent (from a slash, a ~ or a drive letter to the next quote or the end of the line)
     SCN.noPaths = function (s) {

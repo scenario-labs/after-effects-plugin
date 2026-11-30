@@ -69,7 +69,7 @@ Run all four before calling a change done, and say the counts. Each line starts 
     (cd panel && python3 build.py --check && node --test test/*.test.js)
     (cd server && uv run --locked pytest ../installer/tests -q -p no:cacheprovider)
 
-Counts on 2026-11-30: bridge 253, server 448 (15 skipped), panel 654, installer 158 (1 skipped). The installer suite's `test_the_table_of_this_build_passes` runs the claims check. The server suite takes about a minute; each server test has a limit of 120 s (`server/tests/conftest.py`), past which that test fails and the run goes on.
+Counts on 2026-11-30: bridge 254, server 448 (15 skipped), panel 654, installer 158 (1 skipped). The installer suite's `test_the_table_of_this_build_passes` runs the claims check. The server suite takes about a minute; each server test has a limit of 120 s (`server/tests/conftest.py`), past which that test fails and the run goes on.
 
 ## Checks, commits and pull requests
 
@@ -79,7 +79,7 @@ The repository is public: no machine paths, personal or customer names, email ad
 
 ## The bridge and the fault build
 
-`host/build.py` joins `host/src/*.jsx` in name order into one ExtendScript file. The release file (`host/dist/scenario_after_effects.jsx`) leaves out `95_test.jsx` and is refused when it holds anything a user plugin must not do: saving, closing, opening or creating a project, quitting After Effects, and the other calls the release check lists. `python3 host/build.py --test` writes `host/dist/scenario_after_effects.test.jsx`, the fault build: the same code with `95_test.jsx`, which exposes the kit to the tests and adds fault points where a failure can be forced in the middle of a tool. The host suite runs against both files. A claim about a forced failure is made on the fault build and says so.
+`host/build.py` joins `host/src/*.jsx` in name order into one ExtendScript file and wraps them in its one function scope, `(function (g) { ... })($.global)`. Each source file stays valid JavaScript by itself, so that code scanning can parse it [C399]: the wrapper lives in the build, not in `00_head.jsx` and `99_tail.jsx`, and a value the build fills in outside a string is written `/*@NAME@*/null` or `/*@NAME@*/0`. The release file (`host/dist/scenario_after_effects.jsx`) leaves out `95_test.jsx` and is refused when it holds anything a user plugin must not do: saving, closing, opening or creating a project, quitting After Effects, and the other calls the release check lists. `python3 host/build.py --test` writes `host/dist/scenario_after_effects.test.jsx`, the fault build: the same code with `95_test.jsx`, which exposes the kit to the tests and adds fault points where a failure can be forced in the middle of a tool. The host suite runs against both files. A claim about a forced failure is made on the fault build and says so.
 
 The bridge runs only as the copy in After Effects' Startup scripts folder, polls the mailbox, takes one job per tick, and answers through `outbox/`. Agent calls need the switches; panel calls never do.
 
@@ -115,7 +115,7 @@ Every checkable fact in README.md, AGENTS.md, PRIVACY.md, SECURITY.md, docs/USER
     python3 tools/claims.py --check     exit 0 when the table and the documents agree
     python3 tools/claims.py --count     claims per label
 
-A "tested offline" row names the test file in backticks and the test title in double quotes, found word for word in that file (a Python test by its function name). A "verified live" row must name a file under `evidence/` or `tests/live/`. The records under `evidence/` are kept by the maintainers outside this repository: in a clone without that folder the check takes such a path as named and reads nothing from it. A "not tested" row says in words what was read or not done. Ids C1 to C199 belong to the guide and are all used; C200 to C299 belong to PRIVACY.md and SECURITY.md; new ids of any document continue after the highest (C398 on 2026-11-30). Reuse an id only for the same claim; never renumber. When a test is renamed, run the check: it names every row that lost its evidence.
+A "tested offline" row names the test file in backticks and the test title in double quotes, found word for word in that file (a Python test by its function name). A "verified live" row must name a file under `evidence/` or `tests/live/`. The records under `evidence/` are kept by the maintainers outside this repository: in a clone without that folder the check takes such a path as named and reads nothing from it. A "not tested" row says in words what was read or not done. Ids C1 to C199 belong to the guide and are all used; C200 to C299 belong to PRIVACY.md and SECURITY.md; new ids of any document continue after the highest (C399 on 2026-11-30). Reuse an id only for the same claim; never renumber. When a test is renamed, run the check: it names every row that lost its evidence.
 
 ## What agents and people read since round 4
 
