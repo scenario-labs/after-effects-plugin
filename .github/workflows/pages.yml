@@ -74,7 +74,13 @@ jobs:
     permissions:
       contents: read
       attestations: read
+    # The attempt that built the artifact: deploy refuses an artifact built in
+    # an earlier attempt of the run (see deploy).
+    outputs:
+      attempt: ${{ steps.attempt.outputs.attempt }}
     steps:
+      - id: attempt
+        run: echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
@@ -208,5 +214,17 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # A full rerun builds again from main and the newest release, so it
+      # publishes what is current. Rerunning only this job would deploy the
+      # artifact an earlier attempt built, which a newer run may have replaced:
+      # refused. Run the whole workflow again, or start it by hand.
+      - name: The artifact was built in this attempt
+        env:
+          BUILT_IN: ${{ needs.build.outputs.attempt }}
+        run: |
+          if [ "$BUILT_IN" != "$GITHUB_RUN_ATTEMPT" ]; then
+            echo "::error::This artifact was built in attempt $BUILT_IN, not in this attempt ($GITHUB_RUN_ATTEMPT): re-run all jobs instead"
+            exit 1
+          fi
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
