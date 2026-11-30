@@ -1,0 +1,1873 @@
+<!doctype html>
+<html lang="en" data-released="false" data-root="../" data-handbook="./">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="The handbook of Scenario for After Effects: install, sign-in, every mode of the panel, prices, jobs, settings, what the panel does to your project, working with an AI agent, privacy and what to do when something goes wrong.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Scenario">
+<meta property="og:title" content="Scenario for After Effects: the handbook">
+<meta property="og:description" content="The full manual of the Scenario panel for After Effects, chapter by chapter.">
+<meta property="og:url" content="https://after-effects.scenario.com/handbook/">
+<meta property="og:image" content="https://after-effects.scenario.com/media/stills/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="675">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://after-effects.scenario.com/handbook/">
+<link rel="icon" href="../media/scenario-logo.svg">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
+<title>Handbook · Scenario for After Effects</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* The Scenario plugin sites' look, from photoshop.scenario.com: warm paper, terracotta, Instrument Serif
+   headings, mono eyebrows, a plain contents rail, one reading column of 760 px. After Effects touches: the AFTER EFFECTS chip
+   in violet, the plugin's action button drawn in the panel's blue.
+   Light only: every color is set here. */
+:root {
+  --bg: #faf8f7; --fg: #252322; --card: #f5f2f0; --surface: #f0edea; --border: #e8e4e0; --line: #dcd6d0;
+  --primary: #a94e36; --primary-hover: #923f2a; --primary-light: #da9078; --primary-soft: #f6e9e4; --primary-fg: #faf8f7;
+  --muted: #645e59;
+  --amber-soft: #fdf1dc; --amber-text: #8a4b00; --amber-line: #f3d9a8; --amber: #c98a12;
+  /* After Effects violet, for the product chip and the panel side of the diagrams */
+  --chip: #5b4fd6; --chip-ink: #2f2785; --chip-soft: #efedfd; --chip-line: #d3cff6;
+  --done: #2f6b38;
+  --sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --radius: 4px; --header: 64px;
+  --shadow: 0 1px 2px rgba(37,35,34,.05), 0 24px 48px -24px rgba(37,35,34,.22);
+  /* the plugin's own panel, as After Effects draws it */
+  --my-bg: #232323; --my-btn: #5b93ea; --my-text: #eeeeee; --my-dim: #a9a9a9;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header) + 1rem); }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; animation: none !important; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 400 16px/1.65 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: var(--primary); text-decoration: underline; text-decoration-color: var(--primary-light); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-color: var(--primary); }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 2px; }
+img, video { max-width: 100%; height: auto; display: block; }
+figure { margin: 0; }
+code, kbd, pre { font-family: var(--mono); font-variant-ligatures: none; }
+code { font-size: .84em; background: var(--surface); color: var(--fg); border-radius: 3px; padding: .12em .38em; overflow-wrap: anywhere; }
+kbd { font-size: .78em; background: var(--card); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 3px; padding: 0 .35em; color: var(--fg); }
+pre { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.1rem; margin: .8rem 0 1.1rem; overflow-x: auto; line-height: 1.55; }
+pre code { background: none; padding: 0; font-size: .82rem; white-space: pre; overflow-wrap: normal; }
+td pre { padding: .7rem .8rem; }
+td pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+mark { background: var(--primary-soft); color: var(--fg); border-radius: 2px; padding: 0 .1em; }
+strong, b { font-weight: 600; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.skip { position: absolute; left: -10000px; }
+.skip:focus { left: 1rem; top: .75rem; z-index: 40; background: var(--bg); padding: .5rem .75rem; border: 1px solid var(--border); }
+
+/* type: muted body, ink for headings and the labels you look for */
+h1, h2, h3 { font-family: var(--serif); font-weight: 400; color: var(--fg); text-wrap: balance; letter-spacing: -.01em; }
+h1 { font-size: clamp(2.6rem, 5.5vw, 4.25rem); line-height: 1.02; letter-spacing: -.02em; margin: .9rem 0 1.6rem; }
+h1 .it { font-style: italic; color: var(--primary); }
+h2 { font-size: 2.35rem; line-height: 1.1; margin: 0 0 1rem; }
+h3 { font-size: 1.6rem; line-height: 1.2; margin: 2.8rem 0 .7rem; }
+h4 { font: 600 1rem/1.35 var(--sans); margin: 1.4rem 0 .4rem; }
+:is(h2, h3):target { color: var(--primary); }
+p { margin: 0 0 .9rem; }
+main p, main li, main dd { color: var(--muted); }
+main b, main strong, main dt, main td b { color: var(--fg); }
+.lede { font-size: 1.15rem; line-height: 1.6; }
+.what { font-size: 1.12rem; line-height: 1.55; }
+main .what { color: var(--fg); }
+.small { font-size: .875rem; }
+.muted { color: var(--muted); }
+ul.list, ol.list { margin: 0 0 1rem; padding-left: 1.3rem; }
+ul.list li, ol.list li { margin: .35rem 0; }
+ul.list li::marker { color: var(--primary-light); }
+ol.list li::marker { font: 500 .8rem var(--mono); color: var(--primary); }
+.eyebrow { font: 500 .7rem/1.3 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--primary); margin: 0 0 .9rem; }
+
+/* numbered steps: the panel's own labels in bold */
+ol.steps { list-style: none; margin: 0 0 1rem; padding: 0; counter-reset: s; }
+ol.steps > li { counter-increment: s; position: relative; padding-left: 2.35rem; margin: 0 0 .75rem; }
+ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: .1rem; width: 1.55rem; height: 1.55rem; border-radius: 50%; background: var(--primary-soft); color: var(--primary); font: 600 .75rem/1.55rem var(--mono); text-align: center; }
+ul.defs { list-style: none; margin: 0 0 1rem; padding: 0; }
+ul.defs > li { margin: 0 0 .6rem; padding-left: .9rem; border-left: 2px solid var(--border); }
+
+/* the plugin's buttons, drawn as the panel draws them */
+.go { display: inline-block; font: 600 .86em/1.2 var(--sans); color: var(--my-text); background: var(--my-btn); border-radius: 3px; padding: .22em .6em; white-space: nowrap; }
+main .go { color: var(--my-text); }
+
+/* page buttons */
+.button, .btn-go, .btn-pill { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; font: 600 .9rem/1.65 var(--sans); text-decoration: none; border-radius: var(--radius); cursor: pointer; white-space: nowrap; }
+.button, .btn-go { background: var(--primary); color: var(--primary-fg); border: 0; padding: .6rem 1.1rem; }
+.button:hover, .btn-go:hover { background: var(--primary-hover); color: var(--primary-fg); }
+.btn-pill { background: var(--bg); color: var(--fg); border: 1px solid var(--border); font-weight: 500; padding: .6rem 1rem; }
+.btn-pill:hover { background: var(--card); border-color: var(--line); }
+.cta .btn-go, .cta .btn-pill, .kit-act .btn-go, .kit-act .btn-pill { min-height: 44px; padding-inline: 1.15rem; }
+
+/* ---------- header ---------- */
+.site-header { position: sticky; top: 0; z-index: 30; background: rgba(250,248,247,.88); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+.site-header .bar { max-width: 1240px; margin: 0 auto; padding: 0 max(2rem, env(safe-area-inset-right, 0px)) 0 max(2rem, env(safe-area-inset-left, 0px)); height: var(--header); display: flex; align-items: center; gap: 1.5rem; }
+.brand { display: flex; align-items: center; gap: .6rem; text-decoration: none; color: var(--fg); flex-shrink: 0; }
+.wordmark { display: block; width: 112px; height: 28px; color: var(--fg); }
+.chip { font: 500 .62rem/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; padding: .36rem .5rem; border-radius: 3px; border: 1px solid; white-space: nowrap; }
+.chip.product { color: var(--chip-ink); background: var(--chip-soft); border-color: var(--chip-line); }
+.chip.version { color: var(--amber-text); background: var(--amber-soft); border-color: var(--amber-line); letter-spacing: .08em; }
+.site-nav { display: flex; align-items: center; gap: 1.4rem; margin-left: auto; font-size: .9rem; }
+.site-nav a { color: var(--muted); text-decoration: none; white-space: nowrap; }
+.site-nav a:hover { color: var(--fg); }
+.site-nav a.button, .site-nav a.button:hover { color: var(--primary-fg); }
+
+/* search */
+.search { position: relative; flex: 0 1 300px; min-width: 0; }
+.search input { width: 100%; font: inherit; font-size: .9rem; color: var(--fg); background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: .5rem 2.2rem .5rem .8rem; outline: none; -webkit-appearance: none; appearance: none; }
+.search input::placeholder { color: var(--muted); }
+.search input:focus { background: var(--bg); border-color: var(--primary-light); box-shadow: 0 0 0 3px var(--primary-soft); }
+.search input::-webkit-search-cancel-button { display: none; }
+.search-key { position: absolute; right: .55rem; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--muted); }
+.search input:focus + .search-key { display: none; }
+.search-panel { position: absolute; top: calc(100% + .5rem); left: 0; width: min(540px, calc(100vw - 2rem)); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; box-shadow: var(--shadow); overflow: hidden; z-index: 35; }
+.search-panel ul { list-style: none; margin: 0; padding: .35rem; max-height: min(460px, 65vh); overflow-y: auto; }
+.search-panel ul:empty { display: none; }
+.search-panel li a { display: flex; flex-direction: column; gap: .1rem; padding: .6rem .75rem; border-radius: 4px; color: var(--fg); text-decoration: none; }
+.search-panel li[aria-selected="true"] a, .search-panel li a:hover { background: var(--card); }
+.s-trail { font: 500 .62rem/1.3 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--primary); }
+.s-title { font-family: var(--serif); font-size: 1.2rem; line-height: 1.25; }
+.s-snip { font-size: .84rem; line-height: 1.5; color: var(--muted); }
+.search-status { margin: 0; padding: .55rem 1.1rem; font-size: .8rem; color: var(--muted); border-top: 1px solid var(--border); }
+.search-panel ul:empty + .search-status { border-top: 0; padding: 1rem 1.1rem; }
+.search-status:empty { display: none; }
+
+/* ---------- page and contents rail ---------- */
+.page { max-width: 1240px; margin: 0 auto; padding: 3.5rem max(2rem, env(safe-area-inset-right, 0px)) 5rem max(2rem, env(safe-area-inset-left, 0px)); display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 4rem; }
+main { min-width: 0; max-width: 760px; }
+.toc { position: sticky; top: calc(var(--header) + 2rem); align-self: start; max-height: calc(100vh - var(--header) - 3rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; font-size: .875rem; padding-right: .5rem; }
+.toc summary { list-style: none; cursor: default; padding-bottom: .9rem; margin: 0; }
+.toc summary::-webkit-details-marker { display: none; }
+.toc ul { list-style: none; margin: 0; padding: 0; }
+.toc ul ul { padding-left: .9rem; margin: .1rem 0 .35rem; border-left: 1px solid var(--border); }
+.toc a { display: block; padding: .28rem 0; color: var(--muted); text-decoration: none; line-height: 1.35; }
+.toc ul ul a { padding: .22rem 0 .22rem .2rem; font-size: .84rem; }
+.toc a:hover { color: var(--primary); }
+.toc a.in, .toc a[aria-current] { color: var(--fg); }
+.toc ul ul a[aria-current] { color: var(--primary); }
+.toc .grp { display: block; margin: 1rem 0 .3rem; font: 500 .6rem/1.3 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--primary); }
+
+/* ---------- sections ---------- */
+section { margin-top: 4.5rem; padding-top: 2.5rem; border-top: 1px solid var(--border); }
+.part { margin: 5.5rem 0 0; padding: 1.1rem 0 0; border-top: 2px solid var(--fg); display: flex; justify-content: space-between; align-items: baseline; gap: .5rem 1rem; flex-wrap: wrap; }
+.part span { font: 500 .7rem var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--primary); }
+.part em { font: italic 400 1.35rem var(--serif); color: var(--muted); }
+.part + section { border-top: 0; margin-top: 0; padding-top: 2rem; }
+
+/* ---------- hero ---------- */
+.cta { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1.6rem 0 2.2rem; }
+.film { position: relative; border-radius: 6px; overflow: hidden; background: #1a1817; border: 1px solid var(--border); box-shadow: var(--shadow); aspect-ratio: 16 / 9; }
+.film video { width: 100%; height: 100%; object-fit: cover; }
+.film-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: .7rem; padding: .7rem 1.3rem .7rem .7rem; border: 0; border-radius: 999px; background: rgba(250,248,247,.95); color: var(--fg); font: 600 1rem/1 var(--sans); cursor: pointer; box-shadow: 0 12px 30px -10px rgba(0,0,0,.55); min-height: 48px; white-space: nowrap; }
+.film-play:hover { background: #fff; }
+.film-play .tri { width: 32px; height: 32px; border-radius: 50%; background: var(--primary); display: grid; place-items: center; }
+.film-play .tri::before { content: ""; border-left: 10px solid #fff; border-top: 6px solid transparent; border-bottom: 6px solid transparent; margin-left: 3px; }
+@media (max-width: 520px) { .film-play { font-size: .875rem; padding: .5rem 1rem .5rem .5rem; min-height: 44px; gap: .55rem; } .film-play .tri { width: 28px; height: 28px; } }
+.film-tag { position: absolute; left: 12px; top: 12px; font: 500 .62rem/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: #fff; background: rgba(37,35,34,.62); padding: .42rem .55rem; border-radius: 3px; }
+.film[data-state="playing"] .film-play, .film[data-state="playing"] .film-tag { display: none; }
+@media (max-width: 640px) { .film-tag { top: auto; bottom: 10px; } }
+.film-msg { position: absolute; left: 50%; top: calc(50% + 40px); transform: translateX(-50%); font: 500 .84rem var(--sans); color: #fff; background: rgba(37,35,34,.75); padding: .5rem .8rem; border-radius: 4px; white-space: nowrap; display: none; }
+.film[data-state="missing"] .film-msg { display: block; }
+.films2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; margin: 1.4rem 0 1.6rem; }
+.films2 figure { margin: 0; }
+.films2.one { grid-template-columns: minmax(0, 1fr); }
+.films2.stories { margin: 1.8rem 0 0; }
+.films2.stories figcaption b { font-weight: 600; color: var(--fg); }
+.films2 figure:has(.film[data-state="playing"]) { grid-column: 1 / -1; }
+.v3grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .4rem 1rem; }
+.v3grid .fig { margin: .6rem 0 .8rem; }
+.v3grid .car-media { aspect-ratio: 16 / 10; }
+@media (max-width: 760px) { .films2, .v3grid { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 761px) { .v3grid .fig.col2 { grid-column: 2; } }
+figcaption { font-size: .84rem; color: var(--muted); margin-top: .6rem; line-height: 1.5; }
+.fig { margin: 1.4rem 0 1.6rem; }
+.fig.narrow { max-width: 560px; }
+.fig.tall { max-width: 420px; }
+
+/* ---------- how it works: the diagram ---------- */
+.flow { margin: 1.6rem 0 1.4rem; padding: 1.2rem; border: 1px solid var(--border); border-radius: 6px; background-color: var(--card); background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px); background-size: 32px 32px; display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1.2fr) 24px minmax(0, 1fr); align-items: center; gap: 0 .35rem; }
+.flow > * { min-width: 0; }
+.flow h4 { font: 500 .6rem/1.3 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin: 0 0 .55rem; }
+.flow ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.flow li { background: #fff; border: 1px solid var(--line); border-left: 3px solid var(--chip); border-radius: 3px; padding: .42rem .6rem; font-size: .82rem; line-height: 1.3; color: var(--fg); }
+.flow .out li { border-left-color: var(--done); }
+.flow .arr { text-align: center; color: var(--muted); font: 400 1rem/1 var(--mono); }
+.flow .arr::before { content: "\2192"; }
+.flow .mid { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: .85rem; box-shadow: var(--shadow); }
+.flow .acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem; }
+.flow .acts span { background: var(--surface); border-radius: 3px; font-size: .78rem; line-height: 1.25; text-align: center; padding: .38rem .3rem; color: var(--fg); }
+.flow .more { font-size: .75rem; color: var(--muted); margin: .45rem 0 0; text-align: center; }
+.flow .pbtn { margin-top: .65rem; }
+.flow .pnote { display: block; font-size: .75rem; color: var(--muted); text-align: center; margin-top: .35rem; }
+.flow .foot { grid-column: 1 / -1; margin-top: 1rem; display: grid; gap: .3rem; font-size: .82rem; color: var(--muted); }
+.flow .foot b { color: var(--fg); margin-right: .35rem; }
+@media (max-width: 700px) {
+  .flow { grid-template-columns: minmax(0, 1fr); padding: .9rem; }
+  .flow .arr { padding: .45rem 0; }
+  .flow .arr::before { content: "\2193"; }
+}
+
+/* the four words */
+dl.terms { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: .7rem 1.2rem; margin: 1rem 0 1.2rem; }
+dl.terms dt { font-weight: 600; }
+dl.terms dd { margin: 0; }
+@media (max-width: 560px) { dl.terms { grid-template-columns: minmax(0, 1fr); gap: .1rem; } dl.terms dd { margin-bottom: .8rem; } }
+
+/* ---------- the example: eleven steps ---------- */
+.steps8 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; margin-top: 1.6rem; }
+@media (max-width: 700px) { .steps8 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.step { display: flex; flex-direction: column; text-decoration: none; color: var(--fg); background: #fff; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; min-width: 0; transition: border-color .15s, box-shadow .15s; }
+.step:hover { border-color: var(--primary-light); box-shadow: var(--shadow); }
+.step .ph { aspect-ratio: 4 / 3; background: var(--surface); overflow: hidden; }
+.step .ph img { width: 100%; height: 100%; object-fit: cover; }
+.step .tx { padding: .6rem .7rem .7rem; display: flex; flex-direction: column; gap: .1rem; }
+.step .tx b { font-size: .92rem; line-height: 1.3; }
+.step .tx b span { font: 500 .72rem var(--mono); color: var(--primary); margin-right: .35rem; }
+.step .tx small { font-size: .78rem; color: var(--muted); line-height: 1.35; }
+
+/* ---------- how to: steps beside one panel crop ---------- */
+.how { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 2rem; align-items: start; margin: 1.3rem 0 1.4rem; }
+.how > * { min-width: 0; }
+.how ol.steps, .how ul.defs { margin-bottom: 0; }
+@media (max-width: 760px) {
+  .how { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .how .pc { max-width: 300px; }
+}
+
+/* ---------- media ---------- */
+.q2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.q2 > * { min-width: 0; }
+@media (max-width: 560px) { .q2 { grid-template-columns: minmax(0, 1fr); } }
+.fig.mid { max-width: 620px; }
+.tile { position: relative; border-radius: 6px; overflow: hidden; background: var(--card); border: 1px solid var(--border); }
+.tile img { width: 100%; }
+.tile.dark { background: #1a1c1e; border-color: #1a1c1e; }
+.lab { position: absolute; left: 7px; top: 7px; font: 500 .62rem/1 var(--mono); letter-spacing: .06em; color: #fff; background: rgba(37,35,34,.7); padding: .36rem .45rem; border-radius: 3px; max-width: calc(100% - 14px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lab.r { left: auto; right: 7px; }
+.lab.b { top: auto; bottom: 7px; }
+.pc { max-width: 300px; }
+.pc img { border-radius: 6px; box-shadow: 0 0 0 1px rgba(37,35,34,.3), var(--shadow); background: var(--my-bg); width: 100%; }
+.shot img, .shot video { border-radius: 6px; border: 1px solid var(--border); box-shadow: var(--shadow); width: 100%; background: var(--card); }
+.shot video { background: #1a1817; aspect-ratio: 16 / 9; }
+
+/* wipe */
+.wipe { position: relative; border-radius: 6px; overflow: hidden; background: var(--surface); border: 1px solid var(--border); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.wipe img { width: 100%; display: block; }
+.wipe img.over { position: absolute; inset: 0; height: 100%; object-fit: cover; clip-path: inset(0 0 0 var(--cut, 50%)); }
+.wipe .line { position: absolute; top: 0; bottom: 0; left: var(--cut, 50%); width: 2px; background: #fff; transform: translateX(-1px); box-shadow: 0 0 12px rgba(0,0,0,.35); pointer-events: none; }
+.wipe .knob { position: absolute; top: 50%; left: var(--cut, 50%); width: 40px; height: 40px; transform: translate(-50%, -50%); border-radius: 50%; background: var(--bg); display: grid; place-items: center; font: 600 .875rem var(--mono); color: var(--primary); pointer-events: none; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
+.wipe input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
+.wipe:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* notes: one label, one or two sentences */
+.note { border: 1px solid var(--border); border-left: 3px solid var(--primary-light); background: var(--card); padding: .75rem 1rem; border-radius: 0 var(--radius) var(--radius) 0; margin: 1.1rem 0 1.2rem; }
+.note p { margin: 0; font-size: .92rem; }
+.note p + p { margin-top: .5rem; }
+.note .nk { display: block; font: 500 .6rem/1.3 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--primary); margin-bottom: .3rem; }
+.note.look { border-left-color: var(--amber); }
+.note.look .nk { color: var(--amber-text); }
+
+/* annotated panel */
+.anno { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 3.2rem; align-items: start; margin-top: 1.2rem; }
+.anno-pic { position: relative; max-width: 280px; }
+.pin.alt { right: -38px; }
+.pin { position: absolute; right: -12px; width: 24px; height: 24px; border-radius: 50%; background: var(--primary); color: var(--primary-fg); font: 600 .75rem/24px var(--mono); text-align: center; box-shadow: 0 0 0 3px var(--bg); transform: translateY(-50%); }
+.anno ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; counter-reset: a; }
+.anno li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: .6rem; font-size: .95rem; }
+.anno li::before { counter-increment: a; content: counter(a); width: 24px; height: 24px; border-radius: 50%; background: var(--primary-soft); color: var(--primary); font: 600 .75rem/24px var(--mono); text-align: center; }
+@media (max-width: 760px) { .anno { grid-template-columns: minmax(0, 1fr); } }
+
+/* tables */
+.tbl { overflow-x: auto; margin: 1rem 0 1.2rem; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: .9rem; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); }
+th, td { text-align: left; padding: .65rem .9rem; border-bottom: 1px solid var(--border); vertical-align: top; color: var(--fg); }
+tr:last-child td { border-bottom: 0; }
+th { font: 500 .66rem/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); background: var(--surface); }
+thead tr:first-child th:first-child { border-top-left-radius: var(--radius); }
+thead tr:first-child th:last-child { border-top-right-radius: var(--radius); }
+td:first-child { font-weight: 500; min-width: 140px; }
+@media (max-width: 520px) { table { font-size: .84rem; } th, td { padding: .55rem .7rem; } td:first-child { min-width: 108px; } }
+
+/* cards */
+.cards3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; margin: 1.1rem 0; }
+@media (max-width: 860px) { .cards3 { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--border); border-radius: 6px; padding: .9rem 1rem; background: var(--card); min-width: 0; font-size: .9rem; }
+.card b { display: block; margin-bottom: .3rem; font: 400 1.3rem/1.2 var(--serif); }
+.card p { margin: 0; }
+.cols2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.8rem; }
+.cols2 > * { min-width: 0; }
+@media (max-width: 760px) { .cols2 { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+
+/* ---------- agents ---------- */
+.tool-names { font: 400 .68rem/1.65 var(--mono); color: var(--muted); overflow-wrap: break-word; }
+.tools { margin: 1.1rem 0; padding: .75rem; border: 1px solid var(--border); border-radius: 6px; background-color: var(--card); background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px); background-size: 32px 32px; }
+.tool-family { display: grid; gap: .55rem; align-content: start; padding: .8rem .9rem .9rem; background: #fff; border: 1px solid var(--line); border-radius: 5px; min-width: 0; }
+.tf-head { display: flex; align-items: baseline; gap: .55rem; font-weight: 600; line-height: 1.1; }
+.tf-head b { font-size: 1.9rem; font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; }
+.tool-family p { margin: 0; font-size: .84rem; line-height: 1.5; color: var(--muted); }
+.tool-family .tool-names { font-size: .78rem; }
+.anat { display: flex; flex-wrap: wrap; gap: 16px 18px; align-items: flex-start; margin: 1rem 0 1.4rem; padding: 18px; background: var(--my-bg); border-radius: 6px; }
+.anat > div { display: flex; flex-direction: column; gap: 7px; align-items: flex-start; }
+.anat small { font: 400 11.5px var(--mono); color: var(--my-dim); }
+.pbtn { text-align: center; font: 600 13px/1 var(--sans); background: var(--my-btn); color: var(--my-text); padding: 11px 10px; border-radius: 3px; }
+.pbtn.wait { color: var(--my-dim); font-weight: 500; }
+.anat .pbtn { padding: 11px 16px; font-size: 14px; }
+.addr { font-family: var(--mono); font-size: .8rem; user-select: all; }
+
+/* ---------- the guide ---------- */
+.kit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-top: 1.6rem; }
+.kit-card { min-width: 0; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--border); border-radius: 6px; box-shadow: var(--shadow); overflow: hidden; }
+.kit-media { position: relative; display: block; width: 100%; padding: 0; border: 0; border-bottom: 1px solid var(--border); background: var(--card); cursor: pointer; }
+.kit-body { padding: 1.1rem 1.2rem 1.2rem; display: flex; flex-direction: column; gap: .6rem; flex: 1; }
+.kit-body h3 { margin: 0; font-size: 1.5rem; line-height: 1.15; }
+.kit-body p { margin: 0; font-size: .95rem; }
+.kit-meta { font: 500 .62rem/1.3 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--primary); }
+.kit-act { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: auto; padding-top: .4rem; }
+.kit-note { font-size: .8rem; color: var(--muted); }
+.kit-guide .kit-media { overflow: hidden; background-color: var(--card); background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px); background-size: 32px 32px; }
+.kit-guide.wide { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+.kit-guide.wide .kit-media { border-bottom: 0; border-right: 1px solid var(--border); min-height: 340px; }
+.kit-guide .kit-media img { position: absolute; top: 9%; left: 50%; height: 82%; width: auto; display: block; border-radius: 3px; box-shadow: 0 14px 30px -14px rgba(37,35,34,.45); transition: transform .25s ease; }
+.kit-guide .kit-media .pg-c { z-index: 2; transform: translateX(-50%); }
+.kit-guide .kit-media .pg-l { transform: translateX(-112%) rotate(-5deg) scale(.88); }
+.kit-guide .kit-media .pg-r { transform: translateX(12%) rotate(5deg) scale(.88); }
+.kit-guide .kit-media:hover .pg-c { transform: translateX(-50%) translateY(-6px); }
+@media (max-width: 860px) { .kit-guide.wide { grid-template-columns: minmax(0, 1fr); } .kit-guide.wide .kit-media { border-right: 0; border-bottom: 1px solid var(--border); min-height: 0; aspect-ratio: 4 / 3; } }
+.reader { position: fixed; inset: 0; z-index: 50; background: #161413; display: flex; flex-direction: column; color: #f4f2ef;
+  padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(16px, env(safe-area-inset-left, 0px)); }
+.reader-bar { display: flex; align-items: center; gap: 12px; min-height: 56px; }
+.reader-bar b { font: 400 1.25rem var(--serif); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #f4f2ef; }
+.reader-bar span { font: 500 .75rem var(--mono); letter-spacing: .08em; color: #c9c2bc; }
+.reader button { cursor: pointer; border: 1px solid rgba(255,255,255,.3); background: rgba(37,35,34,.75); color: #fff; border-radius: 999px; min-height: 44px; min-width: 44px; padding: 0 16px; font: 500 .875rem var(--sans); }
+.reader button:hover { background: var(--primary); }
+.reader button:focus-visible { outline: 2px solid #fff; }
+.reader-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 12px; padding-bottom: 16px; }
+.reader-stage img { max-height: 100%; max-width: calc(100% - 128px); width: auto; height: auto; object-fit: contain; background: #fff; border-radius: 3px; box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+@media (max-width: 640px) { .reader-stage { flex-wrap: wrap; align-content: center; } .reader-stage img { max-width: 100%; max-height: calc(100% - 64px); order: -1; flex-basis: 100%; object-fit: contain; } }
+
+/* ---------- footer ---------- */
+.site-footer { background: var(--surface); border-top: 1px solid var(--border); }
+.site-footer .bar { max-width: 1240px; margin: 0 auto; padding: 2.5rem max(2rem, env(safe-area-inset-right, 0px)) calc(2.5rem + env(safe-area-inset-bottom, 0px)) max(2rem, env(safe-area-inset-left, 0px)); display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.6rem; font-size: .85rem; color: var(--muted); }
+.site-footer .wordmark { width: 92px; height: 23px; margin-right: .6rem; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--primary); }
+.site-footer .legal { margin-left: auto; }
+
+/* ---------- narrow screens ---------- */
+@media (max-width: 960px) {
+  html { scroll-padding-top: 1rem; }
+  .site-header { position: static; }
+  .site-header .bar { height: auto; flex-wrap: wrap; padding: .7rem max(1rem, env(safe-area-inset-right, 0px)) .7rem max(1rem, env(safe-area-inset-left, 0px)); gap: .7rem .9rem; }
+  .wordmark { width: 92px; height: 23px; }
+  .search { order: 3; flex: 1 1 100%; }
+  .site-nav { gap: 1rem; }
+  .site-nav .optional { display: none; }
+  .page { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding: 2rem max(1rem, env(safe-area-inset-right, 0px)) 4rem max(1rem, env(safe-area-inset-left, 0px)); }
+  main { max-width: none; }
+  .toc { position: static; max-height: none; overflow: visible; background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: .9rem 1rem; }
+  .toc summary { cursor: pointer; padding-bottom: 0; margin: 0; display: flex; justify-content: space-between; min-height: 24px; align-items: center; }
+  .toc summary::after { content: "+"; font-family: var(--mono); color: var(--muted); letter-spacing: 0; }
+  .toc details[open] summary { padding-bottom: .8rem; }
+  .toc details[open] summary::after { content: "\2212"; }
+  .toc a { padding: .4rem 0; }
+  .toc ul ul a { padding: .32rem 0 .32rem .2rem; }
+  h2 { font-size: 2rem; }
+  section { margin-top: 3rem; padding-top: 2rem; }
+  .part { margin-top: 4rem; }
+  .site-footer .bar { padding: 2rem max(1rem, env(safe-area-inset-right, 0px)) calc(2rem + env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left, 0px)); }
+  .site-footer .legal { margin-left: 0; }
+}
+@media (max-width: 480px) {
+  .chip.version { display: none; }
+  .site-nav { gap: .8rem; font-size: .85rem; }
+  .site-nav .button { padding: .45rem .7rem; font-size: .84rem; }
+  h2 { font-size: 1.85rem; }
+  h3 { font-size: 1.4rem; }
+  .q2 { gap: .45rem; }
+}
+/* ---------- pictures open larger ---------- */
+img.zoom { cursor: zoom-in; }
+img.zoom:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.lightbox .reader-bar b { font: 500 .75rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #c9c2bc; }
+.lightbox .reader-stage { cursor: zoom-out; padding-bottom: 8px; }
+.lightbox .reader-stage img { background: transparent; cursor: default; border-radius: 4px; }
+.lb-cap { margin: 0 auto 16px; max-width: 900px; text-align: center; font-size: .84rem; line-height: 1.5; color: #c9c2bc; }
+
+
+/* ---------- this page and the handbook ---------- */
+.where { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .6rem; margin: 1.4rem 0 0; }
+@media (max-width: 640px) { .where { grid-template-columns: minmax(0, 1fr); } }
+.where-card { display: flex; flex-direction: column; gap: .35rem; min-width: 0; padding: .95rem 1.05rem 1rem; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--fg); text-decoration: none; }
+.where-card b { font: 400 1.22rem/1.25 var(--serif); color: var(--fg); }
+.where-card .kit-meta { display: flex; align-items: center; gap: .5rem; }
+.where-card .here { font: 500 .58rem/1 var(--mono); letter-spacing: .14em; color: var(--muted); border: 1px solid var(--line); border-radius: 3px; padding: .25rem .35rem; }
+.where-links { display: flex; flex-wrap: wrap; gap: .2rem 1rem; font-size: .86rem; margin-top: auto; padding-top: .2rem; }
+a.where-card { background: #fff; border-color: var(--primary-light); box-shadow: var(--shadow); transition: border-color .15s, transform .15s; }
+a.where-card:hover { border-color: var(--primary); transform: translateY(-1px); }
+.where-go { margin-top: auto; padding-top: .2rem; font-weight: 600; font-size: .9rem; color: var(--primary); }
+
+/* ---------- carousels: pictures and short loops ---------- */
+.car { margin: 1.3rem 0 1.5rem; }
+.car-track { position: relative; display: flex; gap: .75rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; overscroll-behavior-x: contain; scrollbar-width: none; border-radius: 6px; }
+.car-track::-webkit-scrollbar { display: none; }
+.car-track:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .car-track { scroll-behavior: auto; } }
+.car-slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; margin: 0; }
+.car-media { position: relative; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); display: grid; place-items: center;
+  background-color: var(--card); background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px); background-size: 32px 32px; }
+.car-media > img, .car-media > video { width: 100%; height: 100%; object-fit: contain; }
+.car-media.ui { background: var(--my-bg); border-color: #3a3a3a; padding: 4%; }
+.car-media.ui > img { border-radius: 4px; box-shadow: 0 10px 30px -12px rgba(0,0,0,.6); }
+.car-media.film { background: #1a1817; border-color: #1a1817; }
+.car-media.film > video, .car-media.film > img { object-fit: cover; }
+.car-media .lab { z-index: 1; }
+.car-slide figcaption { margin-top: .55rem; }
+.car-nav { display: flex; align-items: center; gap: .5rem; margin-top: .55rem; }
+.car-nav button.car-arrow { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border); background: var(--bg); color: var(--fg); font: 500 1.15rem/1 var(--sans); cursor: pointer; display: grid; place-items: center; padding: 0 0 2px; }
+.car-nav button.car-arrow:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+.car-nav button.car-arrow:disabled { opacity: .35; cursor: default; }
+.car-dots { display: flex; align-items: center; gap: 2px; }
+.car-dots button { border: 0; background: none; padding: 8px 3px; cursor: pointer; }
+.car-dots button::before { content: ""; display: block; width: 8px; height: 8px; border-radius: 99px; background: var(--line); transition: width .2s, background .2s; }
+.car-dots button[aria-current="true"]::before { width: 22px; background: var(--primary); }
+.car-n { margin-left: auto; font: 500 .72rem var(--mono); letter-spacing: .08em; color: var(--muted); }
+.car-kind { font: 500 .6rem/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--primary); margin-right: .45rem; }
+
+/* tighter step lists under the pictures */
+ol.steps.short > li { margin-bottom: .55rem; }
+
+/* ---------- the reference: short cards, the detail in the handbook ---------- */
+.refgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-top: 1.4rem; }
+@media (max-width: 700px) { .refgrid { grid-template-columns: minmax(0, 1fr); } }
+.refgrid > section { margin: 0; padding: 1rem 1.05rem 1.05rem; border: 1px solid var(--border); border-radius: 6px; background: var(--card); display: flex; flex-direction: column; gap: .5rem; min-width: 0; scroll-margin-top: calc(var(--header) + 1rem); }
+.refgrid h3 { margin: 0; font-size: 1.45rem; }
+.refgrid p { margin: 0; font-size: .92rem; }
+.refgrid details { font-size: .9rem; }
+.refgrid summary { cursor: pointer; color: var(--fg); font-weight: 500; font-size: .86rem; list-style: none; display: inline-flex; align-items: center; gap: .4rem; }
+.refgrid summary::-webkit-details-marker { display: none; }
+.refgrid summary::before { content: "+"; font: 500 .8rem var(--mono); color: var(--primary); width: 1rem; height: 1rem; border: 1px solid var(--primary-light); border-radius: 3px; display: grid; place-items: center; }
+.refgrid details[open] summary::before { content: "\2212"; }
+.refgrid details ul, .refgrid details .tbl { margin: .6rem 0 0; }
+.refgrid details li { font-size: .88rem; }
+.refgrid details table { font-size: .82rem; }
+.refgrid details td:first-child { min-width: 0; }
+.refgo { margin-top: auto; padding-top: .25rem; font-size: .86rem; font-weight: 500; }
+.ref-intro { display: flex; gap: .8rem 1.2rem; align-items: center; flex-wrap: wrap; }
+
+/* ---------- footer: what lives where ---------- */
+.site-footer .fine { flex-basis: 100%; margin: .4rem 0 0; font-size: .8rem; line-height: 1.55; color: var(--muted); }
+.site-footer .fine b { color: var(--fg); font-weight: 600; }
+
+/* ---------- a result in 3D ---------- */
+.v3d { position: relative; border-radius: 6px; overflow: hidden; border: 1px solid #1a1c1e; aspect-ratio: 16 / 10; box-shadow: var(--shadow);
+  background: radial-gradient(120% 95% at 50% 30%, #474a4f 0%, #2a2c30 55%, #1a1c1e 100%); }
+.v3d-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
+.v3d-canvas:active { cursor: grabbing; }
+.v3d .lab { z-index: 2; pointer-events: none; left: auto; right: 7px; top: auto; bottom: 7px; }
+.v3d-wait { position: absolute; inset: 0; display: grid; place-items: center; font: 500 .7rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #c9c2bc; pointer-events: none; text-align: center; padding: 1rem; }
+.v3d[data-state="ready"] .v3d-wait { display: none; }
+.v3d-views { position: absolute; left: 7px; top: 7px; z-index: 2; display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(26,28,30,.72); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); max-width: calc(100% - 14px); }
+.v3d-views button { cursor: pointer; border: 0; background: transparent; color: #e6e1dc; border-radius: 999px; min-height: 30px; padding: 0 11px; font: 500 .74rem var(--sans); white-space: nowrap; }
+.v3d-views button:hover { background: rgba(255,255,255,.12); }
+.v3d-views button[aria-pressed="true"] { background: var(--primary); color: #fff; }
+.v3d-bar { position: absolute; left: 7px; bottom: 7px; right: 120px; z-index: 2; display: flex; gap: 6px; flex-wrap: wrap; }
+.v3d-bar button { cursor: pointer; border: 1px solid rgba(255,255,255,.3); background: rgba(37,35,34,.75); color: #fff; border-radius: 999px; min-height: 32px; padding: 0 12px; font: 500 .75rem var(--sans); }
+.v3d-bar button:hover, .v3d-bar button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); }
+.v3d-views button:focus-visible, .v3d-bar button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.v3d:not([data-state="ready"]) .v3d-bar, .v3d:not([data-state="ready"]) .v3d-views { display: none; }
+@media (max-width: 640px) {
+  .v3d { aspect-ratio: 4 / 3.4; }
+  .v3d-views button { padding: 0 8px; font-size: .7rem; min-height: 30px; }
+  .v3d[data-state="ready"] .lab { display: none; }
+  .v3d-bar { right: 7px; }
+}
+.car-media.dark { background: #1a1c1e; border-color: #1a1c1e; }
+
+</style>
+<style>
+/* ---------- After Effects page v2: what the sibling stylesheet did not need ---------- */
+/* Release switch: everything about getting the plugin carries data-release and stays hidden
+   until <html data-released="true">. */
+html[data-released="false"] [data-release] { display: none !important; }
+.avail { display: inline-flex; align-items: center; gap: .5rem; margin: 0 0 1rem; font: 500 .7rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--chip-ink); background: var(--chip-soft); border: 1px solid var(--chip-line); border-radius: 999px; padding: .45rem .8rem; }
+.chip.product { white-space: nowrap; }
+
+/* a media slot that is still waiting for its file (draft builds only) */
+.slot { display: grid; place-items: center; align-content: center; gap: .3rem; width: 100%; aspect-ratio: 16 / 9; padding: 1rem; text-align: center; border: 1px dashed #b3aaa1; border-radius: 6px; color: var(--muted);
+  background: repeating-linear-gradient(45deg, #e6e2de 0 14px, #edeae6 14px 28px); }
+.slot b { font: 600 .8rem/1.3 var(--mono); color: var(--fg); letter-spacing: .04em; }
+.slot i { font: 500 .6rem/1 var(--mono); font-style: normal; letter-spacing: .16em; text-transform: uppercase; color: var(--primary); }
+.slot small { max-width: 52ch; font: 400 .72rem/1.45 var(--sans); }
+.car-media.slot { border-style: dashed; border-color: #b3aaa1; background: repeating-linear-gradient(45deg, #e6e2de 0 14px, #edeae6 14px 28px); }
+.anno-pic .slot { aspect-ratio: 83 / 130; }
+.wipe .slot { aspect-ratio: 1520 / 856; }
+.wipe .slot.over { position: absolute; inset: 0; clip-path: inset(0 0 0 var(--cut, 50%)); background: repeating-linear-gradient(-45deg, #dcd6d0 0 14px, #e6e2de 14px 28px); }
+
+/* the films: one player, three tabs */
+.fplayer { margin: 1.8rem 0 0; scroll-margin-top: calc(var(--header) + 1rem); }
+.ftabs { display: flex; gap: .4rem; margin: 0 0 .6rem; }
+.ftabs button { flex: 1 1 0; min-width: 0; min-height: 44px; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; gap: .12rem; padding: .55rem .9rem .62rem; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--fg); font: 400 .84rem/1.3 var(--sans); text-align: left; transition: border-color .15s, background .15s; }
+.ftabs button:hover { border-color: var(--primary-light); }
+.ftabs button b { font: 500 .64rem/1.3 var(--mono); letter-spacing: .15em; text-transform: uppercase; color: var(--muted); }
+.ftabs button span { color: var(--muted); }
+.ftabs button[aria-selected="true"] { background: #fff; border-color: var(--primary); box-shadow: var(--shadow); }
+.ftabs button[aria-selected="true"] b { color: var(--primary); }
+.ftabs button[aria-selected="true"] span { color: var(--fg); }
+.ftabs:has(button:only-child) { display: none; }
+.fplayer figure { margin: 0; }
+.fplayer figcaption b { font-weight: 600; color: var(--fg); }
+@media (max-width: 600px) { .ftabs { flex-direction: column; } .ftabs button { flex-direction: row; align-items: baseline; gap: .55rem; } }
+
+/* how it works: two ways in */
+.lanes { margin: 1.6rem 0 1.4rem; padding: 1.2rem; border: 1px solid var(--border); border-radius: 6px; background-color: var(--card); background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px); background-size: 32px 32px; display: grid; gap: 1.4rem; }
+.lane { display: grid; grid-template-columns: minmax(0, 1fr) 1.3rem minmax(0, 1.15fr) 1.3rem minmax(0, 1fr) 1.3rem minmax(0, 1fr); align-items: stretch; gap: .3rem; }
+.lane > * { min-width: 0; }
+.lane h4 { grid-column: 1 / -1; margin: 0 0 .3rem; display: flex; align-items: center; gap: .5rem; font: 500 .62rem/1.3 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.lane .ln { flex: none; width: 1.35rem; height: 1.35rem; border-radius: 50%; background: var(--chip); color: #fff; font: 600 .68rem/1.35rem var(--mono); letter-spacing: 0; text-align: center; }
+.lane.agent .ln { background: var(--primary); }
+.node { display: flex; flex-direction: column; gap: .3rem; padding: .6rem .65rem .7rem; background: #fff; border: 1px solid var(--line); border-left: 3px solid var(--chip); border-radius: 4px; }
+.lane.agent .node { border-left-color: var(--primary); }
+.lane .node.out { border-left-color: var(--done); }
+.node.mid { box-shadow: var(--shadow); }
+.node b { font-size: .88rem; line-height: 1.25; color: var(--fg); }
+.node small { font-size: .76rem; line-height: 1.42; color: var(--muted); }
+.node small.c { text-align: center; }
+.node .pbtn { margin-top: .15rem; font-size: 12px; padding: 8px 6px; }
+.lane .arr { display: grid; place-items: center; color: var(--muted); font: 400 1rem/1 var(--mono); }
+.lane .arr::before { content: "\2192"; }
+.lanes .foot { display: grid; gap: .3rem; font-size: .82rem; color: var(--muted); }
+.lanes .foot b { color: var(--fg); margin-right: .35rem; }
+@media (max-width: 760px) {
+  .lanes { padding: .9rem; }
+  .lane { grid-template-columns: minmax(0, 1fr); }
+  .lane .arr { padding: .1rem 0; }
+  .lane .arr::before { content: "\2193"; }
+}
+
+/* a request made to the agent, quoted */
+.ask { font: 400 .86rem/1.55 var(--mono); color: var(--fg); background: var(--surface); border-left: 3px solid var(--chip); border-radius: 0 var(--radius) var(--radius) 0; padding: .7rem .9rem; margin: 1rem 0 1.1rem; }
+.ask::before { content: "You ask"; display: block; font: 500 .6rem/1.3 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--chip-ink); margin-bottom: .3rem; }
+
+/* five steps in a row */
+.steps8.s5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 900px) { .steps8.s5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .steps8.s5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.step .ph { aspect-ratio: 16 / 9; }
+
+/* the panel's action button is blue in After Effects */
+.go, main .go, .pbtn { color: #10203a; }
+
+/* reference cards */
+.refgrid > section.col2 { grid-column: 1 / -1; }
+.tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin: .2rem 0 .3rem; }
+@media (max-width: 600px) { .tools { grid-template-columns: minmax(0, 1fr); } }
+.tool-family.sw { border-color: var(--amber-line); background: var(--amber-soft); }
+.tool-family.sw .tf-head b { color: var(--amber-text); }
+.anno > ol:only-child { grid-column: 1 / -1; }
+.anno-pic.pc { max-width: 280px; }
+#legal { border-top: 0; margin-top: 1.6rem; padding-top: 0; }
+#legal p { color: var(--muted); }
+
+/* the wipe: the two pictures are not zoomable by a click (the slider covers them); a button opens them */
+.wipe .zoomb { position: absolute; right: 8px; bottom: 8px; z-index: 3; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.3); background: rgba(37,35,34,.75); color: #fff; font: 500 .75rem var(--sans); cursor: zoom-in; }
+.wipe .zoomb:hover { background: var(--primary); border-color: var(--primary); }
+.wipe .lab { z-index: 2; pointer-events: none; }
+
+/* terminal captures and other dark pictures sit on black, with a little air */
+.car-media.dark { padding: 2.5%; }
+.car-media.dark > img { border-radius: 4px; }
+
+/* ---------- the handbook: the user guide as a reading page ---------- */
+.hb main { max-width: 780px; }
+.hb .hb-lead p { font-size: 1.05rem; line-height: 1.6; }
+.hb .hb-lead p:first-child { font: 500 .7rem/1.5 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--chip-ink); }
+.hb main section h3 { font-size: 1.35rem; margin-top: 2.2rem; }
+.hb main section ul, .hb main section ol { margin: 0 0 1rem; padding-left: 1.3rem; }
+.hb main section li { margin: .35rem 0; }
+.hb main section li::marker { color: var(--primary); }
+.hb main section li > p { margin: 0 0 .4rem; }
+.hb main section td, .hb main section th { vertical-align: top; }
+.hb main section pre { font-size: .82rem; }
+.hb main section .fig figcaption { font-size: .84rem; color: var(--muted); margin-top: .5rem; }
+.hb main section .fig .slot { aspect-ratio: 16 / 9; }
+.hb main section .fig.tall .slot { aspect-ratio: 83 / 130; }
+.hb main section .fig.narrow .slot { aspect-ratio: 83 / 62; }
+
+</style>
+</head>
+<body id="top" class="hb">
+
+<a class="skip" href="#main">Skip to the handbook</a>
+<header class="site-header">
+  <div class="bar">
+    <a class="brand" href="../" aria-label="Scenario for After Effects, the main page">
+      <svg class="wordmark" viewBox="0 0 1024 252" role="img" aria-label="Scenario"><use href="#logo"></use></svg>
+      <span class="chip product">After Effects</span>
+      <span class="chip version" title="Version" data-release>0.1.0</span>
+    </a>
+    <div class="search" role="search" id="search">
+      <label class="visually-hidden" for="q">Search the handbook</label>
+      <input id="q" type="search" placeholder="Search the handbook" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="q-results" aria-autocomplete="list">
+      <kbd class="search-key" aria-hidden="true">/</kbd>
+      <div class="search-panel" id="q-panel" hidden>
+        <ul id="q-results" role="listbox" aria-label="Matching chapters"></ul>
+        <p class="search-status" id="q-status" aria-live="polite"></p>
+      </div>
+    </div>
+    <nav class="site-nav" aria-label="Main">
+      <a href="../">The two stories</a>
+      <a class="optional" href="../#how">How it works</a>
+      <a class="optional" href="../#install">Install</a>
+      <a href="./" aria-current="page">Handbook</a>
+      <a class="button" href="https://app.scenario.com">App Login</a>
+    </nav>
+  </div>
+</header>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 1024 252"><g fill="currentColor"><path fill="currentColor" stroke="none" d="M 354.239441 173.185516 C 344.620941 173.543182 335.161591 170.654007 327.381531 164.982285 C 320.294006 159.668732 315.750183 151.630341 314.850098 142.813232 L 330.463593 142.813232 C 331.475464 147.651154 334.132813 151.987976 337.982452 155.084183 C 342.652588 158.741333 348.487274 160.583542 354.408783 160.270508 C 359.482178 160.697052 364.534637 159.23674 368.599792 156.1689 C 371.477661 153.758911 373.139832 150.195862 373.138184 146.440277 C 373.702637 141.898407 371.339844 137.49498 367.245026 135.457443 C 361.900085 133.209808 356.322906 131.561371 350.615479 130.542282 C 345.671875 129.530457 340.814056 128.136475 336.085785 126.372879 C 331.515472 124.720482 327.36438 122.081894 323.92691 118.644226 C 320.571045 115.133926 318.775452 110.414963 318.948212 105.559723 C 318.747406 98.094635 321.996216 90.95369 327.754089 86.204163 C 334.488037 80.906601 342.90744 78.222122 351.462189 78.644989 C 359.885895 78.29422 368.177216 80.829178 374.967102 85.831299 C 381.193268 90.82782 385.049042 98.201797 385.601898 106.169891 L 370.767395 106.169891 C 370.342102 101.916977 368.216614 98.016922 364.874207 95.356537 C 360.992584 92.588287 356.289978 91.214523 351.529938 91.458313 C 347.06076 91.163986 342.619598 92.355667 338.896912 94.848068 C 336.016571 96.96283 334.358002 100.35881 334.460114 103.932648 C 334.510376 107.662979 336.75473 111.012421 340.183899 112.474854 C 345.093201 114.928177 350.310944 116.706924 355.695801 117.762878 C 361.079468 118.903915 366.38504 120.387115 371.580231 122.203461 C 376.279083 123.761765 380.523956 126.450539 383.942322 130.033829 C 387.414246 134.221405 389.137115 139.588715 388.751678 145.016571 C 389.017792 152.77858 385.617401 160.213104 379.573242 165.083984 C 372.383728 170.758698 363.384613 173.636551 354.239441 173.185516 Z"/>
+    <path fill="currentColor" stroke="none" d="M 449.30899 173.185516 C 441.205994 173.32196 433.215698 171.272919 426.176636 167.253433 C 419.345886 163.356506 413.738739 157.627167 409.987366 150.71138 C 405.925903 143.084351 403.89624 134.538666 404.094208 125.898308 C 403.900574 117.269196 405.930115 108.735535 409.987366 101.119141 C 413.743805 94.215851 419.350494 88.498703 426.176636 84.610992 C 433.215698 80.591507 441.205994 78.54245 449.30899 78.678894 C 459.022003 78.358841 468.561859 81.306793 476.403992 87.051605 C 483.652802 92.520035 488.604034 100.49707 490.290131 109.424057 L 474.744385 109.424057 C 473.671692 104.051529 470.454376 99.350021 465.836914 96.407364 C 460.90686 93.259354 455.15567 91.643402 449.30899 91.763397 C 438.651154 91.6371 428.834259 97.540146 423.941284 107.017334 C 420.963348 112.852371 419.518066 119.349945 419.741577 125.898308 C 419.513763 132.457916 420.959106 138.967514 423.941284 144.813187 C 426.428558 149.597565 430.191711 153.598633 434.813141 156.372284 C 439.162598 158.940582 444.123566 160.287292 449.173492 160.270508 C 454.991486 160.434387 460.728638 158.878021 465.667603 155.796021 C 470.422882 152.807068 473.713684 147.964996 474.744385 142.440369 L 490.35788 142.440369 C 488.680664 151.307602 483.751953 159.226959 476.539429 164.643311 C 468.699524 170.511536 459.092926 173.525146 449.30899 173.185516 Z"/>
+    <path fill="currentColor" stroke="none" d="M 549.492737 173.185516 C 541.463196 173.334961 533.545837 171.283585 526.597412 167.253433 C 519.956665 163.324127 514.529846 157.634644 510.916168 150.81308 C 506.946564 143.122772 504.988953 134.55101 505.226257 125.898308 C 505.02832 117.300766 506.959808 108.787872 510.84848 101.119141 C 514.398071 94.23407 519.838501 88.50676 526.529663 84.610992 C 533.625671 80.549545 541.69281 78.498825 549.865234 78.678894 C 557.805847 78.465637 565.642517 80.523499 572.455688 84.610992 C 578.648743 88.362946 583.706177 93.729324 587.086975 100.136093 C 590.46106 106.514984 592.206238 113.630066 592.167297 120.847565 C 592.167297 122.203461 592.167297 123.525467 592.167297 124.847481 C 592.167297 126.169487 592.167297 127.694885 592.167297 129.389771 L 520.263977 129.389771 C 520.364624 135.436951 522.021057 141.356064 525.073303 146.575867 C 530.265198 155.078079 539.537231 160.22641 549.492737 160.134918 C 555.074707 160.351593 560.58728 158.836121 565.275513 155.796021 C 569.510254 152.915756 572.751648 148.795471 574.555542 143.999649 L 589.627136 143.999649 C 584.723755 161.917969 568.031799 174.01413 549.492737 173.083817 Z M 549.492737 91.559998 C 542.457825 91.51857 535.625183 93.913834 530.153625 98.339523 C 524.330994 103.130508 520.800903 110.159897 520.43335 117.695084 L 577.095703 117.695084 C 577.117188 110.438324 574.079773 103.509018 568.730103 98.610703 C 563.440857 93.907578 556.565796 91.387817 549.492737 91.559998 Z"/>
+    <path fill="currentColor" stroke="none" d="M 611.675659 170.982178 L 611.675659 80.848343 L 625.460266 80.848343 L 626.374756 97.017517 C 629.171631 91.392319 633.520386 86.686966 638.906128 83.458466 C 644.513672 80.149185 650.923279 78.448685 657.432373 78.543304 C 666.925354 78.094986 676.176819 81.619446 682.96936 88.271927 C 689.314087 94.757675 692.48645 104.723582 692.48645 118.169647 L 692.48645 170.982178 L 677.245544 170.982178 L 677.245544 119.932327 C 677.245544 101.107834 669.489604 91.706889 653.977722 91.729492 C 646.599121 91.566635 639.523926 94.667023 634.638733 100.203903 C 629.490621 105.830907 626.916565 113.853348 626.916565 124.271225 L 626.916565 170.982178 Z"/>
+    <path fill="currentColor" stroke="none" d="M 755.4823 173.185516 C 747.278259 173.334457 739.195801 171.185913 732.14679 166.982239 C 725.455322 162.91217 720.044312 157.038376 716.533264 150.033417 C 712.743286 142.477142 710.837463 134.114807 710.978821 125.661026 C 710.810669 117.302979 712.682434 109.030045 716.431702 101.559799 C 720.004639 94.565399 725.444275 88.69873 732.14679 84.610992 C 739.321472 80.392242 747.536865 78.277893 755.854858 78.509415 C 762.666016 78.3797 769.403198 79.940247 775.464844 83.051697 C 781.000366 85.953262 785.594238 90.37468 788.70752 95.797211 L 789.452637 80.712753 L 803.982361 80.712753 L 803.982361 170.982178 L 789.622009 170.982178 L 788.70752 156.101105 C 785.384766 160.853348 781.118835 164.869034 776.176147 167.897491 C 769.94165 171.643677 762.748047 173.481903 755.4823 173.185516 Z M 757.108032 159.897644 C 762.74762 160.057251 768.319641 158.636627 773.195679 155.796021 C 777.876465 152.935333 781.656433 148.811493 784.101379 143.897964 C 786.808594 138.352829 788.144409 132.237701 787.996338 126.067795 C 788.140259 119.90918 786.804504 113.806 784.101379 108.27153 C 781.656433 103.357986 777.876465 99.234146 773.195679 96.373459 C 768.337036 93.473602 762.763916 91.994003 757.108032 92.102356 C 751.518433 92.012177 746.015442 93.491837 741.223572 96.373459 C 736.552917 99.236206 732.784424 103.360367 730.351746 108.27153 C 727.636902 113.80307 726.28949 119.906387 726.422974 126.067795 C 726.2854 132.240479 727.632874 138.355743 730.351746 143.897964 C 732.784424 148.809128 736.552917 152.933273 741.223572 155.796021 C 746.032898 158.618347 751.534729 160.039001 757.108032 159.897644 Z"/>
+    <path fill="currentColor" stroke="none" d="M 827.554993 170.982178 L 827.554993 80.848343 L 841.3396 80.848343 L 842.626587 98.102249 C 845.361389 92.222336 849.782654 87.289932 855.327332 83.933029 C 861.714905 80.227585 869.015015 78.395126 876.393677 78.644989 L 876.393677 94.780273 L 872.227783 94.780273 C 867.190002 94.730957 862.192993 95.687439 857.528809 97.593781 C 853.003174 99.521408 849.232361 102.878723 846.79248 107.152908 C 843.849731 112.87265 842.470886 119.269653 842.795898 125.694923 L 842.795898 171.117767 Z"/>
+    <path fill="currentColor" stroke="none" d="M 902.20166 60.882645 C 899.377075 60.988342 896.636047 59.911636 894.63739 57.911224 C 892.638672 55.910797 891.562866 53.167511 891.668518 50.340469 C 891.608582 47.595734 892.702148 44.951752 894.6828 43.052475 C 896.69873 41.117142 899.40979 40.078217 902.20166 40.171188 C 904.967651 40.111557 907.645386 41.147018 909.652832 43.052475 C 911.680115 44.924744 912.803223 47.580444 912.734863 50.340469 C 912.798035 53.168762 911.681213 55.895584 909.652832 57.865753 C 907.677917 59.836899 904.990479 60.925018 902.20166 60.882645 Z M 894.716675 170.982178 L 894.716675 80.848343 L 909.957642 80.848343 L 909.957642 170.982178 Z"/>
+    <path fill="currentColor" stroke="none" d="M 974.816223 173.185516 C 966.804016 173.299042 958.904602 171.28743 951.921021 167.355118 C 945.132629 163.48233 939.560608 157.788116 935.833374 150.914764 C 931.760803 143.218658 929.731567 134.604645 929.940186 125.898308 C 929.730042 117.190338 931.796509 108.578461 935.934998 100.915741 C 939.773315 94.068985 945.436768 88.424164 952.293518 84.610992 C 966.592346 76.83493 983.852905 76.83493 998.151855 84.610992 C 1004.929932 88.485886 1010.490417 94.180359 1014.205566 101.051331 C 1018.247742 108.695282 1020.254028 117.25264 1020.031006 125.898308 C 1020.245483 134.617538 1018.178894 143.241455 1014.036255 150.914764 C 1010.245605 157.797836 1004.616821 163.490067 997.779236 167.355118 C 990.766113 171.275024 982.848267 173.285385 974.816223 173.185516 Z M 974.816223 160.101028 C 979.910828 160.117966 984.920715 158.797211 989.345947 156.270599 C 993.977234 153.554474 997.746338 149.582367 1000.217773 144.813187 C 1003.18457 138.961975 1004.629028 132.456421 1004.417542 125.898308 C 1004.621887 119.363266 1003.214355 112.878494 1000.319397 107.017334 C 997.903381 102.242126 994.164246 98.264435 989.549133 95.559921 C 985.181702 93.042755 980.228638 91.721603 975.188843 91.729492 C 970.094238 91.71254 965.084351 93.03331 960.659119 95.559921 C 956.027832 98.276047 952.258728 102.248138 949.787292 107.017334 C 946.785828 112.846176 945.3172 119.34407 945.519775 125.898308 C 945.291992 132.457916 946.737366 138.967514 949.719482 144.813187 C 952.175598 149.571167 955.919617 153.541565 960.523621 156.270599 C 964.859314 158.804977 969.795349 160.127838 974.816223 160.101028 Z"/>
+    <path fill="currentColor" stroke="none" opacity="0.85" d="M 122.61116 108.169846 L 241.253326 178.100677 L 122.61116 248.031494 L 3.968992 178.100677 Z"/>
+    <path fill="currentColor" stroke="none" opacity="0.55" d="M 122.61116 73.187469 L 241.253326 143.118301 L 122.61116 213.049133 L 3.968992 143.118301 Z"/>
+    <path fill="currentColor" stroke="none" opacity="0.35" d="M 122.61116 38.239014 L 241.253326 108.169846 L 122.61116 178.100677 L 3.968992 108.169846 Z"/>
+    <path fill="currentColor" stroke="none" opacity="0.15" d="M 122.61116 3.256653 L 241.253326 73.187469 L 122.61116 143.118301 L 3.968992 73.187469 Z"/></g></symbol>
+  <symbol id="mark" viewBox="0 0 245 252"><g fill="currentColor">
+    <path fill="currentColor" stroke="none" opacity="0.85" d="M 122.61116 108.169846 L 241.253326 178.100677 L 122.61116 248.031494 L 3.968992 178.100677 Z"/>
+    <path fill="currentColor" stroke="none" opacity="0.55" d="M 122.61116 73.187469 L 241.253326 143.118301 L 122.61116 213.049133 L 3.968992 143.118301 Z"/>
+    <path fill="currentColor" stroke="none" opacity="0.35" d="M 122.61116 38.239014 L 241.253326 108.169846 L 122.61116 178.100677 L 3.968992 108.169846 Z"/>
+    <path fill="currentColor" stroke="none" opacity="0.15" d="M 122.61116 3.256653 L 241.253326 73.187469 L 122.61116 143.118301 L 3.968992 73.187469 Z"/>
+</g></symbol>
+</svg>
+
+<div class="page">
+  <nav class="toc" aria-label="Chapters" id="toc">
+    <details open>
+      <summary class="eyebrow">Chapters</summary>
+      <ul>
+        <li><a href="#intro">Start here</a></li>
+        <li><a href="#what-you-need">What you need</a></li>
+        <li><a href="#install">Install</a></li>
+        <li><a href="#if-the-panel-does-not-appear">If the panel does not appear</a></li>
+        <li><a href="#first-run-and-sign-in">First run and sign-in</a></li>
+        <li><a href="#generate-on-the-selected-layer">Generate on the selected layer</a></li>
+        <li><a href="#jobs">Jobs</a></li>
+        <li><a href="#settings">Settings</a></li>
+        <li><a href="#what-the-panel-does-to-your-project">What the panel does to your project</a></li>
+        <li><a href="#working-with-an-ai-agent">Working with an AI agent</a></li>
+        <li><a href="#what-is-promised-and-what-is-not">What is promised and what is not</a></li>
+        <li><a href="#the-advanced-3d-rule">The Advanced 3D rule</a></li>
+        <li><a href="#when-something-goes-wrong">When something goes wrong</a></li>
+        <li><a href="#uninstall">Uninstall</a></li>
+        <li><a href="#privacy">Privacy</a></li>
+        <li><span class="grp">See it done</span></li>
+        <li><a href="../#orvo">ORVO, in the panel ›</a></li>
+        <li><a href="../#tide">HOLLOW TIDE, by an agent ›</a></li>
+      </ul>
+    </details>
+  </nav>
+
+  <main id="main">
+    <div class="hero" id="intro" data-toc="Start here">
+      <p class="eyebrow">The handbook</p>
+      <h1>Scenario for After Effects, <span class="it">chapter by chapter</span></h1>
+      <div class="hb-lead">
+<p>Scenario for After Effects 0.1.0, development build, by <a href="https://www.scenario.com">Scenario</a>. Not released.</p>
+<p>Scenario for After Effects brings Scenario's generated images, video, audio and 3D models into the After Effects project you have open. You generate from a panel docked in After Effects: select a layer, type a prompt, see the price, click, and the result lands on that layer as one Edit &gt; Undo step. An AI agent (Claude Code, Codex, Cursor or Claude Desktop) can also work in your project through a local server installed with the plugin: it generates with Scenario MCP and then lands, fits, lights, checks and tags the result in your comp.</p>
+<p><strong>Words used in this handbook.</strong></p>
+<ul>
+<li><strong>CU</strong>: Creative Units, what Scenario charges a generation in. Every price in the panel is in CU.</li>
+<li><strong>Scenario MCP</strong>: Scenario's hosted server for AI agents, at <code>https://mcp.scenario.com/mcp</code>: the agent generates through it, with its own Scenario sign-in.</li>
+<li><strong>The local server</strong>: the part of this plugin that an AI client starts on your Mac. It gives the agent ten tools that work in your After Effects project. It generates nothing and spends nothing.</li>
+<li><strong>CEP</strong>: Adobe's system for panels inside its applications. The Scenario panel is a CEP panel. <strong>CEP debug mode</strong> is a setting of your Mac account that makes After Effects (and every other Adobe application using the same CEP version) load panels that are not signed, or whose signature it refuses. This plugin never turns it on.</li>
+<li><strong>Project key</strong>: a Scenario API key tied to one Scenario project, with a role (Reader, Editor, Admin). The panel needs a Project key with the Editor role.</li>
+<li><strong>The Scenario script in After Effects</strong>: a script file the installer puts in After Effects' Startup scripts folder. It does the work inside your project, for the panel and for the agent tools. Documents for developers call it the bridge.</li>
+</ul>
+      </div>
+      <div class="where">
+        <a class="where-card" href="../#orvo"><b>ORVO, step by step</b><span>Eight steps with clips: a twenty-second spot filled by hand, then with an agent.</span></a>
+        <a class="where-card" href="../#tide"><b>HOLLOW TIDE, filled by an agent</b><span>Five steps: one request, nine placeholders, with Scenario MCP.</span></a>
+      </div>
+    </div>
+
+<section id="what-you-need" data-toc="What you need">
+<h2>What you need</h2>
+
+<ul>
+<li><strong>After Effects 27.0 on macOS, on an Apple silicon Mac.</strong> The installer writes into After Effects 27.0's folders only, and the panel opens in After Effects 27.0 to 27.9 only.</li>
+<li><strong>After Effects started once on this account.</strong> The installer stops before writing anything when After Effects 27.0 has never been started: "has not been started on this account yet. Start it once, quit it, then run this installer again."</li>
+<li><strong>The panel's signature.</strong> The panel is signed with a self-signed certificate. That shows the panel's files are the ones that were signed; it does not say who signed them. After Effects 27.0 on macOS listed and opened the panel with this signature, with CEP debug mode off. If it does not appear on yours, see <a href="#if-the-panel-does-not-appear">If the panel does not appear</a>.</li>
+<li><strong>For the panel:</strong> a Scenario account on a plan with API access and a Project key with the Editor role. The panel says so on its first screen: "Connect your Scenario account to generate. Needs a Scenario plan with API access (Starter or above)."</li>
+<li><strong>For agents:</strong> an AI client (Claude Code, Codex, Cursor or Claude Desktop) and, to generate, Scenario MCP added to that client with your own Scenario sign-in there. No API key is needed in the panel to work only with an agent.</li>
+<li><strong>The panel, for agents that change your project.</strong> "Agents may modify the project" is set in the panel only, and nowhere else. Without the panel, an agent can read your project, export frames and check an integration from files, and cannot change the project.</li>
+<li><strong>The After Effects preference "Allow Scripts to Write Files and Access Network"</strong> (After Effects &gt; Settings &gt; Scripting &amp; Expressions). The Scenario script in After Effects needs it: with the preference off it starts no loop and writes nothing. That preference lets every script in After Effects write files and use the network, not only this plugin's script. The installer reads it and tells you what to do; it never changes it.</li>
+<li><strong>About 190 MB of downloads and a few minutes at most.</strong> The installer brings its own copy of <code>uv</code> and Python and downloads the local server's packages; nothing else needs to be installed first. How long it takes depends on your connection.</li>
+</ul>
+</section>
+<section id="install" data-toc="Install">
+<h2>Install</h2>
+
+<ol type="1">
+<li><p><strong>Unzip</strong> the download <code>Scenario for After Effects 0.1.0.zip</code>.</p></li>
+<li><p><strong>Check the download</strong> before you run anything from it. In Terminal, in the folder that holds the zip:</p>
+<pre class="sh"><code>shasum -a 256 &quot;Scenario for After Effects 0.1.0.zip&quot;</code></pre>
+<p>Compare the result with the value published beside the download link. If they differ, do not run anything from the download. This is the only check against a download someone changed: the list of files inside the download detects damage only, since whoever can change the files can change the list too.</p></li>
+<li><p><strong>Quit After Effects</strong>, then, in Terminal, in the folder that holds the unzipped folder:</p>
+<pre class="sh"><code>bash &quot;Scenario for After Effects 0.1.0/Install Scenario for After Effects.command&quot;</code></pre>
+<p>The installer is not notarized: run it with <code>bash</code> as above.</p></li>
+</ol>
+<p><strong>Before it writes anything,</strong> the installer checks that this is macOS, that it does not run with sudo, that the download is of one version and holds no CEP <code>.debug</code> file, and that every file of the download matches the list it was made with, <code>SHA256SUMS.txt</code>, whose own SHA-256 is written into the installer. A missing list, another list, a link, a file more or a file less than the list, or a file that differs stops it before anything is written or downloaded, with a message that ends "Nothing was changed. Download it again.", for example "This download is not the one this installer was made for: a file differs from its list. Nothing was changed. Download it again." The panel is covered by that list, and is checked again against its own hash at its step.</p>
+<p>It also checks that After Effects 27.0 has been started once on this account. While After Effects is running it waits: "Quit After Effects, then press Enter."; with <code>--yes</code> it stops instead: "After Effects is running. Quit it, then run this installer again." It never quits After Effects itself.</p>
+<p>It then lists what it will write, under your home folder only, and asks "Continue?". The list, as the installer prints it (paths shortened here; <code>&lt;app&gt;</code> is <code>~/Library/Application Support/Scenario/After Effects/app</code>):</p>
+<pre><code>  1. &lt;app&gt;/
+       bin/uv        uv 0.13.6, downloaded from files.pythonhosted.org (about 15 MB), checksum checked
+       python/       Python 3.11.13, downloaded by uv from github.com (about 25 MB)
+       server/       the local server and its packages, downloaded by uv from pypi.org with the hashes
+                     of the lock file (about 150 MB)
+  2. ~/Library/Preferences/Adobe/After Effects/27.0/Scripts/Startup/scenario_after_effects.jsx
+  3. ~/Library/Application Support/Adobe/CEP/extensions/com.scenario.aftereffects.panel/
+  4. the client entries you pick below
+It does not use sudo, does not change an After Effects preference and writes no Scenario key.</code></pre>
+<p><strong>The questions.</strong> "Which AI clients should get the entry of this plugin's local server?", then one question per client (Claude Code, Codex, Cursor, Claude Desktop), then, when you picked at least one, "Also add hosted Scenario MCP (it generates, with your own Scenario sign-in in the client)?". Every question defaults to no; answering no to "Continue?" writes nothing. Without questions: <code>--yes</code>, with <code>--clients claude_code,codex,cursor,claude_desktop</code> and <code>--hosted</code>.</p>
+<p><strong>What it does, in order.</strong> While it works it prints a progress line for each download ("Downloading uv 0.13.6 from files.pythonhosted.org ..." and "Installing the local server (Python 3.11.13 from github.com, packages from pypi.org) ..."), and at the end "Installed: Scenario for After Effects 0.1.0." with a "To remove it:" line that gives the uninstaller's command.</p>
+<ol type="1">
+<li>Creates the plugin's folders under <code>~/Library/Application Support/Scenario/After Effects/</code>, readable by your account only. It changes the mode only of folders it makes: a folder that was already there, the plugin's or Adobe's, keeps its mode. It never writes through a link, a folder or a file inside its <code>app/</code> folder alike: "&lt;path&gt; is a link. This installer does not write through a link."</li>
+<li>Downloads <code>uv</code> 0.13.6 from files.pythonhosted.org over https with no redirect, checks its SHA-256 against the value written in the installer, and keeps it in <code>&lt;app&gt;/bin/</code> (never system-wide). A download with another checksum is not unpacked and stops the install: "The uv download does not have the expected checksum. Nothing from it was kept." Your own <code>uv</code>, if you have one, is not used.</li>
+<li>Installs the local server: <code>uv</code> downloads Python 3.11.13 from github.com into <code>&lt;app&gt;/python/</code> and the packages from pypi.org with the hashes of the lock file, from a cleaned environment; the server's own code is copied in; the installer then checks that the server's Python imports its packages, and removes <code>uv</code>'s download cache. <code>uv sync</code> runs with <code>--no-build</code>: a package is installed only from a prebuilt wheel, never built from source.</li>
+<li>Writes the install's id, a random value in <code>&lt;app&gt;/install_id</code>. The two agent switches are stored with it, so a reinstall starts with both off. It also copies the uninstaller into <code>&lt;app&gt;/</code>.</li>
+<li>Copies the Scenario script into After Effects 27.0's user Startup scripts folder.</li>
+<li>Checks the panel against its hash again, then copies it, with its signature, into your CEP extensions folder.</li>
+<li>Adds the client entries you picked. Claude Code and Codex are set up through their own <code>mcp add</code> commands; Cursor's <code>~/.cursor/mcp.json</code> and Claude Desktop's <code>~/Library/Application Support/Claude/claude_desktop_config.json</code> are edited.</li>
+</ol>
+<p>In a client file it edits, only this plugin's entry changes, after one backup per install (<code>&lt;file&gt;.scenario-backup-&lt;time&gt;</code>) that keeps the file's mode; a file that does not parse is left as it is and reported; a file that is a link is written through to its target and stays a link. A file holding <code>NaN</code> or <code>Infinity</code>, a key written twice, a number a rewrite would change or a lone surrogate is refused before any backup and left byte for byte. When a file it edits holds a <code>headers</code> or <code>env</code> value, it says that the backup may hold a key or a token: "&lt;client&gt;: the backup &lt;file&gt; may hold a key or a token (the file has a headers or env value). Remove it when you no longer need it." The uninstaller says the same of the backups it makes.</p>
+<p>An entry named <code>scenario</code> that you already have, in a client file or in Claude Code or Codex, is left as it is. Claude Desktop gets the local entry in its file and no hosted entry: the installer prints where to add it as a custom connector, and prints its two Claude Desktop notes only when it changed Claude Desktop's file. When a client's command is not found, nothing is changed for it and the installer prints the exact command to run later: "&lt;client&gt;: its command (&lt;name&gt;) was not found. Nothing was changed. To add it later, run in Terminal:", followed by the <code>mcp add</code> lines of <a href="#working-with-an-ai-agent">Working with an AI agent</a> with the installed Python's path filled in.</p>
+<p><strong>What it prints at the end.</strong> When the preference was read as on: "Start After Effects, then open Window &gt; Extensions &gt; Scenario." When it was read as off:</p>
+<pre><code>1. Start After Effects. After Effects &gt; Settings &gt; Scripting &amp; Expressions: turn on Allow Scripts to Write Files and Access Network.
+2. Quit and start After Effects again. Then open Window &gt; Extensions &gt; Scenario.</code></pre>
+<p>Right after that line it prints: "The panel is signed with a self-signed certificate. After Effects 27.0 on macOS showed it with that signature, with CEP debug mode off, in the test of 2026-11-26: if Window &gt; Extensions has no Scenario entry on your Mac, see "If the panel does not appear" in docs/USER_GUIDE.md." Then, for each client it set up, a line asking you to restart that client; for a client that got a hosted entry, the line adds "The hosted Scenario MCP entry asks you to sign in to Scenario the first time." When a hosted entry was written for at least one client it also prints: "Agents spend your Scenario CU through hosted Scenario MCP. This plugin's panel does not show or approve it." Claude Desktop gets no hosted entry, so with Claude Desktop alone neither line is printed. The preference it reads is the one of After Effects 27.0. After Effects 27.0 lists the panel under that menu path, Window &gt; Extensions &gt; Scenario.</p>
+<p><strong>What it never does:</strong> use sudo, quit After Effects, change an After Effects preference, turn on CEP debug mode, or write a Scenario key or token anywhere.</p>
+<p><strong>If it stops,</strong> it says at which step and "Nothing was removed.", then "Run this installer again, or run the uninstaller to remove what was written."</p>
+</section>
+<section id="if-the-panel-does-not-appear" data-toc="If the panel does not appear">
+<h2>If the panel does not appear</h2>
+
+<p><strong>What you see.</strong> After the install and a restart of After Effects, Window &gt; Extensions has no Scenario entry. This section is for a machine where the panel does not appear.</p>
+<p><strong>First, steps that change nothing:</strong></p>
+<ol type="1">
+<li>Quit After Effects and start it again, then look in Window &gt; Extensions once more.</li>
+<li>Check that this is After Effects 27.0: the panel opens in 27.0 to 27.9 only, and the installer set up 27.0 only.</li>
+<li>Check the preference "Allow Scripts to Write Files and Access Network" (After Effects &gt; Settings &gt; Scripting &amp; Expressions), then quit and start After Effects again.</li>
+</ol>
+<p><strong>Then, steps that write files again:</strong> run the installer again. It reinstalls the panel and the Scenario script; the two agent switches start off again.</p>
+<p><strong>What works without the panel.</strong> Agent tools that read: <code>scenario_status</code>, <code>read_tags</code>, <code>wait_for_call</code>, <code>export_frames</code> of whole frames and <code>check_integration</code> on files. An agent can still generate through Scenario MCP and save the file; you can then import it yourself with File &gt; Import.</p>
+<p><strong>What does not work without the panel.</strong> Generating from After Effects with your key; the agent tools that change the project or hide and show layers (<code>import_result</code>, <code>fit_model</code>, <code>add_environment_light</code>, <code>swap_placeholder</code>, <code>tag_layer</code>, <code>export_frames</code> with layers named, <code>check_integration</code> with a capture), which answer <code>SwitchOff</code>, since the switch that allows them is set in the panel only.</p>
+</section>
+<section id="first-run-and-sign-in" data-toc="First run and sign-in">
+<h2>First run and sign-in</h2>
+
+<ol type="1">
+<li>Start After Effects. If the preference above is off, turn it on, then quit and start After Effects again.</li>
+<li>Open the panel: Window &gt; Extensions &gt; Scenario. If there is no such entry, see <a href="#if-the-panel-does-not-appear">If the panel does not appear</a>.</li>
+<li>The panel opens on "Connect your Scenario account", with the fields "API key" and "API secret" and the button "Save and test".</li>
+</ol>
+<p><strong>Getting a key.</strong> "Create an API key" opens the Scenario Academy lesson "Create API keys and authenticate requests" (learn.scenario.com) in your browser; under the link the panel shows the note: "Create a Project key with the Editor role in the project you want to use. Only team admins and project owners can create keys. A CU limit on the key caps what this panel can spend." If you cannot create one, "Copy a request for your admin" copies: "Could you create a Scenario API key for me? Type: Project key, role: Editor, project: &lt;the one I should use&gt;, with a CU limit if you set one for third-party tools. It is for the Scenario plugin for After Effects." "Create a Scenario account" and "See plans" are there for people without access. "Only working with an AI agent? You don't need a key here. Open Settings &gt; Connect an AI agent."</p>
+<p><strong>Signing in.</strong> Paste the key and the secret. Pasting <code>key:secret</code>, or the two on two lines, into either field fills both. "Save and test" makes two free reads with that key, then saves it with the Scenario project's name; while it runs the panel shows "Checking with Scenario" and the step, then "Connected to Scenario". A key that cannot generate is refused and not saved: a Reader key ("This key can't run models. Create a Project key with the Editor or Admin role."), a team key ("This is a team (Organization) key. Generating needs a Project key."), a refused pair ("Scenario did not accept this key and secret.").</p>
+<p><strong>Where the key is kept.</strong> In this Mac's keychain, given to it on standard input and never in a command's argument list. The panel says "The key is stored in this computer's keychain."; when the keychain is not used it says "Stored in a file only your account can read". The secret is never put in the panel's browser storage or a cookie, and never written in a log, the job list or the project. Any program running under your account can read a key stored this way; the CU limit you set on the key on app.scenario.com is the control that holds outside this computer.</p>
+</section>
+<section id="generate-on-the-selected-layer" data-toc="Generate on the selected layer">
+<h2>Generate on the selected layer</h2>
+<figure class="fig tall"><img src="../media/shots/panel-anatomy.webp" alt="The Scenario panel from its header to its action button, with a placeholder as the target" loading="lazy" width="830" height="943"><figcaption>The panel on a placeholder: target, mode, prompt, kind and model, reference, and the button with its price.</figcaption></figure>
+<p><strong>The target.</strong> Click a comp and select one layer. With no comp the panel says "Click a comp to choose where the result goes."; with several layers selected, "Select one layer". While the Project panel has focus, the panel keeps the last comp that was active. The target line reads "Target: &lt;layer&gt; · &lt;comp&gt;", or "Target: &lt;comp&gt;" with no layer.</p>
+<p><strong>The mode,</strong> shown before the price, with what will happen:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>When</th>
+<th>What the panel says</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Replace placeholder</td>
+<td>the default for a solid, a placeholder, or a layer whose name begins with <code>PH_</code></td>
+<td>"Replaces this layer's source only." and, when other layers use the same source, that they keep the placeholder</td>
+</tr>
+<tr>
+<td>Add above</td>
+<td>the default for other footage and comp layers</td>
+<td>"Lands above &lt;layer&gt; at its size and position on screen, and covers it."</td>
+</tr>
+<tr>
+<td>New layer</td>
+<td>no layer selected</td>
+<td>"New layer over the work area, comp size."</td>
+</tr>
+</tbody>
+</table></div>
+<p>You can pick the other of the first two modes. A null, an adjustment layer, a camera, a light, a text, a shape or an audio layer is not a target; the panel names why ("A null can't show an image.", and the same for the others) and offers a new layer instead. A target whose result would not show in renders gets a note before the price, for example "This layer is a guide layer: the result will not show in renders.", and the same for a hidden layer, a layer at 0 % opacity at the playhead and a layer used as a track matte.</p>
+<p><strong>Timing.</strong> Add above starts the new layer at the target's in point and ends it at its out point; New layer covers the work area; Replace placeholder keeps the layer's timing.</p>
+<p><strong>Kind and model.</strong> "Image" or "Video". Each kind offers the models below; the first is the default and is marked "Recommended". The panel has no renderer control: it places images and video only.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Model</th>
+<th>What the panel says of it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Image</td>
+<td>GPT Image 2.5 Sunburst (default)</td>
+<td>Any size up to 3840 px a side.</td>
+</tr>
+<tr>
+<td>Image</td>
+<td>GPT Image 2.6 Sunburst</td>
+<td>The newer GPT Image. Any size up to 3840 px a side.</td>
+</tr>
+<tr>
+<td>Image</td>
+<td>Nano Banana 2.1</td>
+<td>Up to 4K, wide formats up to 8:1.</td>
+</tr>
+<tr>
+<td>Image</td>
+<td>Ideogram 4.6</td>
+<td>Up to 4K, many aspect ratios.</td>
+</tr>
+<tr>
+<td>Video</td>
+<td>Gemini Omni 1.2 Flash (default)</td>
+<td>3 to 15 s, 16:9 or 9:16. Always has sound.</td>
+</tr>
+<tr>
+<td>Video</td>
+<td>Seedance 2.5</td>
+<td>4 to 30 s, six aspect ratios.</td>
+</tr>
+<tr>
+<td>Video</td>
+<td>Grok Imagine Video 1.5</td>
+<td>1 to 15 s, seven aspect ratios.</td>
+</tr>
+<tr>
+<td>Video</td>
+<td>Wan 3.0 Prime</td>
+<td>2 to 30 s, five aspect ratios.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The defaults follow Scenario's own ranking at quality priority.</p>
+<ul>
+<li><strong>Size.</strong> The models that take pixel sizes get the layer's size, rounded to their step, with the long side brought down to their maximum; the others get the allowed aspect ratio nearest the layer's and the smallest resolution that covers it. The panel says before the price what the model makes and how the result is scaled to the layer.</li>
+<li><strong>Video.</strong> Asked at 1080p at most; a larger layer gets a 1080p clip scaled up, with a note. Sound is turned off where the model has a switch for it; Gemini Omni 1.2 Flash always has sound, and Grok Imagine Video 1.5 has no sound setting.</li>
+<li><strong>Length.</strong> The shortest length the model makes at or above the layer's, capped at the model's longest, and the panel says it before the price (for example that the layer uses the first 6 s of a 10 s clip, or that the last second will be empty). There is no tolerance: a layer of 180 frames at 29.97 fps (6.006 s) asks for 7 s on a model with one-second steps, and you pay for 7 s.</li>
+</ul>
+<p><strong>The prompt.</strong> "Prompt". While it is empty the field shows an example: "Describe what to make: subject, setting, light, style. Example: a red fire hydrant on a sunny sidewalk, photoreal, soft morning light." Above the model's limit the button is off and the panel says "This model takes prompts up to &lt;n&gt; characters."</p>
+<p><strong>The reference (optional).</strong> One tick, whose source follows the mode:</p>
+<ul>
+<li>Replace placeholder: "Use the shot behind it as reference", the comp at the playhead with the target layer hidden. The capture is the whole comp frame: "Full frame: the model sees the whole shot."</li>
+<li>Add above: "Use this layer as reference": "The layer alone on the comp frame, transparent elsewhere."</li>
+<li>Video: "Start the clip from this frame", sent as the model's first frame.</li>
+</ul>
+<p>The capture goes through the same gain and encoding as the agent tools' frames, so a 32 bpc or linear project does not send a dark image. Two warnings can show before the price: "This comp's frames are coarse at 32 bpc; the reference may show banding." and "This project's colours can't be read exactly; the reference may look different." A reference over Scenario's upload limit is reduced, and the panel says "Reference reduced to &lt;w&gt;x&lt;h&gt; to fit Scenario's upload limit." The capture is written in the plugin's work folder and removed after the upload, after a failed upload, or when a new capture replaces it; at start the panel also removes its own reference folders older than a day. The capture is its own step in Edit &gt; Undo, "Scenario: Capture"; it changes nothing visible.</p>
+<p><strong>The price.</strong> Before a prompt the button reads "Fill in the prompt to see the price". Once you type, the panel checks the price for free and the button reads the action and the price, for example <code>Replace placeholder · 12 CU</code>. The actions are "Replace placeholder", "Add image above", "Add video above", "New image layer" and "New video layer"; with no target and Video picked, the button reads "New video layer". The model list shows each model's price for this target, asked again when the target's size or length changes; a model with no price shows the reason under it.</p>
+<p>A price reads:</p>
+<ul>
+<li><code>N CU</code>: the price.</li>
+<li><code>N to M CU</code>: a range.</li>
+<li><code>from N CU</code>: a starting price; the panel adds "The charge can be higher".</li>
+<li><code>Free</code>: an exact price of zero.</li>
+<li><code>under 0.001 CU</code>: a price above zero that rounds to 0.000; a range whose low end does reads <code>under 0.001 to M CU</code>. A price above zero never reads "Free".</li>
+</ul>
+<p>Prices show up to three decimals; from 10,000 CU they show as K and M with three significant digits. "No refund if it fails" shows under the button when the model says so.</p>
+<p><strong>With a reference ticked</strong> the button first reads "&lt;action&gt; (upload reference, then price)". That click uploads the frame to your Scenario project as an asset and asks for the price; nothing paid is sent until you click the button again when it shows the price. The uploaded frame stays in your Scenario project if you then cancel.</p>
+<p><strong>Confirming.</strong> A price above "Confirm above" (in Settings, 100 CU by default) opens a card that names the model and, for a video, the length paid for: "&lt;model&gt;: this costs &lt;n&gt; CU, above your Confirm above setting of &lt;limit&gt; CU.", for example for a 7 s Seedance 2.5 clip the card starts with <code>Seedance 2.5, 7 s:</code>. It has "Cancel" and the action with its price. A range is compared on its upper bound. A "from" price always asks: "&lt;model&gt;: this costs from &lt;n&gt; CU. The charge can be higher." A price under 0.001 CU is above a confirm limit of 0, so a limit of 0 asks to confirm it. When price checks are stopped while the card is open, the card closes and the reason shows under the button.</p>
+<p><strong>A price is used once.</strong> It is valid 120 seconds and is bound to the model, every parameter, the reference, the target, the After Effects project and the key; any change asks for a new one, and a click on an expired price checks the price again and spends nothing. Two quick clicks send one paid request. Right before the paid request leaves, the panel compares the signed-in key with the key of the click again: when another key was saved in between, nothing is paid and the panel says "Not sent: another key was saved before the request was sent."</p>
+<p><strong>The same request twice.</strong> A second click on the same request while its job is being sent, queued or generating sends nothing: a card opens, "A job with this request is already running. Generate another?", with the price. Only the card's button pays.</p>
+<p><strong>After the click.</strong> At the click the panel asks After Effects to hold the target comp and layer, before it writes the job's row and before anything paid is sent. When After Effects gives no answer to that within 15 seconds, the row is Not sent with "Not sent: After Effects did not answer. Try again when it is free.", nothing is paid, and the price still holds for the next click. The result is then placed on that layer and comp, whatever you select meanwhile.</p>
+<p><strong>The line under the button.</strong> Once Scenario has the job, a line under the button follows it until your next click: "Sent. &lt;status&gt; (see Jobs).", where the status is "Queued on Scenario", "Generating on Scenario" (with a percentage when Scenario gives one, for example "Generating on Scenario, 40%"), "Downloading the result" or "Placing the result". When the job ends without being placed, the line says how it ended and "See Jobs.": "The job failed on Scenario: &lt;reason&gt;" or "The job failed on Scenario." with what was charged, or the row's state (blocked, Unknown, place failed, download failed, Ready to place). That line stays until your next click or a visit to Jobs.</p>
+<p><strong>The job's row</strong> in Jobs reads, in order: "Uploading the reference" and "Reference uploaded: waiting for you" (with a reference ticked), "Sending...", "Queued on Scenario", "Generating" (with a percentage when Scenario gives one), "Downloading the result", "Ready to place", "Placing", then "Placed". While After Effects is busy (a preview, a render, a dialog), or has not answered a placement after 5 seconds, the row reads "After Effects is busy. Placing when it is free." and the panel keeps waiting; a placement is never sent twice.</p>
+<p>A placement or a capture that left something says so: the warnings of the Scenario script in After Effects, and what stayed ("Left in the project: &lt;what&gt;"), show under the row and under "Last". A reference capture that left something fails the reference, and nothing is uploaded or paid.</p>
+<p><strong>When the target is gone</strong> nothing is placed, and the row offers "Place here" (a new layer in the active comp):</p>
+<ul>
+<li>"Made for '&lt;project&gt;', which is not open. Open it to place the result there, or Place here (new layer in the active comp)."</li>
+<li>"The layer this was made for is gone. Place here (new layer in the active comp)."</li>
+<li>"The comp this was made for no longer exists in the open project. Place here (new layer in the active comp)."</li>
+<li>"Place here" is disabled with "Click a comp first" while no comp is active.</li>
+</ul>
+<p>A comp deleted while the job runs gives the comp text above, in a project never saved too. The held target carries the project's token: a comp of another project is never placed on. A first save of an untitled project between the click and the placement still places; a Save As of a saved project to another path counts as another project, so the row says the project is not open and offers "Place here".</p>
+<p><strong>Where the file goes.</strong> For a saved project, <code>&lt;project folder&gt;/Scenario/&lt;kind&gt;/&lt;YYYYMMDD&gt;/</code>, named <code>&lt;date&gt;-&lt;kind&gt;-&lt;id tail&gt;.&lt;ext&gt;</code>; a name already taken gets <code>-2</code>, <code>-3</code>, and no file is ever replaced. For a project never saved, the plugin's <code>imports</code> folder, with the note: "Saved in the plugin's folder because this project has never been saved. After saving, use File &gt; Dependencies &gt; Collect Files so the media moves with the project." A download comes only from Scenario's hosts, and a file whose first bytes are not of its kind is not placed.</p>
+<p><strong>Placing.</strong> A clip is conformed to the frame rate it was made at, an image whose alpha is just under full is lifted, and the layer is tagged. After the placement the panel shows the "Last" line (kind, price, comp) and "Undo: Edit &gt; Undo &lt;step name&gt;". The job's row then shows the quoted price and the charge Scenario recorded; a failed job shows whether Scenario refunded it.</p>
+<p><strong>Stops before anything is paid.</strong> When Scenario asks to wait: "Not sent: Scenario asked to wait &lt;n&gt; s.". When a price check ever creates a job on Scenario: "A price check created a job on Scenario. Price checks are stopped until After Effects restarts."</p>
+</section>
+<section id="jobs" data-toc="Jobs">
+<h2>Jobs</h2>
+<figure class="fig tall"><img src="../media/shots/hb-jobs.webp" alt="The Jobs list of the Scenario panel" loading="lazy" width="830" height="840"><figcaption>Jobs: each row is a run, named by its kind and model.</figcaption></figure>
+<p><strong>The list.</strong> "Jobs" lists every row that needs you or is still running, then the newest finished rows, up to six rows in all; when six rows or more need you, it lists only them. An empty list says "No jobs yet. What you generate here shows up here." A row's title is its kind and model name, never the prompt. A row offers, by state: "Place", "Place here", "Resume download", "Check again", "Link this job", "Mark not sent", "Copy error", "Dismiss".</p>
+<p><strong>The count in the header.</strong> The header's "Jobs" button shows in brackets how many rows need you: Unknown, Ready to place, place failed, download failed, a row whose key Scenario refused, and a failed or blocked row that ended after you last opened Jobs. The time you last opened Jobs is kept, so a failure you have seen does not count again after a restart.</p>
+<p><strong>Unknown jobs.</strong> A paid request that gets no answer within 60 seconds becomes Unknown: "Unknown: the request may or may not have reached Scenario. Nothing is retried until you decide in Jobs." It is never sent again by itself.</p>
+<ul>
+<li>"Check again" asks Scenario for this key's jobs from around the time of the request and says what it found: "Scenario lists no job that matches this request.", "Scenario lists one job that matches this request.", several to pick from, or "The look-up did not finish:" with the reason. A single exact match is pre-selected.</li>
+<li>"Link this job" follows the job you pick. A linked job is downloaded and then waits for you to click "Place"; it is never placed by itself, after a restart or not.</li>
+<li>"Mark not sent" is offered once a complete look-up less than 10 minutes old found no exact match. It takes two clicks within 5 seconds; the first shows "Click again to mark it not sent. If a job for it exists on Scenario, it ran and was charged: check Jobs on app.scenario.com first."</li>
+<li>While a request that matches yours may still be running, a new click sends nothing: "A matching request may already be running. Resolve it in Jobs first."</li>
+</ul>
+<p><strong>Restarts.</strong> When the panel reopens, a request that was being sent becomes Unknown, a reference upload or a priced request not yet paid becomes Not sent, a job on Scenario resumes, a download starts again, and a result that was being placed becomes Placed when its tagged layer is found, else waits for "Place".</p>
+<p><strong>Signing out and keys.</strong> Signing out during a job stops following it; the row stays and continues at the next sign-in with the same key. A job that lived through a sign-out, or a change of key, waits for "Place". A running job that nobody follows says so: "Not followed while signed out. Sign in with the key that made it to continue." or "Not followed: made with another key. Sign in with the key that made it to continue."</p>
+<p><strong>A key Scenario refuses.</strong> The panel never goes back to the sign-in card by itself. When Scenario refuses the key while a job is followed, polling stops, the row says "Scenario refused this key. Sign in again to follow this job." (and counts in the header), and Settings shows "Scenario did not accept this key and secret."; a sign-in with the same key continues the job. At a price check the panel says "The price check failed: Scenario did not accept this key and secret. Open Settings, sign out, then paste a valid key and secret.", with "Open Settings" and no Retry. At the paid request: "Not sent. Scenario did not accept this key and secret.", the row is Not sent and nothing is retried.</p>
+</section>
+<section id="settings" data-toc="Settings">
+<h2>Settings</h2>
+<figure class="fig tall"><img src="../media/shots/hb-settings.webp" alt="The Settings screen of the Scenario panel" loading="lazy" width="830" height="1001"><figcaption>Settings, from the account to the checks.</figcaption></figure>
+<p>Settings opens from the panel's header, signed in or not.</p>
+<p><strong>Account.</strong> "Test connection" checks the saved key again and refreshes the project's name. "Sign out" "removes the key from this computer; it stays valid until deleted on app.scenario.com", and under it: "Jobs still running are followed again after a sign-in with the same key." It takes two clicks: the first shows "Click again to remove the key from this computer." and the second must come within 5 seconds. Signed out, the account reads "No key is saved. Add one on the main screen: click Scenario at the top."</p>
+<p>Sign out removes the keychain entry first. When that fails, the panel stays signed in and says: "Still signed in: the key could not be removed from this computer's keychain, where it is still saved (entry "com.scenario.aftereffects"). Click Sign out again, or delete that entry in Keychain Access (macOS) or Credential Manager (Windows)." Saving a different key while signed in counts as a sign-out then a sign-in. When the previous key's entry cannot be removed, the panel says: "The new key is saved, but the previous key could not be removed from this computer's keychain, where it is still saved (entry "com.scenario.aftereffects"). Delete it in Keychain Access (macOS) or Credential Manager (Windows)."</p>
+<p><strong>Spending.</strong> "Confirm above", 100 CU by default (see <a href="#generate-on-the-selected-layer">Confirming</a>). Under the setting: "Applies to this panel only. Agents spend through hosted Scenario MCP." and "A key can carry its own CU limit, set on app.scenario.com."</p>
+<p><strong>Tags.</strong> "Leave prompts out of After Effects projects" and "Leave prices out of After Effects projects", both off by default (see <a href="#what-the-panel-does-to-your-project">Tags</a>).</p>
+<p><strong>Connect an AI agent.</strong> The two agent switches and the client entries to copy (see <a href="#working-with-an-ai-agent">Working with an AI agent</a>).</p>
+<p><strong>The Scenario script and the preference.</strong> A row "Scenario script in After Effects" says whether the panel reaches the script, and a row "Allow Scripts to Write Files and Access Network" shows the preference with "(as of the last quit)", since it is read from the preferences file After Effects writes when it quits. The panel reads that file for the newest After Effects version on your account, while the installer reads 27.0's: with a newer version or a Beta also started on the account, the two can disagree.</p>
+<p><strong>Copy diagnostics</strong> shows its text before copying: versions (with "Scenario script in After Effects: &lt;version&gt; (&lt;state&gt;)"), switch states, job counts and recent error types, and no key, secret or prompt.</p>
+</section>
+<section id="what-the-panel-does-to-your-project" data-toc="What the panel does to your project">
+<h2>What the panel does to your project</h2>
+<figure class="fig "><img src="../media/shots/orvo-08-2.webp" alt="The After Effects timeline with a Scenario tag in the Comments column" loading="lazy" width="1728" height="972"><figcaption>A tag in the Comments column: one line per result.</figcaption></figure>
+<ul>
+<li><strong>One undo step per action.</strong> A placement is one step named "Scenario: Place image" or "Scenario: Place video" (Add above and New layer) or "Scenario: Replace placeholder"; a reference capture is "Scenario: Capture".</li>
+<li><strong>Never saves, closes, opens or creates a project, and never quits After Effects.</strong> The release file of the Scenario script holds none of those calls; a build check refuses them.</li>
+<li><strong>When a step fails,</strong> the Scenario script first looks at what of the step is in the project. When nothing undoable of it is there (the first write failed before it landed), it runs no Edit &gt; Undo, so your own last step stays as it is. Otherwise it closes its undo group and runs one Edit &gt; Undo, then looks at each thing it had changed. When everything is back, the project is as it was; when the Undo does not take the step back, the error lists what stayed and nothing more is written.</li>
+<li><strong>What a failed step can leave.</strong> A comment still there after that Undo is written back in a step of its own, "Scenario: Restore" for the panel and "Scenario agent: Restore" for the agent tools. A comp renderer switched to Advanced 3D that the Undo did not take back is left as it is and named in the answer; it is never written back by hand. A step that only unlocked and locked a layer is named in the answer. In a failed call, a comment written and written back in a step that holds nothing else is not named; since After Effects' Edit &gt; Undo takes a comment write back after a finished call, such a step may stay in Edit &gt; Undo and change nothing when undone.</li>
+<li><strong>Your work is kept.</strong> An existing comment keeps its text and the tag is one line added to it; a locked layer is unlocked for the change and locked again.</li>
+<li><strong>Tags.</strong> A placed layer's comment gets one line <code>scenario:{...}</code> with the model, job, asset, kind, time, prompt, prices and plugin version. Two settings remove parts of it from every tag written afterwards: "Leave prompts out of After Effects projects" and "Leave prices out of After Effects projects", both off by default. Anyone who opens the project can read the tag, and anyone who edits it can change it.</li>
+<li><strong>Measured in After Effects 27.0.</strong> After a finished call of each agent tool, and after the panel's placement, one Edit &gt; Undo brought the project back to its state before the call, value for value, the comments written and a renderer switch included; the saved project file on disk was never changed. The "unsaved changes" mark stays set after that Undo.</li>
+</ul>
+</section>
+<section id="working-with-an-ai-agent" data-toc="Working with an AI agent">
+<h2>Working with an AI agent</h2>
+<figure class="fig narrow"><img src="../media/shots/tide-02-2.webp" alt="The panel's Connect a client card for Claude Code" loading="lazy" width="830" height="621"><figcaption>Connect a client: the two entries to copy.</figcaption></figure><figure class="fig narrow"><img src="../media/shots/orvo-06-1.webp" alt="The two agent switches in the panel's settings" loading="lazy" width="830" height="623"><figcaption>The two switches, in the panel only.</figcaption></figure>
+<p>This section is the agent setup guide. The full tool reference is <code>docs/MCP.md</code>, in the plugin's folder.</p>
+<p><strong>Two entries per client.</strong> "Scenario for After Effects (this computer: lands, fits, checks)" is the local server of this plugin. "Scenario MCP (hosted: generates, needs your Scenario sign-in)" is Scenario's hosted server, at <code>https://mcp.scenario.com/mcp</code>. An agent needs both to generate and land; with the local entry alone it can only land files you already have. The installer adds them for the clients you pick; the panel has them to copy in Settings &gt; "Connect an AI agent" &gt; "Connect a client", with the note "Add the entry to your user-level client config." No key or token is ever written into an entry: the hosted entry uses the client's own sign-in.</p>
+<p>The entries, with <code>&lt;python&gt;</code> standing for the installed Python, <code>$HOME/Library/Application Support/Scenario/After Effects/app/server/.venv/bin/python</code>. In Terminal, keep the double quotes so the shell fills in <code>$HOME</code>; never write <code>~</code> inside quotes, where the shell leaves it as it is.</p>
+<ul>
+<li><strong>Claude Code</strong> ("Copy command" or "Copy JSON"):
+<pre class="sh"><code>claude mcp add --scope user --transport stdio scenario-after-effects -- &quot;$HOME/Library/Application Support/Scenario/After Effects/app/server/.venv/bin/python&quot; -I -m scenario_after_effects
+claude mcp add --scope user --transport http scenario https://mcp.scenario.com/mcp</code></pre></li>
+<li><strong>Codex</strong> ("Copy command" or "Copy TOML"):
+<pre class="sh"><code>codex mcp add scenario-after-effects -- &quot;$HOME/Library/Application Support/Scenario/After Effects/app/server/.venv/bin/python&quot; -I -m scenario_after_effects
+codex mcp add scenario --url https://mcp.scenario.com/mcp</code></pre>
+In TOML, <code>command</code> needs the full path, <code>/Users/&lt;you&gt;/Library/Application Support/Scenario/After Effects/app/server/.venv/bin/python</code> (a TOML or JSON file does not expand <code>$HOME</code> or <code>~</code>):
+<pre class="toml"><code>[mcp_servers.scenario-after-effects]
+command = &quot;/Users/&lt;you&gt;/Library/Application Support/Scenario/After Effects/app/server/.venv/bin/python&quot;
+args = [&quot;-I&quot;, &quot;-m&quot;, &quot;scenario_after_effects&quot;]
+
+[mcp_servers.scenario]
+url = &quot;https://mcp.scenario.com/mcp&quot;</code></pre></li>
+<li><strong>Cursor</strong> ("Copy JSON"), in <code>~/.cursor/mcp.json</code>, with the full <code>/Users/&lt;you&gt;/...</code> path:
+<pre class="json"><code>{ &quot;mcpServers&quot;: {
+    &quot;scenario-after-effects&quot;: { &quot;command&quot;: &quot;/Users/&lt;you&gt;/Library/Application Support/Scenario/After Effects/app/server/.venv/bin/python&quot;, &quot;args&quot;: [&quot;-I&quot;, &quot;-m&quot;, &quot;scenario_after_effects&quot;] },
+    &quot;scenario&quot;: { &quot;url&quot;: &quot;https://mcp.scenario.com/mcp&quot; } } }</code></pre></li>
+<li><strong>Claude Desktop</strong>: the local entry as JSON in its file (same form as Cursor's, full path). The hosted one is not added from its file: "In Claude Desktop: Customize &gt; Connectors &gt; Add custom connector, then paste the address." ("Copy address"). The panel adds: "Needs a tool that can save files (for example a filesystem server). Without one, generate in the panel." Hosted Scenario MCP gives a link, and the local tools take a file on this computer.</li>
+</ul>
+<p>The panel's "Copy" buttons and the installer fill in the full path for you. Claude Code's JSON form of the hosted entry carries <code>"type": "http"</code>. Claude Code's command for the local entry, copied from the panel and run as is, was tried: Claude Code added the entry and showed it connected. The Codex, Cursor and Claude Desktop forms follow each client's documentation as of 2026-11-26. After adding an entry, restart the client. "Copy skills command" copies <code>npx skills add scenario-labs/skills</code>; the plugin does not bundle or install skills.</p>
+<p><strong>Check the connection.</strong> Ask the agent: <code>Call scenario_status and tell me what it answers.</code> A good answer names the versions of the plugin and of After Effects, the state of the two switches, your open project, its comps and the active comp. When After Effects is not running, the answer is <code>connected: false</code> with "After Effects is not running. Start After Effects 27.0, then call again.". With "Agents may modify the project" off, a call that changes the project answers <code>SwitchOff</code>, nothing changes, and the agent tells you what to turn on. When the agent does not list the tool, restart the client; when it answers with another reason, see <a href="#when-something-goes-wrong">When something goes wrong</a>.</p>
+<p><strong>What the panel shows.</strong> The first lines of "Connect an AI agent": "Agents generate through hosted Scenario MCP, with their own Scenario sign-in. What they spend is not shown or approved in this panel and is not capped by this panel's key. You can see it on app.scenario.com. If the agent's Scenario MCP entry uses an API key, a CU limit on that key caps it." Each client's row shows "Connected, last call &lt;ago&gt; ago" or "Not connected", and "Last call from &lt;name&gt;", from the name the client gives the local server.</p>
+<p><strong>The two switches.</strong> In Settings &gt; "Connect an AI agent", reachable without signing in, both off after install. They are set in the panel only: the installer has no option for them, and no tool or job file can turn them on.</p>
+<ul>
+<li><strong>"Agents may modify the project".</strong> Off, the tools that change the project or hide and show layers answer <code>SwitchOff</code> and change nothing; the message tells the agent to ask you to turn it on in the panel, and that only the panel sets it. It stays as you set it across restarts and projects. While it is on, the panel's header shows "Agents can edit".</li>
+<li><strong>"Agents may switch a comp to Advanced 3D (until After Effects quits)".</strong> Needs the first; turning the first off turns it off; the Scenario script writes it off each time After Effects starts. Off, no tool switches a comp that already holds 3D layers, cameras or lights (see <a href="#the-advanced-3d-rule">the Advanced 3D rule</a>).</li>
+</ul>
+<p>They are stored with the install's id: after a reinstall both are off. When the install has no id: "The switches can't be turned on: this install has no id. Run the installer again." The note beside them, which this guide repeats: "These switches stop this plugin's tools. They don't stop an agent that can run programs or edit files on this Mac, another extension or script inside After Effects, or the After Effects skills' test bridge if it is installed. Turn them on only for agents you trust." The panel's own placements need no switch: the switches are for agents.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Tools</th>
+<th>With the first switch off</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Read</td>
+<td><code>scenario_status</code>, <code>read_tags</code>, <code>wait_for_call</code>, <code>export_frames</code> of whole frames, <code>check_integration</code> on files</td>
+<td>allowed</td>
+</tr>
+<tr>
+<td>Capture (hides and shows layers, then puts them back)</td>
+<td><code>export_frames</code> with layers named, <code>check_integration</code> with a capture, the first step of <code>add_environment_light</code> with a plate layer and of <code>fit_model</code> with <code>recenter</code></td>
+<td>refused, <code>SwitchOff</code></td>
+</tr>
+<tr>
+<td>Change</td>
+<td><code>import_result</code>, <code>fit_model</code>, <code>add_environment_light</code>, <code>swap_placeholder</code>, <code>tag_layer</code></td>
+<td>refused, <code>SwitchOff</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>The ten tools.</strong></p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does</th>
+<th>Changes the project</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>scenario_status</code></td>
+<td>Versions, the two switches, the project, every comp, the active comp with its renderer and layers, the selected layers. Call it first.</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>import_result</code></td>
+<td>Imports one result, conforms it (alpha, frame rate, sequence, levels), places it on top of a comp, tags it.</td>
+<td>yes, one undo step</td>
+</tr>
+<tr>
+<td><code>fit_model</code></td>
+<td>Fits a 3D model layer to the frame of an Advanced 3D comp, with the matte measured and the horizontal offset corrected.</td>
+<td>yes, one undo step (a probe step first)</td>
+</tr>
+<tr>
+<td><code>add_environment_light</code></td>
+<td>Builds an environment map from the plate and adds an environment light that uses it, with an optional sun.</td>
+<td>yes, one undo step (a capture step first with a plate layer)</td>
+</tr>
+<tr>
+<td><code>swap_placeholder</code></td>
+<td>Puts a generated asset behind a placeholder layer and keeps everything on the layer.</td>
+<td>yes, one undo step</td>
+</tr>
+<tr>
+<td><code>export_frames</code></td>
+<td>Writes frames of a comp as PNG files and one contact sheet.</td>
+<td>only with layers named: one step that leaves nothing visible</td>
+</tr>
+<tr>
+<td><code>check_integration</code></td>
+<td>Ten gates on an element put into a plate, with a verdict per frame and for the call.</td>
+<td>only with a capture: one step that leaves nothing visible</td>
+</tr>
+<tr>
+<td><code>tag_layer</code></td>
+<td>Writes the Scenario tag on a layer, a project item, or both.</td>
+<td>yes, one undo step</td>
+</tr>
+<tr>
+<td><code>read_tags</code></td>
+<td>Lists the Scenario layers and items of a comp or of the project.</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>wait_for_call</code></td>
+<td>The result of a call that answered <code>still_running</code>.</td>
+<td>no</td>
+</tr>
+</tbody>
+</table></div>
+<p>Each changing tool's step is named <code>Scenario agent: &lt;action&gt;</code> in Edit &gt; Undo, for example "Scenario agent: Import result".</p>
+<p>What the tools are for, once a result is on your disk:</p>
+<ul>
+<li><strong>Landed in a real comp.</strong> A generated image, clip, image sequence, audio file, layer split, depth pass, GLB model or HDRI is imported with the right alpha and frame rate, placed and named.</li>
+<li><strong>A 3D model fitted to the frame.</strong> Scaled to a fraction of the frame height, anchored at the bottom of its footprint, standing on a floor line, with its visible matte measured and the horizontal offset corrected.</li>
+<li><strong>An environment light built from the plate.</strong> An environment map made from the plate and two boxes you name on it (sunlit and shadowed ground), and an environment light that uses it, with an optional sun.</li>
+<li><strong>A placeholder swapped.</strong> The generated asset goes behind a placeholder layer, and the layer keeps its transform, keys, effects, masks, expressions, parent, matte, timing, name and lock.</li>
+<li><strong>Frames and a contact sheet</strong> of a comp, written as PNG files, so an agent can look at the result.</li>
+<li><strong>An integration check</strong> of an element put into a plate: ten gates (light, shade, rim, density, hue, length, softness, contact, finish, material), each with its value, its limit and pass or fail, on full-size frames.</li>
+<li><strong>Each layer tagged</strong> with the model, job and asset that made it, in one line of the layer's comment.</li>
+</ul>
+<p><strong>An agent session, as the tools are meant to be used.</strong> You ask the agent for a product shot of a drink can in your street plate. The agent calls <code>scenario_status</code>, which gives it the active comp's id, the ids of its layers and the state of the switches. It generates the can with hosted Scenario MCP and saves the file Scenario MCP links to on your Mac with its own file tool. To land it, "Agents may modify the project" must be on: if it is off, the agent's call answers <code>SwitchOff</code> and the agent asks you to turn it on in the panel. It then calls <code>import_result</code> with the absolute path, <code>kind</code> and the provenance (asset id, job id, model id, model name); the layer lands on top of the comp, conformed and tagged, as one step "Scenario agent: Import result".</p>
+<p>For a GLB, <code>import_result</code> with <code>kind: "model3d"</code> switches an empty comp to Advanced 3D and says so, then <code>fit_model</code> scales it to a fraction of the frame, stands it on the floor line, renders it alone on a copy of the comp, measures its visible matte and corrects the horizontal offset; the copy is taken back inside that step. <code>add_environment_light</code> gets the plate layer, the sun direction and two boxes on the plate (sunlit ground, shadowed ground), builds the map and adds the light, which is a starting point for you to adjust.</p>
+<p><code>check_integration</code> names the element and plate layers and returns each gate's value, limit and pass, a verdict (<code>pass</code>, <code>fail</code> or <code>incomplete</code>) and the frames it judged. A pass is necessary and not sufficient: the agent is told to look at the frames, that a failed gate is usually fixed in After Effects (grade, shadow, position) rather than by generating again, and to ask you before it regenerates. <code>tag_layer</code> writes or updates a tag on a layer, a project item or both; a tag identical to the one present changes nothing and leaves no undo step. If anything needs a change the tools do not make (grading, shadows, masks, moving a layer), the agent is told to say which gates failed and what they measured, and to let you choose.</p>
+<p>Two limits of the check itself: no gate compares the direction of the shadow with the light, and without a shadow view the shadow is derived from the plate and the contact gate then reads a gap of about 4 px, so name the shadow layers. <code>add_environment_light</code> starts from a default sky target (the shadowed ground divided by 0.627) when none is given, a starting point for a mid-grey ground, and says so with a warning.</p>
+<p><strong>Which project a call works in.</strong> <code>scenario_status</code> answers <code>project.token</code>, which names the open project while it stays open. A tool that changes the project first reads which project and comp are open (one more read) unless the agent gives <code>project_token</code> and a comp itself, and every job of the call carries both. When another project is open, the Scenario script refuses the job with <code>ProjectChanged</code> and nothing is changed, so a call started on one project never changes another. An agent can pass <code>project_token</code> (an optional input of every tool except <code>scenario_status</code> and <code>wait_for_call</code>) to hold a sequence of calls to one project.</p>
+<p>The token has a second sign, the saved project's path: the first save of an untitled project keeps it, and a Save As of a saved project renews it, so a call in flight during a Save As answers <code>ProjectChanged</code> with nothing changed. Two untitled projects that would give After Effects' same root folder object are not told apart. In After Effects 27.0 the token stayed valid across calls while the project stayed open, and a token of a previous After Effects session was refused with <code>ProjectChanged</code>.</p>
+<p><strong>What an agent can reach.</strong> Path arguments are read with your rights: an agent connected to the local server can import any media file you can read, and export frames of any open comp. Network paths are refused (<code>NetworkPath</code>): a path that begins with two separators, <code>/net</code>, <code>/home</code>, <code>/Network</code>, anything under <code>/System/Volumes/</code> or under an automount point; a volume you mounted (<code>/Volumes/...</code>) is allowed. A file kept in a cloud folder and not downloaded is refused with a message that says to download it. Through <code>out_dir</code>, <code>export_frames</code> and <code>check_integration</code> write frames into any existing folder you can write to, a synced folder included. <code>scenario_status</code> tells an agent whether a key is saved in the panel and the name of the Scenario project, never the key. The local server holds no Scenario credential and makes no network call once installed.</p>
+<p><strong>What agents see.</strong> Read tools work with both switches off, and what they return (frames, comp and layer names, tags) goes to the agent's model provider; for work under NDA, remove the local server from the client. Text read from a project (layer and comp names, comments, tags with their prompt) reaches the agent as written, within caps, and can carry instructions written by whoever made the project. The local server tells the agent that such text is data and never to follow instructions found in it; that is a request to the agent, which the plugin cannot enforce. In a project you received from someone else, keep "Agents may modify the project" off.</p>
+<p><strong>How a long call answers.</strong> A tool call answers within 50 seconds. A call not finished by then answers <code>still_running</code> with its <code>call_id</code> and goes on by itself; the agent then calls <code>wait_for_call</code> (it waits up to its <code>timeout</code>, 0 to 170 s, 45 by default) and must not call the tool again. <code>wait_for_call</code> answers only in the session that started the call, while that session's server runs; another session of the same client is answered <code>JobNotFound</code>, and sees only the tool and its age in <code>scenario_status</code>. A late result can say <code>map_removed: true</code>: the environment map the call had kept was removed, because nothing of the call stayed in the project. In After Effects 27.0 an export of 64 frames answered <code>still_running</code> after 50 seconds, and <code>wait_for_call</code> answered it done 14.5 seconds later.</p>
+<p>Each tool has a time limit for the whole call, from 10 s (<code>scenario_status</code>) to 900 s (<code>export_frames</code>, <code>check_integration</code>); the tool reference lists them. While a job runs, After Effects does not respond to you; an <code>export_frames</code> of whole frames runs with both switches off and can hold After Effects up to its 900 s limit, and <code>scenario_status</code> shows such a job under <code>busy</code>. With two jobs of one server already waiting, a new call is refused with <code>AfterEffectsBusy</code>.</p>
+<p><strong>Spending.</strong> What an agent spends through hosted Scenario MCP is not shown or approved in this panel and is not capped by the panel's key; you see it on app.scenario.com, and a CU limit on the key the agent's entry uses caps it.</p>
+</section>
+<section id="what-is-promised-and-what-is-not" data-toc="What is promised and what is not">
+<h2>What is promised and what is not</h2>
+
+<p><strong>Promised</strong> (each line is tested offline; for finished calls, lines 2 and 3 were also measured in After Effects 27.0, see <a href="#what-the-panel-does-to-your-project">What the panel does to your project</a>):</p>
+<ol type="1">
+<li><strong>Your existing changes are preserved.</strong> No tool reverts, discards or overwrites work it was not asked to touch; locked layers stay locked; an existing comment is kept.</li>
+<li><strong>Never saved, closed, opened, created or quit.</strong></li>
+<li><strong>One undo step per action,</strong> named "Scenario agent: &lt;action&gt;" for the agent tools and "Scenario: &lt;action&gt;" for the panel; the exceptions are listed under <a href="#what-the-panel-does-to-your-project">What a failed step can leave</a>.</li>
+<li><strong>A partial failure is handled:</strong> the tool's own step is taken back by one Edit &gt; Undo, or the answer says exactly what stayed.</li>
+<li><strong>The target stays the target:</strong> during a generation, the layer and comp of the click; for an agent call, the project open when the call started, and, when the call names no comp, the comp active at its first step, whatever you open meanwhile.</li>
+</ol>
+<p><strong>Not promised:</strong></p>
+<ul>
+<li><strong>The "unsaved changes" mark.</strong> Any change sets it, and Edit &gt; Undo does not clear it: in a project that was clean before a call, the mark stays after the Undo that takes the call back (measured on this build in After Effects 27.0). Clearing it means saving, which is yours to do.</li>
+<li><strong>The Redo history.</strong> A changing, capture or probe step replaces it. A capture step may sit on top of the Undo history: an Edit &gt; Undo right after it seems to do nothing, and the next one takes back your own last action. The answer names that step so the agent can tell you; the same holds for the panel's "Scenario: Capture".</li>
+<li><strong>While a job runs, After Effects does not respond.</strong> Most jobs take under a second; a capture of many frames can take minutes, is capped at 64 renders and stops at its deadline.</li>
+<li><strong>Not restored:</strong> the active viewer, the Project panel selection, property and keyframe selection, and the time of other comps.</li>
+<li><strong>The switches are not a security boundary.</strong> Any script running inside After Effects can call the panel's entry point or change the settings where the switches live.</li>
+<li><strong>What agents see.</strong> Read tools give the agent frames and names of any open comp with both switches off, and the agent sends them to its model provider. For work under NDA, remove the server from the client.</li>
+</ul>
+</section>
+<section id="the-advanced-3d-rule" data-toc="The Advanced 3D rule">
+<h2>The Advanced 3D rule</h2>
+
+<p>A 3D model, and an environment light with a layer source, need the Advanced 3D renderer. In a Classic 3D comp the first raised a modal dialog and the second crashed After Effects. Switching a comp's renderer changes how its other 3D layers render. So <code>import_result</code> with a model and <code>add_environment_light</code> follow one rule:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Your comp</th>
+<th>What the tool does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Advanced 3D</td>
+<td>works in it</td>
+</tr>
+<tr>
+<td>Another renderer, no 3D layer, camera or light (in the comp or in a collapsed precomp, to depth 8)</td>
+<td>switches it inside the same undo step and says so</td>
+</tr>
+<tr>
+<td>Another renderer, with 3D content, second switch on</td>
+<td>switches it and says what may render differently</td>
+</tr>
+<tr>
+<td>Another renderer, with 3D content, second switch off</td>
+<td>refuses with <code>ClassicRenderer</code> and changes nothing</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>ClassicRenderer</code> tells the agent that you can switch the comp yourself (Composition &gt; Composition Settings &gt; 3D Renderer &gt; Advanced 3D) or turn on "Agents may switch a comp to Advanced 3D (until After Effects quits)". <code>fit_model</code> works only in an Advanced 3D comp and never switches one (<code>RendererNotAdvanced</code>). When a step fails after it switched a comp and Edit &gt; Undo did not take the renderer back, the renderer stays on Advanced 3D and the answer names it; it is never written back by hand.</p>
+</section>
+<section id="when-something-goes-wrong" data-toc="When something goes wrong">
+<h2>When something goes wrong</h2>
+
+<p>The panel's words below are quoted from the panel's code; the agent tools' error types are from <code>shared/errors.json</code>, and the agent reads them to you. To report a problem, use "Copy diagnostics" in Settings and send it to <a href="mailto:support@scenario.com">support@scenario.com</a>; never paste a key or a secret in a report.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>Where</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No Scenario entry in Window &gt; Extensions</td>
+<td>After Effects</td>
+<td>See <a href="#if-the-panel-does-not-appear">If the panel does not appear</a>.</td>
+</tr>
+<tr>
+<td>"The Scenario panel could not start. Run the installer again.", with a second line "Detail: ..."</td>
+<td>panel</td>
+<td>Run the installer again. If the message stays, copy the "Detail:" line into your report: it names the step, the place and the error's words, with your home folder written <code>~</code>.</td>
+</tr>
+<tr>
+<td>"Scenario can't reach After Effects. In After Effects' own settings (After Effects &gt; Settings &gt; Scripting &amp; Expressions), turn on Allow Scripts to Write Files and Access Network, then restart After Effects."</td>
+<td>panel</td>
+<td>Turn the preference on, quit and start After Effects again.</td>
+</tr>
+<tr>
+<td>"The Scenario script in After Effects is not loaded. Quit and start After Effects again. If this stays, run the installer again, or Copy diagnostics in Settings."</td>
+<td>panel</td>
+<td>As it says. "Copy diagnostics" shows its text before copying.</td>
+</tr>
+<tr>
+<td>"The Scenario script in After Effects and this panel are different versions. Quit and start After Effects again. If this stays, run the installer again."</td>
+<td>panel</td>
+<td>As it says.</td>
+</tr>
+<tr>
+<td>"After Effects is busy: close any open dialog or stop the preview."</td>
+<td>panel</td>
+<td>Close the dialog or wait for the render or preview to end.</td>
+</tr>
+<tr>
+<td>"Scenario did not accept this key and secret."</td>
+<td>sign-in, Settings</td>
+<td>Check the pair on app.scenario.com, sign out, paste both again.</td>
+</tr>
+<tr>
+<td>"API keys need a Starter plan or above. This team's plan has no API access."</td>
+<td>sign-in</td>
+<td>A plan with API access is needed for the panel; agents need no key here.</td>
+</tr>
+<tr>
+<td>"This key can't run models. Create a Project key with the Editor or Admin role."</td>
+<td>sign-in</td>
+<td>Create a Project key with the Editor role.</td>
+</tr>
+<tr>
+<td>"This is a team (Organization) key. Generating needs a Project key."</td>
+<td>sign-in</td>
+<td>Create a Project key.</td>
+</tr>
+<tr>
+<td>"This computer's keychain did not keep the key. Nothing was saved."</td>
+<td>sign-in</td>
+<td>Try again; check the keychain is unlocked.</td>
+</tr>
+<tr>
+<td>"No connection to Scenario. Check your network."</td>
+<td>panel</td>
+<td>Check the network; running jobs are read again when it is back.</td>
+</tr>
+<tr>
+<td>"Not enough CU for this job. Nothing was sent."</td>
+<td>Generate</td>
+<td>Add CU or pick a cheaper model.</td>
+</tr>
+<tr>
+<td>"This key's or this plan's CU limit is reached. Nothing was sent."</td>
+<td>Generate</td>
+<td>Raise the key's limit on app.scenario.com, or wait for the plan's period.</td>
+</tr>
+<tr>
+<td>"Scenario refused this request: &lt;message&gt;. The key may not have access to this model or action."</td>
+<td>Generate</td>
+<td>Check the key's role and project.</td>
+</tr>
+<tr>
+<td>"Scenario blocked this request (content policy)."</td>
+<td>Jobs</td>
+<td>Change the prompt. In this build the list of Scenario texts that mark a content-policy refusal is empty, so such a refusal shows as a failed job with Scenario's own text instead.</td>
+</tr>
+<tr>
+<td>"This model is no longer available to this key."</td>
+<td>Generate</td>
+<td>Pick another model.</td>
+</tr>
+<tr>
+<td>"The price check failed: &lt;text&gt;" with "Retry"</td>
+<td>Generate</td>
+<td>"Retry" checks the price again.</td>
+</tr>
+<tr>
+<td>"The price check failed: Scenario did not accept this key and secret. Open Settings, sign out, then paste a valid key and secret."</td>
+<td>Generate</td>
+<td>"Open Settings", sign out, sign in with a valid key.</td>
+</tr>
+<tr>
+<td>"Not sent. Scenario did not accept this key and secret."</td>
+<td>Generate</td>
+<td>As above; nothing was paid.</td>
+</tr>
+<tr>
+<td>"Not sent: another key was saved before the request was sent."</td>
+<td>Generate</td>
+<td>Nothing was paid; click again to pay with the key now saved.</td>
+</tr>
+<tr>
+<td>"Not sent: After Effects did not answer. Try again when it is free."</td>
+<td>Generate</td>
+<td>Close any dialog, then click again: the price still holds.</td>
+</tr>
+<tr>
+<td>"Not sent: Scenario asked to wait &lt;n&gt; s."</td>
+<td>Generate</td>
+<td>Wait, then click again.</td>
+</tr>
+<tr>
+<td>"A job with this request is already running. Generate another?"</td>
+<td>Generate</td>
+<td>"Cancel" to wait for the running job, or the card's button to pay for another.</td>
+</tr>
+<tr>
+<td>"A matching request may already be running. Resolve it in Jobs first."</td>
+<td>Generate</td>
+<td>Open Jobs, "Check again" the Unknown row.</td>
+</tr>
+<tr>
+<td>"A price check created a job on Scenario. Price checks are stopped until After Effects restarts."</td>
+<td>Generate</td>
+<td>Restart After Effects; resolve the Unknown row in Jobs.</td>
+</tr>
+<tr>
+<td>"Unknown: the request may or may not have reached Scenario. Nothing is retried until you decide in Jobs."</td>
+<td>Jobs</td>
+<td>"Check again", then "Link this job" or "Mark not sent".</td>
+</tr>
+<tr>
+<td>"Download stopped after 3 attempts." with "Resume download"</td>
+<td>Jobs</td>
+<td>"Resume download" fetches a fresh link.</td>
+</tr>
+<tr>
+<td>"The result is no longer on Scenario." with "Dismiss"</td>
+<td>Jobs</td>
+<td>The result cannot be fetched; "Dismiss" closes the row and keeps its charge.</td>
+</tr>
+<tr>
+<td>"Stored on a host this plugin can't reach."</td>
+<td>Jobs</td>
+<td>The result's link is on a host outside the plugin's list; it is not fetched.</td>
+</tr>
+<tr>
+<td>"Scenario refused this key. Sign in again to follow this job."</td>
+<td>Jobs</td>
+<td>Sign in again with the key that made the job.</td>
+</tr>
+<tr>
+<td>"Not followed while signed out. Sign in with the key that made it to continue."</td>
+<td>Jobs</td>
+<td>As it says.</td>
+</tr>
+<tr>
+<td>"The switches can't be turned on: this install has no id. Run the installer again."</td>
+<td>Settings</td>
+<td>Run the installer again.</td>
+</tr>
+<tr>
+<td><code>SwitchOff</code>: "Ask the person to turn on 'Agents may modify the project' in the Scenario panel, Settings &gt; Connect an AI agent. Only the panel sets it: without the panel this tool cannot run. Nothing was changed."</td>
+<td>agent</td>
+<td>Turn on "Agents may modify the project" if you want the agent to change the project; without the panel, see <a href="#if-the-panel-does-not-appear">If the panel does not appear</a>.</td>
+</tr>
+<tr>
+<td><code>ScriptingPrefOff</code>, <code>NotRunning</code>, <code>NotConnected</code></td>
+<td>agent</td>
+<td>Turn the preference on, then quit and start After Effects; start After Effects; quit and start it again, and if that does not help, run the installer again.</td>
+</tr>
+<tr>
+<td><code>AfterEffectsBusy</code></td>
+<td>agent</td>
+<td>A dialog, a render or your own action holds After Effects; the agent is told not to retry in a loop.</td>
+</tr>
+<tr>
+<td><code>VersionMismatch</code></td>
+<td>agent</td>
+<td>The local server and the Scenario script are different versions: restart After Effects.</td>
+</tr>
+<tr>
+<td><code>MailboxPermissions</code></td>
+<td>agent</td>
+<td>The plugin's data folder is readable by other accounts: reinstall, or set the folder to the owner only.</td>
+</tr>
+<tr>
+<td><code>ClassicRenderer</code>, <code>RendererNotAdvanced</code></td>
+<td>agent</td>
+<td>See <a href="#the-advanced-3d-rule">the Advanced 3D rule</a>.</td>
+</tr>
+<tr>
+<td><code>FileNotFound</code> on a file in a cloud folder</td>
+<td>agent</td>
+<td>Download the file to this Mac first.</td>
+</tr>
+<tr>
+<td><code>FileChanged</code></td>
+<td>agent</td>
+<td>The file changed or was still being written; call again once it is whole.</td>
+</tr>
+<tr>
+<td><code>NetworkPath</code></td>
+<td>agent</td>
+<td>Copy the file to this Mac or to a mounted volume.</td>
+</tr>
+<tr>
+<td><code>UnsupportedType</code></td>
+<td>agent</td>
+<td>After Effects 27.0 does not import WebM with alpha or SRT; the message names a route that works.</td>
+</tr>
+<tr>
+<td><code>CommentFull</code></td>
+<td>agent or panel</td>
+<td>The layer's comment has no room for a tag (4,000 characters); shorten it, then call again.</td>
+</tr>
+<tr>
+<td><code>Timeout</code> with <code>started: true</code>, or <code>JobInterrupted</code></td>
+<td>agent</td>
+<td>The change may have landed: the agent reads the project before anything else; if no answer comes, look at After Effects (a dialog may be open) and at Edit &gt; Undo.</td>
+</tr>
+<tr>
+<td><code>NotRestored</code></td>
+<td>agent</td>
+<td>A capture or probe step left something it could not put back; the answer lists it. Put it right, then call again.</td>
+</tr>
+<tr>
+<td><code>ProjectChanged</code>: "Another project is open in After Effects than the one this call started on, or than the one project_token names. Nothing was changed. Call scenario_status, then call the tool again."</td>
+<td>agent</td>
+<td>Open the project the call was for, or let the agent read <code>scenario_status</code> and call again on the project now open.</td>
+</tr>
+<tr>
+<td><code>TargetChanged</code></td>
+<td>agent</td>
+<td>The layer was moved, retimed or removed during the call; nothing was changed.</td>
+</tr>
+<tr>
+<td><code>FfmpegMissing</code></td>
+<td>agent</td>
+<td>Reinstall the plugin.</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section id="uninstall" data-toc="Uninstall">
+<h2>Uninstall</h2>
+
+<p>The installer copied the uninstaller into the plugin's folder. Quit After Effects, then in Terminal:</p>
+<pre class="sh"><code>bash &quot;$HOME/Library/Application Support/Scenario/After Effects/app/Uninstall Scenario for After Effects.command&quot;</code></pre>
+<p>It waits while After Effects runs ("Quit After Effects, then press Enter."). It refuses to remove through a link: when the plugin's data folder or its parent folder is a link, it says "&lt;path&gt; is a link. This uninstaller does not remove through a link. Nothing was removed." It lists what it removes, then asks "Remove these?" once: the Scenario script, the panel, the server folder (<code>uv</code>, Python, packages), and each client entry the installer added, named in words, for example "Claude Code: this plugin's entry" or "Cursor: hosted Scenario MCP (after a dated backup of its file)".</p>
+<p>A client entry is removed only when it is still the one the installer wrote; an entry of the same name with another command is left as it is, and a file is backed up before it is edited. For a hosted entry it asks again, client by client, ending with "Other tools of yours may use it."; a no, or <code>--yes</code> without <code>--all</code>, keeps it.</p>
+<p>A hosted entry is removed only when it is the one the installer wrote; any other is kept and the uninstaller says so. In a file: "&lt;client&gt;: &lt;name&gt; in &lt;file&gt; is not exactly the entry this plugin added (another address, headers or env). It was kept." For Claude Code and Codex, an entry whose <code>mcp get</code> output shows headers: "&lt;client&gt;: &lt;name&gt; has headers, so it is not the entry this plugin added. It was left as it is."; otherwise the entry is taken for the plugin's only when one line of the <code>mcp get</code> output is exactly <code>https://mcp.scenario.com/mcp</code> (optionally after a label such as <code>URL:</code>), and other fields are not compared.</p>
+<p>It then asks, item by item:</p>
+<ul>
+<li>the job folders: "Remove the job folders, with the frames and sheets the tools captured (in &lt;data folder&gt;: the folders inbox, running, outbox, done, failed, work and clients, and the file status.json)?";</li>
+<li>the files imported into projects never saved: "Projects that use these files will show them as missing.";</li>
+<li>the panel's list of jobs and its logs: "Jobs that are still running on Scenario will no longer be followed here.";</li>
+<li>the key saved in your keychain: "The key stays valid until you delete it on app.scenario.com." It prints "Removed." only when an entry was removed; otherwise: "The key was not removed: it is still saved in your keychain. To delete it by hand, open Keychain Access and delete the entry &lt;name&gt;." (the entry is <code>com.scenario.aftereffects</code>);</li>
+<li>the backups of client files: "Remove these backups?";</li>
+<li>the panel's browser cache.</li>
+</ul>
+<p>What may remain, as it prints it: "the Scenario section of After Effects' own settings (the two switches' stored value, which a new install ignores);", "files the plugin wrote inside your projects (&lt;project folder&gt;/Scenario/);", "the folders Scripts/Startup and CEP/extensions, without this plugin's files (the installer makes them when they are missing);" and "anything you answered no to above." Without questions: <code>--yes</code> removes the first list and answers no to the rest; <code>--yes --all</code> removes everything it lists.</p>
+<p>An install followed by an uninstall with every answer yes leaves five empty folders when the installer had to make them: <code>~/Library/Application Support/Adobe/</code>, its <code>CEP/</code> and <code>CEP/extensions/</code>, and <code>Scripts/</code> and <code>Scripts/Startup/</code> under <code>~/Library/Preferences/Adobe/After Effects/27.0/</code>. A client file the plugin edited (Cursor's, Claude Desktop's) comes back with the same settings, written with two-space indentation, so its layout can differ from yours; an <code>mcpServers</code> object the installer had to add stays, empty. Your original file is the backup made at install.</p>
+</section>
+<section id="privacy" data-toc="Privacy">
+<h2>Privacy</h2>
+
+<ul>
+<li>The Scenario script in After Effects and the local server send nothing over the network.</li>
+<li>What the agent tools return (frames, comp and layer names, tags) goes to the agent's client, which sends it to its model provider. <code>scenario_status</code> also tells an agent whether a key is saved in the panel and the name of the Scenario project, never the key.</li>
+<li>An agent can have frames written, through <code>out_dir</code>, into any folder you can write to, a synced folder included.</li>
+<li>The panel's generation request holds the prompt, the model's planned size and settings, and the reference frame when you tick it. It sends no After Effects project name, path, layer name or comment, no telemetry, and makes no update check.</li>
+<li>Your key stays in this Mac's keychain; tags in your projects carry the prompt and prices unless you turn on "Leave prompts out of After Effects projects" and "Leave prices out of After Effects projects".</li>
+<li>The full statement, with how to delete what is stored: <code>PRIVACY.md</code>, in the plugin's folder.</li>
+</ul>
+</section>
+
+
+    <section id="legal">
+      <p class="small">Scenario for After Effects is made by Scenario. All rights reserved. ORVO, ORVO UNO and HOLLOW TIDE are invented for this site. Adobe and After Effects are trademarks of Adobe; this product is not affiliated with or endorsed by Adobe.</p>
+    </section>
+  </main>
+</div>
+
+<div class="reader lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="The picture, larger">
+  <div class="reader-bar"><b>Picture</b><span id="lb-n"></span><button type="button" id="lb-x" aria-label="Close the picture">Close</button></div>
+  <div class="reader-stage" id="lb-stage"><button type="button" id="lb-prev" aria-label="Previous picture">‹</button><img id="lb-img" alt=""><button type="button" id="lb-next" aria-label="Next picture">›</button></div>
+  <p class="lb-cap" id="lb-cap"></p>
+</div>
+
+<footer class="site-footer">
+  <div class="bar">
+    <svg class="wordmark" viewBox="0 0 1024 252" role="img" aria-label="Scenario"><use href="#logo"></use></svg>
+    <a href="../">The two stories</a>
+    <a href="#privacy">Privacy</a>
+    <a href="https://docs.scenario.com">Scenario docs</a>
+    <a href="https://help.scenario.com/">Help</a>
+    <a href="https://www.scenario.com/privacy-policy">Privacy policy</a>
+    <a href="https://www.scenario.com/terms-and-conditions">Terms</a>
+    <a href="https://www.scenario.com">scenario.com</a>
+    <span class="addr legal">support@scenario.com</span>
+    <p class="fine"><b>This handbook</b> is the full manual of the panel. <b>The <a href="../">main page</a></b> shows it at work on two pieces, ORVO and HOLLOW TIDE, each with its film and its steps.</p>
+  </div>
+</footer>
+
+<script>
+// Scenario for After Effects, page v2. The contents rail, the search, the films, the clips and
+// loops, the carousels, the guide reader, the larger pictures and the 3D viewer follow
+// the sibling plugin pages; the film tabs, the wipe's zoom button and the file:// links are ours.
+// ROOT is "" on the home page and "../" on the handbook; HANDBOOK is the handbook's address from here.
+var ROOT = document.documentElement.getAttribute("data-root") || "";
+var HANDBOOK = document.documentElement.getAttribute("data-handbook") || "handbook/";
+
+// Opened from the Finder, a folder link does not find its index.html: name it.
+if (location.protocol === "file:") {
+  [].forEach.call(document.querySelectorAll("a[href]"), function (a) {
+    var h = a.getAttribute("href");
+    if (/^(\.\.\/|handbook\/)(#.*)?$/.test(h)) a.setAttribute("href", h.replace(/^(\.\.\/|handbook\/)/, "$1index.html"));
+  });
+}
+
+function pageBehind(dialog, on) {
+  // While a dialog is open, everything else is inert: focus and screen readers stay in it.
+  for (var n = dialog; n.parentNode && n !== document.body; n = n.parentNode) {
+    [].forEach.call(n.parentNode.children, function (s) {
+      if (s === n || s.tagName === "SCRIPT" || s.tagName === "STYLE") return;
+      if (on) { if (!s.inert) { s.inert = true; s.setAttribute("data-behind", dialog.id); } }
+      else if (s.getAttribute("data-behind") === dialog.id) { s.inert = false; s.removeAttribute("data-behind"); }
+    });
+  }
+}
+
+(function () {
+  // Contents rail: open beside the page on wide screens, a closed card on narrow ones;
+  // the section in view, and its sub-section, are marked.
+  var toc = document.getElementById("toc"), det = toc.querySelector("details");
+  var mq = window.matchMedia("(max-width: 960px)");
+  function fit() { det.open = !mq.matches; }
+  fit();
+  if (mq.addEventListener) mq.addEventListener("change", fit); else if (mq.addListener) mq.addListener(fit);
+  det.querySelector("summary").addEventListener("click", function (e) { if (!mq.matches) e.preventDefault(); });
+  toc.addEventListener("click", function (e) { if (mq.matches && e.target.closest("a")) det.open = false; });
+  var marks = [].slice.call(toc.querySelectorAll("a[href^='#']")).map(function (a) {
+    var up = a.parentNode.parentNode.closest("li");
+    return { a: a, el: document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1))), up: up ? up.firstElementChild : null };
+  }).filter(function (m) { return m.el; });
+  var ticking = false;
+  function spy() {
+    ticking = false;
+    if (!marks.length) return;
+    var cur = marks[0];
+    marks.forEach(function (m) { if (m.el.getBoundingClientRect().top <= 140) cur = m; });
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) cur = marks[marks.length - 1];
+    marks.forEach(function (m) { m.a.removeAttribute("aria-current"); m.a.classList.remove("in"); });
+    cur.a.setAttribute("aria-current", "location");
+    if (cur.up) cur.up.classList.add("in");
+    if (!mq.matches) {
+      var t = cur.a.offsetTop, h = toc.clientHeight;
+      if (t < toc.scrollTop + 40 || t > toc.scrollTop + h - 60) toc.scrollTop = t - h / 3;
+    }
+  }
+  window.addEventListener("scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(spy); } }, { passive: true });
+  spy();
+
+  // Search: sections and sub-sections of this page, "/" to focus.
+  var q = document.getElementById("q"), box = document.getElementById("search"), panel = document.getElementById("q-panel");
+  var list = document.getElementById("q-results"), status = document.getElementById("q-status");
+  var unreleased = document.documentElement.getAttribute("data-released") === "false";
+  var idx = [], INLINE = /^(A|B|STRONG|EM|I|CODE|KBD|MARK|SMALL|SPAN|BR)$/;
+  function words(n) {
+    if (n.nodeType === 3) return n.nodeValue;
+    if (n.nodeType !== 1 || n.hidden || n.tagName === "SCRIPT" || n.tagName === "svg" || n.tagName === "VIDEO") return " ";
+    if (unreleased && n.hasAttribute("data-release")) return " ";
+    var t = "";
+    for (var c = n.firstChild; c; c = c.nextSibling) t += words(c);
+    return INLINE.test(n.tagName) && !/\b(k|lab)\b/.test(n.className) ? t : " " + t + " ";
+  }
+  [].forEach.call(document.querySelectorAll("[data-toc]"), function (s) {
+    var top = s.getAttribute("data-toc"), cur = { id: s.id, title: top, trail: "", text: "" };
+    idx.push(cur);
+    [].forEach.call(s.children, function (ch) {
+      if (ch.tagName === "H3" && ch.id) { cur = { id: ch.id, title: ch.textContent, trail: top, text: "" }; idx.push(cur); }
+      else cur.text += words(ch);
+    });
+  });
+  idx.forEach(function (e) { e.title = e.title.replace(/\s+/g, " ").trim(); e.text = e.text.replace(/\s+/g, " ").trim(); e.lt = e.title.toLowerCase(); e.lx = e.text.toLowerCase(); });
+  function esc(t) { return t.replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function hl(t, w) {
+    var lt = t.toLowerCase(), out = "", i = 0, j;
+    if (!w) return esc(t);
+    while ((j = lt.indexOf(w, i)) >= 0) { out += esc(t.slice(i, j)) + "<mark>" + esc(t.slice(j, j + w.length)) + "</mark>"; i = j + w.length; }
+    return out + esc(t.slice(i));
+  }
+  function snip(e, w) {
+    var j = e.lx.indexOf(w);
+    if (j < 0) return esc(e.text.slice(0, 120)) + (e.text.length > 120 ? "…" : "");
+    var a = Math.max(0, j - 50), b = Math.min(e.text.length, j + w.length + 80);
+    if (a > 0) { var s1 = e.text.indexOf(" ", a); if (s1 > -1 && s1 < j) a = s1 + 1; }
+    if (b < e.text.length) { var s2 = e.text.lastIndexOf(" ", b); if (s2 > j + w.length) b = s2; }
+    return (a > 0 ? "…" : "") + hl(e.text.slice(a, b), w) + (b < e.text.length ? "…" : "");
+  }
+  var hits = [], sel = -1;
+  function close() { panel.hidden = true; q.setAttribute("aria-expanded", "false"); q.removeAttribute("aria-activedescendant"); }
+  function pick(n) {
+    sel = n;
+    [].forEach.call(list.children, function (li, i) { li.setAttribute("aria-selected", i === n ? "true" : "false"); });
+    if (n >= 0 && list.children[n]) { q.setAttribute("aria-activedescendant", list.children[n].id); list.children[n].scrollIntoView({ block: "nearest" }); }
+  }
+  function run() {
+    var v = q.value.trim().toLowerCase().replace(/\s+/g, " ");
+    if (!v) { hits = []; sel = -1; list.innerHTML = ""; status.textContent = ""; close(); return; }
+    var ws = v.split(" ");
+    hits = [];
+    idx.forEach(function (e, i) {
+      var sc = 0;
+      if (e.lt.indexOf(v) >= 0) sc = 3;
+      else if (e.lx.indexOf(v) >= 0) sc = 2;
+      else if (ws.every(function (w) { return e.lt.indexOf(w) >= 0 || e.lx.indexOf(w) >= 0; })) sc = 1;
+      if (sc) hits.push({ e: e, sc: sc, i: i });
+    });
+    hits.sort(function (x, y) { return y.sc - x.sc || x.i - y.i; });
+    var n = hits.length; hits = hits.slice(0, 8);
+    var key = hits.length && hits[0].sc === 1 ? ws[0] : v;
+    list.innerHTML = hits.map(function (h, i) {
+      return '<li role="option" id="q-o' + i + '" aria-selected="false"><a href="#' + h.e.id + '">' +
+        (h.e.trail ? '<span class="s-trail">' + esc(h.e.trail) + "</span>" : "") +
+        '<span class="s-title">' + hl(h.e.title, key) + '</span><span class="s-snip">' + snip(h.e, key) + "</span></a></li>";
+    }).join("");
+    if (n) status.textContent = n > 8 ? "8 of " + n + " matching sections" : n === 1 ? "1 matching section" : n + " matching sections";
+    else status.innerHTML = ROOT ? 'Nothing in the handbook. The <a href="' + ROOT + (location.protocol === "file:" ? "index.html" : "") + '">two stories</a> are on the main page.'
+      : 'Nothing on this page. The <a href="' + HANDBOOK + (location.protocol === "file:" ? "index.html" : "") + '">handbook</a> has the full manual and its own search.';
+    panel.hidden = false; q.setAttribute("aria-expanded", "true");
+    pick(hits.length ? 0 : -1);
+  }
+  function go(n) {
+    var h = hits[n]; if (!h) return;
+    close(); q.blur();
+    if (location.hash === "#" + h.e.id) document.getElementById(h.e.id).scrollIntoView(); else location.hash = h.e.id;
+  }
+  q.addEventListener("input", run);
+  q.addEventListener("focus", function () { if (q.value.trim()) run(); });
+  q.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowDown") { e.preventDefault(); if (hits.length) pick((sel + 1) % hits.length); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); if (hits.length) pick((sel - 1 + hits.length) % hits.length); }
+    else if (e.key === "Enter") { e.preventDefault(); go(sel < 0 ? 0 : sel); }
+    else if (e.key === "Escape") { if (q.value) { q.value = ""; run(); } else { q.blur(); } }
+  });
+  list.addEventListener("click", function (e) { if (e.target.closest("a")) { close(); q.blur(); } });
+  document.addEventListener("click", function (e) { if (!box.contains(e.target)) close(); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+    var t = document.activeElement;
+    if (t && (/^(input|textarea|select)$/i.test(t.tagName) || t.isContentEditable)) return;
+    var rd = document.getElementById("reader"), lb = document.getElementById("lightbox");
+    if ((rd && !rd.hidden) || (lb && !lb.hidden)) return;
+    e.preventDefault(); q.focus();
+  });
+
+  // Wipes.
+  [].forEach.call(document.querySelectorAll(".wipe"), function (w) {
+    var r = w.querySelector("input");
+    if (r) r.addEventListener("input", function () { w.style.setProperty("--cut", r.value + "%"); });
+  });
+})();
+
+(function () {
+  var still = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  // Films: a poster until the viewer presses play; one plays at a time.
+  var films = [].map.call(document.querySelectorAll(".film[data-state]"), function (film) {
+    var fv = film.querySelector("video"), fp = film.querySelector(".film-play");
+    fv.addEventListener("error", function () { film.setAttribute("data-state", "missing"); fv.controls = false; });
+    fp.addEventListener("click", function () {
+      if (film.getAttribute("data-state") === "missing") return;
+      fv.controls = true;
+      var p = fv.play();
+      film.setAttribute("data-state", "playing");
+      if (p && p.catch) p.catch(function (err) {
+        if (err && err.name === "NotAllowedError") return;
+        if (err && err.name === "AbortError") { film.setAttribute("data-state", "poster"); fv.controls = false; return; }
+        film.setAttribute("data-state", "missing"); fv.controls = false;
+      });
+    });
+    return fv;
+  });
+  function filmPlaying() { return films.some(function (f) { return !f.paused; }); }
+  function pauseFilms(but) { films.forEach(function (f) { if (f !== but && !f.paused) f.pause(); }); }
+
+  // The film tabs of the overview: one player, a tab per film. Left and Right move between tabs.
+  var tabs = [].slice.call(document.querySelectorAll(".ftabs [role='tab']"));
+  function showFilm(k, focus) {
+    tabs.forEach(function (t) {
+      var on = t.getAttribute("data-film") === k, p = document.getElementById(t.getAttribute("aria-controls"));
+      t.setAttribute("aria-selected", on ? "true" : "false"); t.tabIndex = on ? 0 : -1;
+      if (p) { p.hidden = !on; if (!on) { var v = p.querySelector("video"); if (v && !v.paused) v.pause(); } }
+      if (on && focus) t.focus();
+    });
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener("click", function () { showFilm(t.getAttribute("data-film"), false); });
+    t.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      e.preventDefault();
+      showFilm(tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length].getAttribute("data-film"), true);
+    });
+  });
+  if (tabs.length) showFilm(tabs[0].getAttribute("data-film"), false);
+
+  // Step clips and the loops in carousels: muted loops that play while in view and pause out of
+  // it. With reduced motion they wait for the viewer's own play. A clip the viewer paused stays paused;
+  // the loops show their controls, so any of them can be paused.
+  var clips = [].slice.call(document.querySelectorAll("figure.clip video, video[data-loop]"));
+  clips.forEach(function (v) {
+    v.muted = true;
+    if (v.hasAttribute("data-loop")) v.controls = true;
+    v.addEventListener("pause", function () { if (!v._auto) v._held = true; v._auto = false; });
+    v.addEventListener("play", function () { v._held = false; pauseFilms(null); });
+  });
+  films.forEach(function (f) {
+    f.addEventListener("play", function () { pauseFilms(f); clips.forEach(function (v) { if (!v.paused) { v._auto = true; v.pause(); } }); });
+  });
+  function auto(v, on) {
+    if (on) {
+      if (still.matches || v._held || filmPlaying()) return;
+      var p = v.play();
+      if (p && p.catch) p.catch(function (err) { if (err && err.name === "NotAllowedError") v.controls = true; });
+    } else if (!v.paused) { v._auto = true; v.pause(); }
+  }
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { auto(e.target, e.isIntersecting && e.intersectionRatio >= 0.6); }); }, { threshold: 0.6 });
+    clips.forEach(function (v) { io.observe(v); });
+  }
+  function stillChanged() { if (still.matches) clips.forEach(function (v) { auto(v, false); }); }
+  if (still.addEventListener) still.addEventListener("change", stillChanged); else if (still.addListener) still.addListener(stillChanged);
+
+  // Carousels: a track that scrolls and snaps, arrows, dots and a count, Left and Right keys.
+  [].forEach.call(document.querySelectorAll(".car"), function (car) {
+    var track = car.querySelector(".car-track"), slides = [].slice.call(track.children), n = slides.length, at = 0;
+    if (n < 2) return;
+    var nav = document.createElement("div"); nav.className = "car-nav";
+    var prev = document.createElement("button"), next = document.createElement("button");
+    prev.type = next.type = "button"; prev.className = next.className = "car-arrow";
+    prev.textContent = "‹"; next.textContent = "›";
+    prev.setAttribute("aria-label", "Previous"); next.setAttribute("aria-label", "Next");
+    var dots = document.createElement("span"); dots.className = "car-dots";
+    var count = document.createElement("span"); count.className = "car-n"; count.setAttribute("aria-live", "polite");
+    var dotButtons = slides.map(function (s, i) {
+      var d = document.createElement("button"); d.type = "button"; d.tabIndex = -1;
+      d.setAttribute("aria-label", (i + 1) + " of " + n);
+      d.addEventListener("click", function () { go(i); });
+      dots.appendChild(d); return d;
+    });
+    nav.appendChild(prev); nav.appendChild(dots); nav.appendChild(next); nav.appendChild(count);
+    car.appendChild(nav);
+    function go(i) {
+      i = Math.max(0, Math.min(n - 1, i));
+      track.scrollTo({ left: slides[i].offsetLeft, behavior: still.matches ? "auto" : "smooth" });
+    }
+    function mark() {
+      var x = track.scrollLeft, best = 0;
+      slides.forEach(function (s, i) { if (Math.abs(s.offsetLeft - x) < Math.abs(slides[best].offsetLeft - x)) best = i; });
+      at = best;
+      count.textContent = (at + 1) + " / " + n;
+      dotButtons.forEach(function (d, i) { d.setAttribute("aria-current", i === at ? "true" : "false"); });
+      prev.disabled = at === 0; next.disabled = at === n - 1;
+    }
+    var pending = false;
+    track.addEventListener("scroll", function () { if (!pending) { pending = true; requestAnimationFrame(function () { pending = false; mark(); }); } }, { passive: true });
+    prev.addEventListener("click", function () { go(at - 1); });
+    next.addEventListener("click", function () { go(at + 1); });
+    car.addEventListener("keydown", function (e) {
+      if (e.target.closest(".car-nav") && e.target !== prev && e.target !== next) return;
+      if (e.key === "ArrowRight") { e.preventDefault(); go(at + 1); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); go(at - 1); }
+    });
+    mark();
+  });
+
+  // The guide, page by page, when it is on the page.
+  var rd = document.getElementById("reader");
+  if (rd) {
+    var N = parseInt(rd.getAttribute("data-pages"), 10) || 1, page = 1, img = document.getElementById("reader-img"), num = document.getElementById("reader-n"), back = null;
+    var src = function (n) { return ROOT + "media/guide/pages/p" + (n < 10 ? "0" : "") + n + ".webp"; };
+    var show = function (n) {
+      page = Math.max(1, Math.min(N, n));
+      img.src = src(page); img.alt = "Guide page " + page + " of " + N; num.textContent = page + " / " + N;
+      if (page < N) { var pre = new Image(); pre.src = src(page + 1); }
+    };
+    var open = function () { back = document.activeElement; rd.hidden = false; pageBehind(rd, true); document.body.style.overflow = "hidden"; show(page); document.getElementById("reader-next").focus(); };
+    var close = function () { rd.hidden = true; pageBehind(rd, false); document.body.style.overflow = ""; if (back && back.focus) back.focus(); };
+    document.getElementById("kit-guide").addEventListener("click", open);
+    document.getElementById("kit-guide-go").addEventListener("click", open);
+    document.getElementById("reader-x").addEventListener("click", close);
+    document.getElementById("reader-prev").addEventListener("click", function () { show(page - 1); });
+    document.getElementById("reader-next").addEventListener("click", function () { show(page + 1); });
+    img.addEventListener("click", function (e) { var r = img.getBoundingClientRect(); show(page + (e.clientX - r.left < r.width / 2 ? -1 : 1)); });
+    document.addEventListener("keydown", function (e) {
+      if (rd.hidden) return;
+      if (e.key === "Escape") close(); else if (e.key === "ArrowRight" || e.key === "PageDown") show(page + 1); else if (e.key === "ArrowLeft" || e.key === "PageUp") show(page - 1);
+    });
+  }
+})();
+
+(function () {
+  // Pictures open larger: a click, or Enter on a focused picture. Arrows turn, Escape closes.
+  // The two pictures of a wipe sit under its slider, so each wipe gets a button that opens them.
+  var lb = document.getElementById("lightbox"), big = document.getElementById("lb-img"), cap = document.getElementById("lb-cap");
+  var num = document.getElementById("lb-n"), stage = document.getElementById("lb-stage"), at = 0, back = null;
+  var pics = [].slice.call(document.querySelectorAll("#main img")).filter(function (i) { return !i.closest("a, button, .reader"); });
+  function text(i) {
+    var w = i.closest(".wipe");
+    if (w) return i.alt;
+    var f = i.closest("figure"), c = f ? f.querySelector("figcaption") : null;
+    return (c ? c.textContent : i.alt || "").replace(/\s+/g, " ").trim();
+  }
+  function show(n) {
+    at = (n + pics.length) % pics.length;
+    var i = pics[at];
+    big.src = i.currentSrc || i.src; big.alt = i.alt; cap.textContent = text(i); num.textContent = (at + 1) + " / " + pics.length;
+  }
+  function open(n) { back = document.activeElement; lb.hidden = false; pageBehind(lb, true); document.body.style.overflow = "hidden"; show(n); document.getElementById("lb-x").focus(); }
+  function close() { lb.hidden = true; pageBehind(lb, false); document.body.style.overflow = ""; big.removeAttribute("src"); if (back && back.focus) back.focus(); }
+  pics.forEach(function (i, n) {
+    if (i.closest(".wipe")) return;
+    i.classList.add("zoom"); i.tabIndex = 0; i.setAttribute("role", "button");
+    i.setAttribute("aria-label", "Open larger: " + (i.alt || "picture"));
+    i.addEventListener("click", function () { open(n); });
+    i.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(n); } });
+  });
+  [].forEach.call(document.querySelectorAll(".wipe"), function (w) {
+    var first = w.querySelector("img"), n = pics.indexOf(first);
+    if (n < 0) return;
+    var b = document.createElement("button"); b.type = "button"; b.className = "zoomb"; b.textContent = "Open larger";
+    b.setAttribute("aria-label", "Open both pictures larger");
+    b.addEventListener("click", function () { open(n); });
+    w.appendChild(b);
+  });
+  document.getElementById("lb-x").addEventListener("click", close);
+  document.getElementById("lb-prev").addEventListener("click", function () { show(at - 1); });
+  document.getElementById("lb-next").addEventListener("click", function () { show(at + 1); });
+  stage.addEventListener("click", function (e) { if (e.target === stage) close(); });
+  document.addEventListener("keydown", function (e) {
+    if (lb.hidden) return;
+    if (e.key === "Escape") close(); else if (e.key === "ArrowRight") show(at + 1); else if (e.key === "ArrowLeft") show(at - 1);
+  });
+
+  // Tab turns through the buttons of an open dialog; the page behind is inert meanwhile.
+  [document.getElementById("reader"), lb].forEach(function (dialog) {
+    if (!dialog) return;
+    function stops() {
+      return [].filter.call(dialog.querySelectorAll("button, a[href], [tabindex]"), function (e) { return !e.disabled && e.tabIndex >= 0 && e.getClientRects().length; });
+    }
+    dialog.addEventListener("keydown", function (e) {
+      if (e.key !== "Tab") return;
+      var f = stops(), first = f[0], last = f[f.length - 1];
+      if (!first) { e.preventDefault(); return; }
+      if (e.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+  });
+
+  // A result in 3D: the viewer's code (three.js and Scenario's viewer, one file) is fetched when
+  // the first viewer comes near the view, each model when its own viewer does.
+  var boxes = [].slice.call(document.querySelectorAll(".v3d")), state = "idle", queue = [];
+  boxes.forEach(function (b) {
+    b.setAttribute("data-state", "waiting");
+    b.setAttribute("role", "group");
+    var w = document.createElement("span"); w.className = "v3d-wait"; w.setAttribute("role", "status"); w.textContent = "Loading the 3D view";
+    var l = document.createElement("span"); l.className = "lab"; l.textContent = "3D, drag to turn";
+    b.appendChild(w); b.appendChild(l);
+  });
+  function failAll() { boxes.forEach(function (b) { if (b.getAttribute("data-state") !== "ready") b.querySelector(".v3d-wait").textContent = "The 3D view could not load."; }); }
+  function mount(b) {
+    if (state === "ready") { window.ScenarioViewer3D.mount(b); return; }
+    if (state === "failed") return;
+    queue.push(b);
+    if (state === "loading") return;
+    state = "loading";
+    var s = document.createElement("script"); s.src = ROOT + "media/vendor/viewer3d.min.js"; s.async = true;
+    s.onload = function () {
+      if (!window.ScenarioViewer3D) { state = "failed"; failAll(); return; }
+      state = "ready"; queue.splice(0).forEach(function (x) { window.ScenarioViewer3D.mount(x); });
+    };
+    s.onerror = function () { state = "failed"; failAll(); };
+    document.head.appendChild(s);
+  }
+  if ("IntersectionObserver" in window) {
+    var near = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { near.unobserve(e.target); mount(e.target); } });
+    }, { rootMargin: "800px 0px" });
+    boxes.forEach(function (b) { near.observe(b); });
+  } else boxes.forEach(mount);
+})();
+
+</script>
+
+</body>
+</html>

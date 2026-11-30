@@ -138,8 +138,13 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 30
     environment: release
+    # id-token and attestations: the build attestation of the zip and the
+    # handbook, which .github/workflows/pages.yml verifies before it serves
+    # the zip from after-effects.scenario.com.
     permissions:
       contents: read
+      id-token: write
+      attestations: write
     env:
       TAG: ${{ needs.release-please.outputs.tag_name }}
     steps:
@@ -192,6 +197,25 @@ jobs:
         working-directory: server
         run: uv run --locked pytest ../installer/tests -q -p no:cacheprovider
 
+      # The handbook as one HTML file that works offline, as photoshop-plugin
+      # attaches it. Its links open the release's tag, which exists once
+      # release-please has created the draft.
+      - name: The handbook, one file
+        env:
+          HANDBOOK_GITHUB_REF: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          set -euo pipefail
+          version="${TAG#after-effects-plugin-v}"
+          node tools/handbook/build.js --no-pdf --quiet --out "$RUNNER_TEMP/handbook"
+          cp "$RUNNER_TEMP/handbook/scenario-after-effects-handbook-$version.html" dist/
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/Scenario for After Effects ${{ env.VERSION }}.zip
+            dist/scenario-after-effects-handbook-${{ env.VERSION }}.html
+
       # Uploading to a draft needs push access: the App's token, as in "check".
       - name: Retrieve GitHub App token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -208,9 +232,9 @@ jobs:
           set -euo pipefail
           version="${TAG#after-effects-plugin-v}"
           zip="dist/Scenario for After Effects $version.zip"
-          gh release upload "$TAG" "$zip" "$zip.sha256" --clobber
+          gh release upload "$TAG" "$zip" "$zip.sha256" "dist/scenario-after-effects-handbook-$version.html" --clobber
           {
-            echo "### $TAG: signed release attached to the draft"
+            echo "### $TAG: signed release and handbook attached to the draft"
             echo
             echo "Publish this SHA-256 beside the download link, then publish the draft (RELEASING.md):"
             echo

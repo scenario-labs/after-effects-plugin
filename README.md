@@ -23,6 +23,7 @@ Unzip the download, compare `shasum -a 256 "Scenario for After Effects 0.1.0.zip
 | `installer/` | macOS `.command` and Windows `.ps1` installers and uninstallers, `lib/`, tests |
 | `tools/` | `sign_panel.py` (panel signature), `package.py` (release folder), `claims.py` (claims check), `release/README.md` (the first page of a download) |
 | `docs/` | User guide, MCP reference, claims, known limitations |
+| `site/` | The page for after-effects.scenario.com, with its media; the handbook is built from the docs when the site is published (`tools/handbook/`), and `tools/site_check.py` and `tests/site/` check it |
 | `dist/` | The packaged release, built by `tools/package.py` |
 
 ## Tests

@@ -36,7 +36,9 @@ Instructions for anyone, person or AI agent, who changes this code. Read [README
     installer/            the macOS .command scripts, the Windows .ps1 scripts (never run), lib/scenario_install.py
     installer/tests/      the installer suite and the claims check's own tests (pytest)
     tools/                package.py, claims.py, sign_panel.py, public_check.py (nothing out of place in a public
-                          repository), commitlint/ (the commit message check, for CI and contributors)
+                          repository), commitlint/ (the commit message check, for CI and contributors), site_check.py,
+                          handbook/ (builds the site's handbook from the docs), release/stamp-site.js (fills the page
+                          with the release), site_proxy/ (the Vercel project in front of the site)
     .github/              issue forms, the pull request template, dependency updates and the workflows
                           (CI, commit and title checks, links, Scorecard, release-please, public changelog,
                           the Plugins project board)
@@ -45,6 +47,8 @@ Instructions for anyone, person or AI agent, who changes this code. Read [README
     tests/live/           the live test driver (live.py and its scripts: dump.jsx, fixture.jsx, undo.jsx, panelcall.jsx); it runs against the real After Effects,
                           so only on the owner's word; its records go to evidence/live/, outside this repository
     docs/                 USER_GUIDE.md, MCP.md (generated), CLAIMS.md, KNOWN_LIMITATIONS.md
+    site/                 the page for after-effects.scenario.com (index.html) and its media; checked by tools/site_check.py
+    tests/site/           the site's tests (node --test): the page, the stamp, the handbook builder and the proxy
     dist/                 the packaged release; dist/archive/ keeps earlier builds
 
 ## Single sources of truth
@@ -65,7 +69,7 @@ Run all four before calling a change done, and say the counts. Each line starts 
     (cd panel && python3 build.py --check && node --test test/*.test.js)
     (cd server && uv run --locked pytest ../installer/tests -q -p no:cacheprovider)
 
-Counts on 2026-11-30: bridge 253, server 448 (15 skipped), panel 723, installer 158 (1 skipped). The installer suite's `test_the_table_of_this_build_passes` runs the claims check. The server suite takes about a minute; each server test has a limit of 120 s (`server/tests/conftest.py`), past which that test fails and the run goes on.
+Counts on 2026-11-30: bridge 254, server 448 (15 skipped), panel 723, installer 168 (1 skipped). The installer suite's `test_the_table_of_this_build_passes` runs the claims check. The server suite takes about a minute; each server test has a limit of 120 s (`server/tests/conftest.py`), past which that test fails and the run goes on.
 
 ## Checks, commits and pull requests
 
@@ -75,7 +79,7 @@ The repository is public: no machine paths, personal or customer names, email ad
 
 ## The bridge and the fault build
 
-`host/build.py` joins `host/src/*.jsx` in name order into one ExtendScript file. The release file (`host/dist/scenario_after_effects.jsx`) leaves out `95_test.jsx` and is refused when it holds anything a user plugin must not do: saving, closing, opening or creating a project, quitting After Effects, and the other calls the release check lists. `python3 host/build.py --test` writes `host/dist/scenario_after_effects.test.jsx`, the fault build: the same code with `95_test.jsx`, which exposes the kit to the tests and adds fault points where a failure can be forced in the middle of a tool. The host suite runs against both files. A claim about a forced failure is made on the fault build and says so.
+`host/build.py` joins `host/src/*.jsx` in name order into one ExtendScript file and wraps them in its one function scope, `(function (g) { ... })($.global)`. Each source file stays valid JavaScript by itself, so that code scanning can parse it [C399]: the wrapper lives in the build, not in `00_head.jsx` and `99_tail.jsx`, and a value the build fills in outside a string is written `/*@NAME@*/null` or `/*@NAME@*/0`. The release file (`host/dist/scenario_after_effects.jsx`) leaves out `95_test.jsx` and is refused when it holds anything a user plugin must not do: saving, closing, opening or creating a project, quitting After Effects, and the other calls the release check lists. `python3 host/build.py --test` writes `host/dist/scenario_after_effects.test.jsx`, the fault build: the same code with `95_test.jsx`, which exposes the kit to the tests and adds fault points where a failure can be forced in the middle of a tool. The host suite runs against both files. A claim about a forced failure is made on the fault build and says so.
 
 The bridge runs only as the copy in After Effects' Startup scripts folder, polls the mailbox, takes one job per tick, and answers through `outbox/`. Agent calls need the switches; panel calls never do.
 
@@ -87,6 +91,16 @@ The bridge runs only as the copy in After Effects' Startup scripts folder, polls
 4. Write the bridge side in `host/src/60_tools_read.jsx` or `70_tools_change.jsx`. A changing tool opens one undo group named `Scenario agent: <action>`, needs the first switch when an agent calls, and is taken back by one Edit > Undo on failure.
 5. Add tests on both sides, including a forced failure on the fault build and the refusal with the switch off. `server/tests/test_round2.py::test_every_tool_lists_every_error_its_jobs_can_answer` and the bridge's catalog tests catch a missing error type.
 6. Run the four suites, update the guide's "Agents" section, add the claim rows in `docs/CLAIMS.md`, and add a line to `CHANGELOG.md`.
+
+## The site
+
+after-effects.scenario.com is published as photoshop.scenario.com is. `site/index.html` is the page, a single file with its styles and script inside, and `site/media/` holds what it shows (the three films, the step clips, screenshots, the illustrated guide as a PDF with its page pictures, one 3D model and its viewer). The handbook under `/handbook/` is not in `site/`: `node tools/handbook/build.js` builds it from `README.md`, `docs/USER_GUIDE.md`, `docs/MCP.md`, `PRIVACY.md`, `SECURITY.md`, `docs/KNOWN_LIMITATIONS.md` and `CHANGELOG.md`, as a web page, one HTML file that works offline, and a PDF printed by Chrome (`--no-pdf` skips it). It leaves the claim ids out; a change to those documents reaches the handbook at the next publish. The page's and the handbook's only requests to another host are the fonts [C395].
+
+- **Publishing.** `.github/workflows/pages.yml` runs when a release is published, after each release-please run, on a push to `main` that changes the page, the handbook's documents or its builders, and by hand. It takes the page and the documents from the newest published release, fills the page's `{{version}}` with `tools/release/stamp-site.js`, builds the handbook, adds the release's zip and its `.zip.sha256` under `download/` once its SHA-256 and its build attestation check, and publishes to GitHub Pages [C397].
+- **The proxy.** The Vercel project in `tools/site_proxy/` holds the domain and forwards every path to the Pages address, so the repository has no CNAME file and Pages has no custom domain. It answers `/download/latest` with the latest zip and counts downloads ([PRIVACY.md](PRIVACY.md), "The website") [C398]. Vercel serves any other file in that folder instead of forwarding its path: keep it to `vercel.json` and `middleware.ts`.
+- **The release switch.** Everything about getting the plugin (the download buttons, the version, the link to the release) carries `data-release` and stays hidden while `<html data-released="false">`, and the page search leaves it out. The page in the repository keeps it off and names the version only as `{{version}}`; the stamp turns it on when it fills the page with a release, and leaves it off before the first one [C396].
+- **Checks.** `python3 tools/site_check.py` (every file the page names exists, the switch is off, no `href="#"`, no leftovers, no file over 50 MB, no long dash, no home folder path) and `node --test tests/site/*.test.js` (the proxy, the stamp, and the handbook built from the docs with every link resolved). CI runs both.
+- The films are drafts: a setup action is sometimes shown as a finished state with a caption, and they will be replaced when new takes are recorded. The hand-made handbook page this site first had is kept, as text, in `docs/archive/site-handbook.html.txt`.
 
 ## Packaging a release
 

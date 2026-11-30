@@ -15,4 +15,3 @@
         if (typeof SCN.installed === "function") { SCN.installed(); }
         SCN.bridge.start(was);
     })();
-})($.global);
