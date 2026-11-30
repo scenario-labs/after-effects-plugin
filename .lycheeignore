@@ -4,3 +4,6 @@
 ^https://mcp\.scenario\.com/
 # These repository pages redirect to GitHub login when unauthenticated.
 ^https://github\.com/scenario-labs/after-effects-plugin/(issues/new|security/advisories/new)
+# release-please links each changelog entry to a comparison with a tag that
+# exists only once its release PR is merged.
+^https://github\.com/scenario-labs/after-effects-plugin/compare/

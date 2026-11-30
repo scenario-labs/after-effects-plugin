@@ -44,7 +44,7 @@ Some panel tests also started from that plugin's tests; tests are not in a relea
 
 ## The tool that signs the panel
 
-The panel is signed with Adobe's `ZXPSignCmd` 4.1.3, downloaded from Adobe's CEP-Resources repository on github.com (`tools/sign_panel.py` holds the address and the SHA-256 of the file used). The tool is used on the build machine only. It is not in the repository and not in a release. A release holds its output: `payload/panel/META-INF/signatures.xml` and `payload/panel/mimetype`.
+The panel is signed with Adobe's `ZXPSignCmd` 4.1.3, downloaded from Adobe's CEP-Resources repository on github.com (`tools/sign_panel.py` holds the address and the SHA-256 of the file used). The tool is used only where a release is built: the release job, or a maintainer's machine. It is not in the repository and not in a release. A release holds its output: `payload/panel/META-INF/signatures.xml` and `payload/panel/mimetype`.
 
 ## What the installer downloads
 
