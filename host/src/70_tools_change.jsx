@@ -39,8 +39,8 @@
             if (!was) { return fn(); }
             // counted: a lock written off and on is a write the undo group may record, so the bridge names the step
             SCN.locks = (SCN.locks || 0) + 1;
-            l.locked = false;
-            try { return fn(); } finally { l.locked = true; }
+            // the unlock is inside the guard: a write that lands and then raises is locked again too
+            try { l.locked = false; return fn(); } finally { if (l.locked !== true) { l.locked = true; } }
         }
         function hasCamera(c) {
             var i, l;
@@ -680,11 +680,15 @@
             var c = SCN.core.findComp(args), dir = SCN.core.captureFolder(args.dir), limit = SCN.has(args, "frame_limit_ms") ? args.frame_limit_ms : 180000,
                 el = SCN.core.findLayers(c, args.element_layer_ids, null), pl = SCN.core.findLayers(c, args.plate_layer_ids, null),
                 sh = SCN.has(args, "shadow_layer_ids") ? SCN.core.findLayers(c, args.shadow_layer_ids, null) : [], neutral = null, frames = [], seen = {}, given,
-                n = SCN.core.frameCount(c), first = 0, last = n - 1, i, j, a, b, views, state, out = SCN.capture.info(c), left = 0, row, base0 = dir.fsName + "/", perFrame;
+                n = SCN.core.frameCount(c), first = 0, last = n - 1, i, j, a, b, views, state, out = SCN.capture.info(c), left = 0, row, base0 = dir.fsName + "/", perFrame,
+                spoiled = false;
             function ids(list) { var m = {}, q; for (q = 0; q < list.length; q++) { m[list[q].id] = true; } return m; }
-            function shot(target, f, name, key) {
+            // shot(..., isolated): a view that shows the comp as it is (the composite, the neutral comp) is not taken once a flag
+            // could not be written back (spoiled): it would show the comp as the person did not leave it. A view of layers alone
+            // writes and checks every flag first, so it is still right.
+            function shot(target, f, name, key, isolated) {
                 var r;
-                if (ctx.overdue()) { return false; }
+                if (ctx.overdue() || (spoiled && !isolated)) { return false; }
                 ctx.fault("frame");
                 try { r = SCN.capture.frame(target, f, new File(base0 + name), limit, ctx.left); }
                 catch (e) { if (e.scnType === "FrameTimeout" && e.scnDetails && e.scnDetails.cut) { return false; } throw e; }
@@ -692,12 +696,12 @@
                 return true;
             }
             function alone(list, f, name, key) {
-                var back, ok, rec;
+                var back, ok, rec, n0 = 0;
                 rec = ctx.touch("flag", "layer visibility");
                 back = SCN.session.alone(c, ids(list));
                 rec.none = back.count === 0;
                 SCN.session.sure(back, ctx);
-                try { ok = shot(c, f, name, key); } finally { left += back(); }
+                try { ok = shot(c, f, name, key, true); } finally { n0 = back(); left += n0; if (n0 > 0) { spoiled = true; } }
                 return ok;
             }
             if (!el.length || !pl.length) { SCN.fail("InvalidParameter", "Give element_layer_ids and plate_layer_ids."); }

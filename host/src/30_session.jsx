@@ -61,18 +61,18 @@
                     if (failed === null && (l.enabled !== wantEnabled || l.solo)) { failed = label(l); }
                 } catch (e) { if (failed === null) { failed = label(l); } }
             }
+            // each flag is written back by itself: one that raises does not keep the others, the lock last, from their turn
             function back() {
-                var j, r, x, left = 0;
+                var j, r, x, left = 0, bad;
                 for (j = saved.length - 1; j >= 0; j--) {
-                    r = saved[j];
-                    try {
-                        x = SCN.core.layerIn(c, r.id);
-                        if (!x) { left++; continue; }
-                        if (x.locked) { x.locked = false; }
-                        if (x.enabled !== r.enabled) { x.enabled = r.enabled; }
-                        if (x.solo !== r.solo) { x.solo = r.solo; }
-                        if (x.locked !== r.locked) { x.locked = r.locked; }
-                    } catch (e) { left++; }
+                    r = saved[j]; x = null; bad = false;
+                    try { x = SCN.core.layerIn(c, r.id); } catch (e) { x = null; }
+                    if (!x) { left++; continue; }
+                    try { if (x.locked) { x.locked = false; } } catch (e0) { bad = true; }
+                    try { if (x.enabled !== r.enabled) { x.enabled = r.enabled; } } catch (e1) { bad = true; }
+                    try { if (x.solo !== r.solo) { x.solo = r.solo; } } catch (e2) { bad = true; }
+                    try { if (x.locked !== r.locked) { x.locked = r.locked; } } catch (e3) { bad = true; }
+                    if (bad) { left++; }
                 }
                 saved = [];
                 return left;

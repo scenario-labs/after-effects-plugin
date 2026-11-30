@@ -101,6 +101,13 @@ describe('m2 tag_layer', () => {
     assert.equal(r.outcome, 'partial'); assert.equal(r.changed, true); assert.equal(r.undo_name, null, 'a group that holds only comments is not named as a step');
     assert.deepEqual(r.stayed, ["the comment of layer 'PH_hero'"]);
   });
+  test('an unlock that lands and then raises is locked again: the lock is the tool\'s to put back on every path', () => {
+    const h = host(); const c = scene(h); const l = c.layers[0]; let v = true, once = true;
+    Object.defineProperty(l, 'locked', { configurable: true, enumerable: true, get() { return v; },
+      set(x) { v = !!x; if (once && x === false) { once = false; throw new Error('After Effects error: the lock could not be set'); } } });
+    const r = h.call('tag_layer', { layer_id: l.id, provenance: PROV });
+    assert.equal(r.ok, false); assert.match(r.error.message, /lock could not be set/); assert.equal(l.locked, true); assert.equal(l.comment, 'keep this note');
+  });
   test('refusals come before the undo group', () => {
     const h = host(); const c = scene(h); const l = c.layers[0], steps = h.history.length;
     refused(h.call('tag_layer', { provenance: PROV }), 'InvalidParameter');
@@ -1165,6 +1172,24 @@ describe('m2 capture isolation and the fit comp used again (QA round 3, 2 to 4)'
     const r = withDir(h, 'capture_views', { element_layer_ids: [robot.id], plate_layer_ids: [plate.id], frames: [0] });
     assert.deepEqual([r.ok, r.outcome, r.changed], [true, 'partial', true], JSON.stringify(r.error)); assert.deepEqual(r.stayed, [LEFT]);
     assert.equal(plate.enabled, false); assert.equal(r.result.frames.length, 1);
+  });
+  test('a visibility write that raises when the flags are written back does not keep the lock from being put back', () => {
+    for (const tool of ['capture_views', 'export_frames']) {
+      const h = host(); const c = shot(h); const [robot, , plate] = c.layers; plate.locked = true;
+      h.refuseWrite = (o, n, v) => o === plate && n === 'enabled' && v === true;
+      const r = withDir(h, tool, tool === 'capture_views' ? { element_layer_ids: [robot.id], plate_layer_ids: [plate.id], frames: [0] } : { frames: [0], layer_ids: [robot.id] });
+      assert.equal(r.outcome, 'partial', tool); assert.deepEqual(r.stayed, [LEFT], tool);
+      assert.equal(plate.enabled, false, tool); assert.equal(plate.locked, true, tool + ': the layer is locked again');
+    }
+  });
+  test('after a flag that cannot be written back, no view of the comp as it is is taken: the next frame stops the capture', () => {
+    const h = host(); const c = shot(h); const [robot, shadow, plate] = c.layers;
+    h.refuseWrite = (o, n, v) => o === shadow && n === 'enabled' && v === true;                 // hidden for the plate view, it cannot be shown again
+    const r = withDir(h, 'capture_views', { element_layer_ids: [robot.id], plate_layer_ids: [plate.id], frames: [0, 1] });
+    assert.deepEqual([r.ok, r.outcome, r.changed], [true, 'partial', true], JSON.stringify(r.error));
+    assert.deepEqual(r.result.frames.map((f) => f.frame), [0], 'the frame whose views were all taken right is kept'); assert.equal(r.result.incomplete, true);
+    assert.equal(h.renders.length, 3, 'no composite of frame 1 is rendered with the shadow hidden');
+    assert.deepEqual(r.stayed, [LEFT]); assert.equal(shadow.enabled, false);
   });
   test('lights and cameras are left as they are by a capture, hidden ones included', () => {
     const h = host(); const c = shot(h, [{ type: 'light', name: 'Key' }, { type: 'light', name: 'Off', enabled: false }, { type: 'camera', name: 'Cam' }]);

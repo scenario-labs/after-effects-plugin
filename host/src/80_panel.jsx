@@ -140,17 +140,16 @@
                 }
                 if (l.enabled) { failed = SCN.session.label(l); }
             } catch (e) { failed = SCN.session.label(l); }
+            // each flag by itself, as session.alone() does: a visibility write that raises does not leave the layer unlocked
             function back() {
-                var x;
+                var x = null, bad = false;
                 if (!was) { return 0; }
-                try {
-                    x = SCN.core.layerIn(c, id);
-                    if (!x) { return 1; }
-                    if (x.locked) { x.locked = false; }
-                    if (!x.enabled) { x.enabled = true; }
-                    if (x.locked !== was.locked) { x.locked = was.locked; }
-                } catch (e1) { return 1; }
-                return 0;
+                try { x = SCN.core.layerIn(c, id); } catch (e1) { x = null; }
+                if (!x) { return 1; }
+                try { if (x.locked) { x.locked = false; } } catch (e2) { bad = true; }
+                try { if (!x.enabled) { x.enabled = true; } } catch (e3) { bad = true; }
+                try { if (x.locked !== was.locked) { x.locked = was.locked; } } catch (e4) { bad = true; }
+                return bad ? 1 : 0;
             }
             back.count = was ? 1 : 0;
             back.failed = failed;
@@ -174,8 +173,8 @@
                     rec.none = back.count === 0;
                     SCN.session.sure(back, ctx);
                 }
-                ctx.fault("frame");
-                try { r = SCN.capture.frame(c, f, new File(dir.fsName + "/capture.png"), CAPTURE_MS, null); }
+                // the fault point is inside the guard that writes the flags back, like a failed render
+                try { ctx.fault("frame"); r = SCN.capture.frame(c, f, new File(dir.fsName + "/capture.png"), CAPTURE_MS, null); }
                 finally { if (back) { left = back(); } }
             } finally {
                 if (left > 0) { ctx.stay("the visibility of " + left + " layer(s) could not be written back"); }

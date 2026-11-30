@@ -336,6 +336,22 @@ describe('m3 capture', () => {
       assert.notEqual(before, null);
     }
   });
+  test('a capture that fails at the frame shows the layer again and locks it again', () => {
+    for (const view of ['behind', 'alone']) {
+      const h = host(); const c = scene(h); const ph = c.layers[0]; ph.locked = true; const d = workDir(h); const before = snap(h);
+      h.SCN.faults['capture:frame'] = 1;
+      const r = h.panel('capture', { comp_id: c.id, layer_id: ph.id, view, dir: d });
+      assert.equal(r.ok, false, view); assert.match(r.error.message, /Fault point capture:frame/); assert.equal(h.renders.length, 0, view);
+      assert.equal(snap(h), before, view); assert.deepEqual(r.stayed, [], view);
+    }
+  });
+  test('behind: a layer that cannot be shown again is still locked again, and is named', () => {
+    const h = host(); const c = scene(h); const ph = c.layers[0]; ph.locked = true; const d = workDir(h);
+    h.refuseWrite = (o, n, v) => o === ph && n === 'enabled' && v === true;
+    const r = h.panel('capture', { comp_id: c.id, layer_id: ph.id, view: 'behind', dir: d });
+    assert.equal(r.outcome, 'partial'); assert.deepEqual(r.stayed, ['the visibility of 1 layer(s) could not be written back']);
+    assert.equal(ph.enabled, false); assert.equal(ph.locked, true);
+  });
   test('with no layer the comp is captured as it is and no step is opened', () => {
     const h = host(); const c = scene(h); const d = workDir(h);
     const r = h.panel('capture', { comp_id: c.id, layer_id: null, view: 'behind', dir: d });
