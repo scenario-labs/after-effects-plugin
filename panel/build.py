@@ -29,7 +29,7 @@ ROOT = os.path.dirname(HERE)
 SHARED = os.path.join(ROOT, "shared")
 OUT = os.path.join(HERE, "shared")
 COPIES = ("models.json", "scenario-api.json")
-VERSION = "0.1.0"  # x-release-please-version
+VERSION = "0.1.1"  # x-release-please-version
 
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'none'; "
        "base-uri 'none'; form-action 'none'")

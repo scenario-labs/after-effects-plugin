@@ -12,7 +12,7 @@
 set -euo pipefail
 umask 077
 
-VERSION="0.1.0"  # x-release-please-version
+VERSION="0.1.1"  # x-release-please-version
 AE_VERSION="27.0"
 PYTHON_VERSION="3.11.13"
 # uv, pinned: the wheel files of release 0.13.6 on PyPI (2026-10-27), fetched with no redirect allowed.

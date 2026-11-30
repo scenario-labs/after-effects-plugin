@@ -1,4 +1,4 @@
-# Claims of Scenario for After Effects 0.1.0 <!-- x-release-please-version -->
+# Claims of Scenario for After Effects 0.1.1 <!-- x-release-please-version -->
 
 Each paragraph of the user guide that states a fact about this build carries its ids in an HTML comment at its end, for example `<!-- C12, C13 -->`, which the page source shows and a rendered page hides. README.md, AGENTS.md, PRIVACY.md, SECURITY.md and KNOWN_LIMITATIONS.md cite ids in brackets, for example [C12]. This table gives each id one row: the claim, how it was checked, and the evidence.
 

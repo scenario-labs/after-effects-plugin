@@ -2,6 +2,24 @@
 
 All notable changes to Scenario for After Effects are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.1.1](https://github.com/scenario-labs/after-effects-plugin/compare/after-effects-plugin-v0.1.0...after-effects-plugin-v0.1.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **deps:** bump mcp to 2.3.0 and port the server to its handlers ([#24](https://github.com/scenario-labs/after-effects-plugin/issues/24)) ([66fa705](https://github.com/scenario-labs/after-effects-plugin/commit/66fa7050cb611c2a17b0a87a420f2a7415117044))
+* **site:** fetch the release zip by the name GitHub stores it under ([#28](https://github.com/scenario-labs/after-effects-plugin/issues/28)) ([85e4527](https://github.com/scenario-labs/after-effects-plugin/commit/85e4527554714c97b7dca218e6eb5b06385e218e))
+
+
+### Miscellaneous Chores
+
+* **repo:** ignore the .orca folder Orca keeps its workspaces in ([#30](https://github.com/scenario-labs/after-effects-plugin/issues/30)) ([5873973](https://github.com/scenario-labs/after-effects-plugin/commit/587397395703605c8be832b7f0314828d6a8d537))
+
+
+### Continuous Integration
+
+* **release:** let release-please set the version in every file that holds it ([#31](https://github.com/scenario-labs/after-effects-plugin/issues/31)) ([e0539fa](https://github.com/scenario-labs/after-effects-plugin/commit/e0539fa2289f13d0bfb47ce076abfb6b9a31a93b))
+
 ## 0.1.0 (2026-11-30)
 
 

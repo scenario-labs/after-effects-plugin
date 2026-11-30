@@ -21,7 +21,7 @@ Set-StrictMode -Version 2
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
-$Version = '0.1.0'  # x-release-please-version
+$Version = '0.1.1'  # x-release-please-version
 $AeVersion = '27.0'
 $PythonVersion = '3.11.13'
 # uv, pinned: the Windows x64 wheel of release 0.13.6 on PyPI, fetched with no redirect allowed.

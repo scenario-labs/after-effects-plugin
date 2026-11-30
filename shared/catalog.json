@@ -1,6 +1,6 @@
 {
   "$comment": "Generated from after-effects-plugin/server/src/scenario_after_effects/catalog.py by `python -m scenario_after_effects.gen`. Do not edit.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "protocol": 1,
   "call_id": "^[0-9]{13}-[0-9a-f]{8}$",
   "call_answer_s": 50,

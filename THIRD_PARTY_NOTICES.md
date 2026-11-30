@@ -1,6 +1,6 @@
 # Third-party notices
 
-This build is version 0.1.0 and has not been released. <!-- x-release-please-version -->
+This build is version 0.1.1 and has not been released. <!-- x-release-please-version -->
 
 The panel (`panel/`) and the bridge (`host/`) carry no third-party package. SHA-256, UTF-8, base64url and canonical JSON are implemented in `panel/core/util/`; the bridge's JSON parser is in `host/src/`. The panel ships no Adobe file: it calls the CEP interface that After Effects provides to the page (`window.__adobe_cep__`) and does not include `CSInterface.js`. Adobe's bundled extensions were read for their interface only; none of their code is copied.
 
