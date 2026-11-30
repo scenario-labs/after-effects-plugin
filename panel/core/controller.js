@@ -498,14 +498,23 @@ function create(ports) {
       // also when the same account or project is back by then (the rows were cleared at the change).
       var rev = accountRev;
       var stale = function () {
-        return accountRev !== rev || !account.current();
+        if (accountRev === rev && account.current()) return false;
+        // its own "…" goes with it, so the row is priced again; a newer price for the row is left alone
+        if (rows[m.id] && rows[m.id].key === key && rows[m.id].label === "…") delete rows[m.id];
+        return true;
       };
       try {
         var q = await quotes.check({ model_id: m.id, body: models.body(m, kind(), planned, prompt, wantsRef ? ref.asset_id : null), target: d.ids, project: d.ids.project_path, price_kind: m.price_kind, max_cu: m.price_max_cu });
-        if (stale()) return;
+        if (stale()) {
+          changed();
+          return;
+        }
         rows[m.id] = { key: key, label: q.label, note: null };
       } catch (e) {
-        if (stale()) return;
+        if (stale()) {
+          changed();
+          return;
+        }
         rows[m.id] = { key: key, label: T.no_price, note: explain(e) };
         if (e && e.type === "DryRunCreatedJob") break;
       }

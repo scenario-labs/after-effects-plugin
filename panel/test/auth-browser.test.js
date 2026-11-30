@@ -35,9 +35,11 @@ function setup(opts = {}) {
     timers: { setTimeout, clearTimeout, now },
     redactor,
     target: idp.target,
-    sleep: async (ms) => {
-      sleeps.push(ms);
-    }
+    sleep:
+      opts.sleep ||
+      (async (ms) => {
+        sleeps.push(ms);
+      })
   });
   const account = accountMod.createAccount({
     store,
@@ -475,6 +477,10 @@ describe("Sign in with Scenario: waits and races", () => {
     await new Promise((r) => setImmediate(r)); // refreshed, and now saving
     const anew = session.token(true);
     const plain = session.token(false);
+    let answered = 0;
+    for (const p of [first, anew, plain]) p.then(() => (answered += 1));
+    await new Promise((r) => setImmediate(r));
+    assert.equal(answered, 0, "nobody has a token while the refresh is being saved");
     release();
     assert.deepEqual(await Promise.all([first, anew, plain]), ["at_TESTNEW", "at_TESTNEW", "at_TESTNEW"]);
     assert.equal(refreshes, 1);
@@ -538,12 +544,16 @@ describe("Sign in with Scenario: waits and races", () => {
     await s.auth.chooseProject("project_A");
     const before = s.account.refreshToken();
     const write = s.files.writeDataAtomic;
+    let rotation = null;
     s.files.writeDataAtomic = async (name, text) => {
       s.files.writeDataAtomic = write;
-      await s.account.session().token(true); // a rotation between the new entry and the pointer
+      rotation = s.account.session().token(true); // a rotation between the new entry and the pointer
+      await new Promise((r) => setImmediate(r)); // Scenario answered; the token's write waits for its turn
+      assert.notEqual(s.account.refreshToken(), before, "in memory at once");
       return write(name, text);
     };
     const out = await s.auth.chooseProject("project_Z");
+    await rotation;
     assert.equal(out.ok, true);
     const now = s.account.refreshToken();
     assert.notEqual(now, before);
@@ -551,7 +561,7 @@ describe("Sign in with Scenario: waits and races", () => {
     assert.equal(JSON.parse(s.store.entries.get(out.account.key_hash)).refresh_token, now);
   });
 
-  test("an account saved while an ended sign-in is being removed keeps its pointer, and nobody is told it ended", async () => {
+  test("an account saved while an ended sign-in is being removed waits its turn and keeps its entry and its pointer", async () => {
     const p = newKeyPair();
     const s = setup({ accessLifeS: 30 });
     await s.auth.signInWithBrowser({});
@@ -560,15 +570,20 @@ describe("Sign in with Scenario: waits and races", () => {
       ended += 1;
     });
     const remove = s.store.remove;
+    let saving = null;
     s.store.remove = async (name) => {
       s.store.remove = remove;
-      await remove.call(s.store, name);
-      await s.account.save(p, { project_name: "Key project", project_id: "project_K" });
+      saving = s.account.save(p, { project_name: "Key project", project_id: "project_K" });
+      await new Promise((r) => setImmediate(r));
+      assert.equal(s.store.entries.has(accountMod.keyHash(p.key)), false, "the save has not started");
+      return remove.call(s.store, name);
     };
     s.idp.state.refreshAnswer = { status: 400, body: { error: "invalid_grant" } };
     await assert.rejects(s.client.request("GET", "/models", { query: { pageSize: "1" } }), (e) => e.type === "NotSignedIn");
-    assert.equal(ended, 0);
+    await saving;
+    assert.equal(ended, 1, "the sign-in that ended is told once, before the key is saved");
     assert.equal(s.account.current().key_hash, accountMod.keyHash(p.key));
+    assert.deepEqual([...s.store.entries.keys()], [accountMod.keyHash(p.key)]);
     assert.deepEqual(JSON.parse(s.files.files.get("account.json")), { v: 1, key_hash: accountMod.keyHash(p.key) });
   });
 
@@ -707,33 +722,41 @@ describe("Sign in with Scenario: second review", () => {
     await s.auth.signInWithBrowser({});
     await s.auth.chooseProject("project_A");
     const write = s.files.writeDataAtomic;
+    let refused = null;
     s.files.writeDataAtomic = async (name, text) => {
       s.files.writeDataAtomic = write;
       s.idp.state.refreshAnswer = { status: 400, body: { error: "invalid_grant" } };
-      await s.account.session().token(true).catch(() => {});
+      refused = s.account.session().token(true).catch((e) => e);
+      await new Promise((r) => setImmediate(r));
       return write(name, text);
     };
-    const out = await s.auth.chooseProject("project_Z");
-    assert.equal(out.ok, false);
+    await s.auth.chooseProject("project_Z");
+    assert.equal((await refused).type, "NotSignedIn");
+    // the end of the sign-in took its turn after the project was saved, and removed what that save wrote
     assert.equal(s.account.current(), null);
     assert.equal(s.account.credentials(), null);
     assert.equal(s.store.entries.size, 0);
     assert.equal(s.files.files.has("account.json"), false);
   });
 
-  test("a name refreshed while a sign-out runs does not bring the account back", async () => {
+  test("a sign-out asked while a name is refreshed runs after it and leaves nothing", async () => {
     const s = setup();
     await s.auth.signInWithBrowser({});
     const set = s.store.set;
+    let out = null;
     s.store.set = async (name, text) => {
       s.store.set = set;
-      await s.account.remove();
+      out = s.account.remove();
+      assert.equal(s.account.credentials(), null, "no credential from the sign-out's call on");
+      await new Promise((r) => setImmediate(r));
       return set.call(s.store, name, text);
     };
     await s.account.update({ project_name: "Renamed", team_name: "Studio" });
+    await out;
     assert.equal(s.account.current(), null);
     assert.equal(s.account.credentials(), null);
     assert.equal(s.store.entries.size, 0);
+    assert.equal(s.files.files.has("account.json"), false);
   });
 });
 
@@ -767,5 +790,156 @@ describe("Sign in with Scenario: jobs keep their own project", () => {
     await assert.rejects(s.client.request("POST", "/assets", { body: { image: "x" }, project: "project_A" }), (e) => e.beforeSend === true);
     await assert.rejects(s.client.request("GET", "/jobs/job_TEST0001", { project: "a b&c=d" }), (e) => e.beforeSend === true);
     assert.equal(s.mock.requests.length, before);
+  });
+});
+
+// ---- from the review threads of the pull request
+
+describe("Sign in with Scenario: review threads", () => {
+  test("a refresh that ends while Sign out removes the entry is not written back, and its token is the one revoked", async () => {
+    const s = setup();
+    await s.auth.signInWithBrowser({});
+    const old = s.account.refreshToken();
+    const session = s.account.session();
+    const remove = s.store.remove;
+    let rotation = null;
+    s.store.remove = async (name) => {
+      s.store.remove = remove;
+      rotation = session.token(true);
+      await new Promise((r) => setImmediate(r));
+      return remove.call(s.store, name);
+    };
+    await s.auth.signOut();
+    await rotation;
+    const latest = session.refreshToken();
+    assert.notEqual(latest, old);
+    assert.equal(s.store.entries.size, 0, "the rotated token was not written after the removal");
+    assert.ok(s.idp.state.revoked.includes(latest), "the token that works is the one Scenario is asked to end");
+  });
+
+  test("a sign-out that fails while a refresh ends keeps the sign-in, with the rotated token in its entry", async () => {
+    const s = setup();
+    await s.auth.signInWithBrowser({});
+    const session = s.account.session();
+    let rotation = null;
+    s.store.remove = async () => {
+      rotation = session.token(true);
+      await new Promise((r) => setImmediate(r));
+      throw new Error("store remove failed");
+    };
+    await assert.rejects(s.auth.signOut(), (e) => e.keyKept === true);
+    await rotation;
+    const c = s.account.current();
+    assert.notEqual(c, null);
+    assert.equal(JSON.parse(s.store.entries.get(c.key_hash)).refresh_token, session.refreshToken());
+    assert.deepEqual(s.idp.state.revoked, []);
+  });
+
+  test("a name refreshed while the refresh token is rotated keeps the rotated token in the entry", async () => {
+    const s = setup();
+    await s.auth.signInWithBrowser({});
+    const before = s.account.refreshToken();
+    const set = s.store.set;
+    let rotation = null;
+    s.store.set = async (name, text) => {
+      s.store.set = set;
+      rotation = s.account.session().token(true);
+      await new Promise((r) => setImmediate(r));
+      return set.call(s.store, name, text); // the name's write, with the token of before
+    };
+    const c = await s.account.update({ project_name: "Renamed", team_name: "Studio" });
+    await rotation;
+    const saved = JSON.parse(s.store.entries.get(c.key_hash));
+    assert.equal(saved.project_name, "Renamed");
+    assert.notEqual(saved.refresh_token, before);
+    assert.equal(saved.refresh_token, s.account.refreshToken());
+  });
+
+  test("a key saved over a sign-in whose token was rotated during the save revokes the rotated token", async () => {
+    const p = newKeyPair();
+    const s = setup({ accounts: [{ ...p, projects: [projectRecord(p.key, { id: "project_K", name: "Key project" })] }] });
+    await s.auth.signInWithBrowser({});
+    const session = s.account.session();
+    const old = session.refreshToken();
+    const set = s.store.set;
+    let rotation = null;
+    s.store.set = async (name, text) => {
+      s.store.set = set;
+      rotation = session.token(true);
+      await new Promise((r) => setImmediate(r));
+      return set.call(s.store, name, text);
+    };
+    assert.equal((await s.auth.saveAndTest(p.key, p.secret, {})).ok, true);
+    await rotation;
+    const latest = session.refreshToken();
+    assert.notEqual(latest, old);
+    assert.ok(s.idp.state.revoked.includes(latest));
+    assert.deepEqual([...s.store.entries.keys()], [accountMod.keyHash(p.key)]);
+  });
+
+  test("a list of teams that cannot be read is a failed read, not an account without a project; an empty list is", async () => {
+    let s = setup();
+    s.mock.on("GET", "/v1/teams", answers.notJson(200, '{"teams":[{"id":"team_A"'));
+    let out = await s.auth.signInWithBrowser({});
+    assert.equal(out.state, "browser_failed");
+    assert.equal(s.account.current(), null);
+    s = setup();
+    s.mock.on("GET", "/v1/teams", answers.ok({ teams: [] }));
+    out = await s.auth.signInWithBrowser({});
+    assert.equal(out.state, "no_project");
+  });
+
+  test("Cancel ends the wait between two polls, so a new sign-in starts at once", async () => {
+    let waits = 0;
+    const s = setup({ approveAfter: 100, sleep: () => new Promise(() => (waits += 1)) }); // a wait that never ends by itself
+    const first = s.auth.signInWithBrowser({});
+    await new Promise((r) => setImmediate(r));
+    assert.equal(waits, 1);
+    s.auth.cancelBrowser();
+    assert.deepEqual(await first, { ok: false, state: "cancelled", type: null, scenario_message: null });
+    const codes = [];
+    const second = s.auth.signInWithBrowser({ onCode: (c) => codes.push(c.user_code) });
+    await new Promise((r) => setImmediate(r));
+    assert.deepEqual(codes, ["ABCD-EFGH"], "not refused as already running");
+    s.auth.cancelBrowser();
+    await second;
+  });
+
+  test("the code's life counts from before the device request, not from its answer", async () => {
+    let clock = 1_700_000_000_000;
+    const oauth = oauthMod.createOAuth({
+      fetch: async () => {
+        clock += 20_000; // the answer takes 20 s
+        return { status: 200, text: async () => JSON.stringify(DEVICE(600).body) };
+      },
+      timers: { setTimeout, clearTimeout, now: () => clock },
+      target: { issuer: "https://clerk.scenario.com", client_id: "mock_client", scope: "openid" }
+    });
+    const device = await oauth.startDevice();
+    assert.equal(device.expires_at, 1_700_000_000_000 + 600_000);
+  });
+
+  test("a refusal of a token the session already replaced does not throw the newer token away", async () => {
+    let refreshes = 0;
+    const session = oauthMod.createSession({
+      oauth: {
+        refresh: async () => {
+          refreshes += 1;
+          return { access_token: "at_TEST" + refreshes, refresh_token: "rt_TEST" + refreshes, expires_at: Date.now() + 3600_000 };
+        }
+      },
+      refresh_token: "rt_TEST0",
+      access_token: "at_TEST0",
+      expires_at: Date.now() + 3600_000,
+      save: async () => {}
+    });
+    assert.equal(await session.token(true, "at_TEST0"), "at_TEST1"); // the first 401 for at_TEST0
+    assert.equal(await session.token(true, "at_TEST0"), "at_TEST1", "a later 401 for the same old token reuses the new one");
+    session.invalidate("at_TEST0");
+    assert.equal(await session.token(false), "at_TEST1");
+    assert.equal(refreshes, 1);
+    session.invalidate("at_TEST1");
+    assert.equal(await session.token(false), "at_TEST2");
+    assert.equal(await session.token(true), "at_TEST3", "asked anew with no token named");
   });
 });

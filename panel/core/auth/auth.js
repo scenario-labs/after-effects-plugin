@@ -33,6 +33,7 @@ var API = require("../../shared/scenario-api.json");
 var split = require("./split.js");
 var clientMod = require("../scenario/client.js");
 var oauthMod = require("./oauth.js");
+var errorsMod = require("../scenario/errors.js");
 
 var STEPS = 2;
 // Error types that end a check at once, with the state the panel shows.
@@ -280,8 +281,9 @@ function createAuth(o) {
       log("sign-in: not saved (" + out.type + ")");
       return out;
     }
-    // A key replaces a browser sign-in: that sign-in ends at Scenario too, as Sign out ends it.
-    var ending = account.refreshToken();
+    // A key replaces a browser sign-in: that sign-in ends at Scenario too, as Sign out ends it. Its session is kept
+    // to read the refresh token it holds once the key is saved: a renewal may have rotated it meanwhile.
+    var outgoing = account.session();
     var saved;
     try {
       saved = await account.save(pair, { project_name: out.project_name, project_id: out.project_id });
@@ -289,6 +291,7 @@ function createAuth(o) {
       log("sign-in: the key could not be stored");
       return fail("storage_failed", null);
     }
+    var ending = outgoing ? outgoing.refreshToken() : null;
     if (ending) {
       var ended = await revoke(ending);
       log("sign-in: the key replaced a browser sign-in" + (ended ? ", which ended" : " (Scenario did not confirm the revocation)"));
@@ -338,6 +341,8 @@ function createAuth(o) {
     var o = { unscoped: true, onWait: hooks && hooks.onWait };
     if (creds) o.credentials = creds;
     var res = await client.request("GET", API.sign_in.teams.path, o);
+    // An answer that cannot be read is a failed read, not an account without a project.
+    if (!res.body || !Array.isArray(res.body.teams)) throw new errorsMod.ScenarioError("Internal", "Scenario's list of teams could not be read.");
     return teamsFrom(res.body);
   }
 
@@ -379,7 +384,10 @@ function createAuth(o) {
   var signInWithBrowser = guard(async function (hooks) {
     hooks = hooks || {};
     if (!oauth) return fail("browser_failed", null);
-    var me = { cancelled: false };
+    var me = { cancelled: false, stop: null, end: null };
+    me.stop = new Promise(function (resolve) {
+      me.end = resolve;
+    });
     attempt = me;
     // A sign-in still waiting for its project is replaced: its token goes.
     if (pending) {
@@ -405,6 +413,7 @@ function createAuth(o) {
           cancelled: function () {
             return me.cancelled;
           },
+          stop: me.stop,
           onWait: hooks.onWait
         });
       } catch (e) {
@@ -479,7 +488,7 @@ function createAuth(o) {
   // replaced browser sign-in's refresh token is revoked once the new one is
   // saved.
   async function useChoice(signIn, choice, session, tokens) {
-    var previous = account.refreshToken();
+    var outgoing = account.session();
     var saved;
     try {
       // The session that read the teams hands over its tokens as they are now (a read may have renewed them): the
@@ -494,6 +503,8 @@ function createAuth(o) {
       return fail("storage_failed", null);
     }
     pending = null;
+    // the refresh token the replaced sign-in holds now, a renewal during the save included
+    var previous = outgoing ? outgoing.refreshToken() : null;
     if (previous && previous !== signIn.refresh_token) await revoke(previous);
     log("browser sign-in: saved");
     return { ok: true, account: saved };
@@ -553,7 +564,11 @@ function createAuth(o) {
   // a project is being saved: that save ends as it would have.
   function cancelBrowser() {
     if ((attempt && attempt.saving) || (pending && pending.saving)) return false;
-    if (attempt) attempt.cancelled = true;
+    if (attempt) {
+      attempt.cancelled = true;
+      // the wait between two polls ends now, so a new sign-in can start at once
+      if (attempt.end) attempt.end();
+    }
     if (pending) {
       var dropped = pending.latest();
       pending = null;
@@ -599,8 +614,10 @@ function createAuth(o) {
   // refresh token is then revoked at Scenario. A revocation that fails is not
   // retried: that grant stays valid until it expires.
   async function signOut() {
-    var rt = account.refreshToken();
+    var outgoing = account.session();
     await account.remove();
+    // read once the account is gone: a renewal that ran during the removal rotated it
+    var rt = outgoing ? outgoing.refreshToken() : null;
     if (rt) {
       var ok = await revoke(rt);
       log("signed out of a browser sign-in" + (ok ? "" : " (Scenario did not confirm the revocation)"));

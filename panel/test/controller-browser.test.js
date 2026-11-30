@@ -418,3 +418,34 @@ test("a reference waiting for its second click is not sent once another project 
   assert.equal(row.error, T.not_sent_project_changed);
   assert.equal(w.paid().length, 0);
 });
+
+// ---- from the review threads of the pull request
+
+test("a price that comes back after a sign-out that failed leaves no placeholder on its row", async () => {
+  const w = createWorld();
+  await w.quoted();
+  let release;
+  const gate = new Promise((r) => {
+    release = r;
+  });
+  let waiting = false;
+  const real = w.mock.fetch;
+  w.mock.fetch = async (url, init) => {
+    if (!waiting && /dryRun=true/.test(url)) {
+      waiting = true;
+      await gate;
+    }
+    return real(url, init);
+  };
+  const pricing = w.ctl.priceRows();
+  for (let i = 0; i < 20 && !waiting; i++) await w.flush();
+  assert.equal(waiting, true);
+  assert.ok(w.ctl.view().form.models.some((m) => m.price === "…"), "a row waits for its price");
+  w.store.fail.remove = true;
+  await w.ctl.signOut();
+  assert.equal(w.ctl.view().account.signed_in, true, "the sign-out failed: still signed in");
+  release();
+  await pricing;
+  await w.settle();
+  assert.equal(w.ctl.view().form.models.filter((m) => m.price === "…").length, 0);
+});

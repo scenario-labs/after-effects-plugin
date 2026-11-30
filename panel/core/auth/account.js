@@ -134,43 +134,67 @@ function createAccount(o) {
     return JSON.stringify({ v: 1, kind: "browser", issuer: b.issuer, client_id: b.client_id, subject: b.subject, email: b.email || null, refresh_token: b.refresh_token, team_name: i.team_name || null, project_name: i.project_name || null, project_id: i.project_id });
   }
 
-  // The session of a browser sign-in. A rotated refresh token is written to the entry of the project in use at that
-  // moment; a refused one ends the sign-in.
+  // One change of the saved account at a time. A save, a project change, a name refresh, a sign-out, the end of a
+  // sign-in and the write of a rotated refresh token each wait for the one before, and read what they write once it
+  // is their turn. So a rotation never lands in an entry that is being removed or replaced, a name refresh never
+  // writes a refresh token that was rotated meanwhile, and a sign-out never runs between an entry and its pointer.
+  // Nothing done in a turn waits for a request to Scenario, so a turn never waits for another.
+  var tail = Promise.resolve();
+  function inTurn(fn) {
+    var run = tail.then(function () {
+      return fn();
+    });
+    tail = run.then(
+      function () {},
+      function () {}
+    );
+    return run;
+  }
+
+  // Asks Scenario to end a refresh token that is saved nowhere. Not retried: that grant then stays valid until it
+  // expires. Never inside a turn: the request can take as long as its timeout.
+  async function endQuietly(rt) {
+    if (!o.oauth || typeof o.oauth.revoke !== "function") return;
+    try {
+      await o.oauth.revoke(rt);
+    } catch (e) {
+      // not retried
+    }
+  }
+
+  // The session of a browser sign-in. A rotated refresh token is kept in memory at once, so a sign-out or a
+  // replacement that reads this sign-in's token gets the one that works, then written in its turn to the entry of
+  // the project in use by then. A rotation for a sign-in that was signed out or replaced meanwhile is saved nowhere
+  // and revoked. A refused refresh token ends the sign-in.
   function sessionFor(b, tokens) {
     if (typeof o.makeSession !== "function") return null;
     var s = o.makeSession({
       refresh_token: b.refresh_token,
       access_token: tokens ? tokens.access_token : null,
       expires_at: tokens ? tokens.expires_at : 0,
-      save: async function (rt) {
-        if (browser !== b) {
-          // A refresh that was on its way when this sign-in was signed out or replaced: its new refresh token is
-          // saved nowhere, and Scenario is asked to end it, as the token before it was.
-          if (o.redactor) o.redactor.add(rt);
-          if (o.oauth && typeof o.oauth.revoke === "function") {
+      save: function (rt) {
+        if (o.redactor) o.redactor.add(rt);
+        b.refresh_token = rt;
+        return inTurn(async function () {
+          if (browser !== b) return true;
+          if (info && info.kind === "browser") await o.store.set(info.key_hash, browserValue(b, info));
+          return false;
+        }).then(function (detached) {
+          if (detached) return endQuietly(rt);
+        });
+      },
+      onEnd: function () {
+        return inTurn(async function () {
+          if (browser !== b) return;
+          await forgetNow();
+          for (var i = 0; i < endListeners.length; i++) {
             try {
-              await o.oauth.revoke(rt);
+              endListeners[i]();
             } catch (e) {
-              // not retried: that grant stays valid until it expires
+              // a listener's fault is its own
             }
           }
-          return;
-        }
-        b.refresh_token = rt;
-        if (o.redactor) o.redactor.add(rt);
-        if (info && info.kind === "browser") await o.store.set(info.key_hash, browserValue(b, info));
-      },
-      onEnd: async function () {
-        if (browser !== b) return;
-        // an account saved meanwhile is not the one that ended: nobody is told it did
-        if (!(await forget())) return;
-        for (var i = 0; i < endListeners.length; i++) {
-          try {
-            endListeners[i]();
-          } catch (e) {
-            // a listener's fault is its own
-          }
-        }
+        });
       }
     });
     return s;
@@ -265,29 +289,28 @@ function createAccount(o) {
   }
 
   // Saves a pair Scenario accepted. The store is written first: a failure there leaves the previous account in place.
-  async function save(p, i) {
-    var hash = keyHash(p.key);
-    var next = { key_hash: hash, key_last4: p.key.slice(-4), project_name: cleanName(i && i.project_name), project_id: token(i && i.project_id) };
-    // The same key saved again overwrites its own entry: a rollback puts the previous value back instead of removing
-    // the entry.
-    var prior = priorValue(hash);
-    await o.store.set(hash, valueOf(p, next));
-    await point(hash, prior);
-    var old = info && info.key_hash !== hash ? info.key_hash : null;
-    pair = { key: p.key, secret: p.secret };
-    browser = null;
-    remember(pair);
-    info = next;
-    await dropOld(old);
-    notify();
-    return current();
+  function save(p, i) {
+    return inTurn(async function () {
+      var hash = keyHash(p.key);
+      var next = { key_hash: hash, key_last4: p.key.slice(-4), project_name: cleanName(i && i.project_name), project_id: token(i && i.project_id) };
+      // The same key saved again overwrites its own entry: a rollback puts the previous value back instead of
+      // removing the entry.
+      var prior = priorValue(hash);
+      await o.store.set(hash, valueOf(p, next));
+      await point(hash, prior);
+      var old = info && info.key_hash !== hash ? info.key_hash : null;
+      pair = { key: p.key, secret: p.secret };
+      browser = null;
+      remember(pair);
+      info = next;
+      await dropOld(old);
+      notify();
+      return current();
+    });
   }
 
-  // Saves a browser sign-in with its chosen project. signIn: {issuer, client_id, subject, email, refresh_token};
-  // choice: {team_name, project_id, project_name}; tokens: {access_token, expires_at} (still valid, so the first
-  // request needs no refresh) or null. session: the sign-in's own session, kept when given (the same sign-in choosing
-  // another project).
-  async function saveBrowser(signIn, choice, tokens, session) {
+  // In its turn. session: the sign-in's own session, kept when given (the same sign-in choosing another project).
+  async function saveBrowserNow(signIn, choice, tokens, session) {
     var subject = token(signIn.subject);
     var projectId = token(choice.project_id);
     var rt = longToken(signIn.refresh_token);
@@ -298,83 +321,59 @@ function createAccount(o) {
     var b = same ? browser : { issuer: signIn.issuer, client_id: signIn.client_id, subject: subject, email: email(signIn.email), refresh_token: rt, session: null };
     var next = { kind: "browser", key_hash: hash, key_last4: null, project_name: cleanName(choice.project_name), project_id: projectId, team_name: cleanName(choice.team_name), email: b.email };
     var prior = priorValue(hash);
-    var written = b.refresh_token;
     await o.store.set(hash, browserValue(b, next));
     await point(hash, prior);
-    // Scenario ended this sign-in while its other project was being saved: what was written for it goes, and the
-    // panel stays signed out (or on the account saved meanwhile, whose pointer is put back).
-    if (same && browser !== b) {
-      try {
-        await o.store.remove(hash);
-      } catch (e) {
-        // the entry holds a refresh token the identity provider refuses
-      }
-      try {
-        if (info) await o.files.writeDataAtomic(FILE, JSON.stringify({ v: 1, key_hash: info.key_hash }));
-        else await o.files.removeData(FILE);
-      } catch (e) {
-        // the pointer names an entry that is gone: load() finds nothing
-      }
-      throw new Error("the sign-in ended while its project was saved");
-    }
     var old = info && info.key_hash !== hash ? info.key_hash : null;
     if (o.redactor) o.redactor.add(rt);
     pair = null;
     browser = b;
     if (!same) b.session = sessionFor(b, tokens);
     info = next;
-    // The same sign-in's token was rotated while the new entry and the pointer were written: that rotation went to
-    // the entry in use then, the one about to be removed. The new entry gets the token that works.
-    if (b.refresh_token !== written) {
-      try {
-        await o.store.set(hash, browserValue(b, next));
-      } catch (e) {
-        // the entry keeps the replaced token: the next start asks to sign in again
-      }
-    }
     await dropOld(old);
     notify();
     return current();
   }
 
-  // The same browser sign-in, another of its projects: its session and refresh token are kept.
-  async function chooseProject(choice) {
-    if (!browser || !info || info.kind !== "browser") throw new Error("no browser sign-in");
-    var b = browser;
-    var signIn = { issuer: b.issuer, client_id: b.client_id, subject: b.subject, email: b.email, refresh_token: b.session && typeof b.session.refreshToken === "function" ? b.session.refreshToken() : b.refresh_token };
-    return saveBrowser(signIn, choice, null, b.session);
+  // Saves a browser sign-in with its chosen project. signIn: {issuer, client_id, subject, email, refresh_token};
+  // choice: {team_name, project_id, project_name}; tokens: {access_token, expires_at} (still valid, so the first
+  // request needs no refresh) or null.
+  function saveBrowser(signIn, choice, tokens) {
+    return inTurn(function () {
+      return saveBrowserNow(signIn, choice, tokens, null);
+    });
   }
 
-  async function update(i) {
-    if (!info) return current();
-    var next = Object.assign({}, info, { project_name: cleanName(i && i.project_name) || info.project_name, project_id: info.project_id });
-    if (info.kind === "browser") next.team_name = cleanName(i && i.team_name) || info.team_name;
-    else next.project_id = token(i && i.project_id) || info.project_id;
-    if (next.project_name === info.project_name && next.project_id === info.project_id && next.team_name === info.team_name) return current();
-    var was = info;
-    if (pair) await o.store.set(was.key_hash, valueOf(pair, next));
-    else if (browser) await o.store.set(was.key_hash, browserValue(browser, next));
-    else return current();
-    // A sign-out or another account came while the entry was written: the names are not put back, and an entry this
-    // write brought back after its removal goes again.
-    if (info !== was) {
-      if (!info || info.key_hash !== was.key_hash) {
-        try {
-          await o.store.remove(was.key_hash);
-        } catch (e) {
-          // an entry left behind: nothing points to it
-        }
-      }
+  // The same browser sign-in, another of its projects: its session and refresh token are kept. A rotation that comes
+  // while the new entry is written is in memory at once and written to that entry in the next turn.
+  function chooseProject(choice) {
+    return inTurn(function () {
+      if (!browser || !info || info.kind !== "browser") throw new Error("no browser sign-in");
+      var b = browser;
+      var signIn = { issuer: b.issuer, client_id: b.client_id, subject: b.subject, email: b.email, refresh_token: b.refresh_token };
+      return saveBrowserNow(signIn, choice, null, b.session);
+    });
+  }
+
+  // Refreshes the names. The record is built in its turn, so it holds the refresh token in use then.
+  function update(i) {
+    return inTurn(async function () {
+      if (!info) return current();
+      var next = Object.assign({}, info, { project_name: cleanName(i && i.project_name) || info.project_name, project_id: info.project_id });
+      if (info.kind === "browser") next.team_name = cleanName(i && i.team_name) || info.team_name;
+      else next.project_id = token(i && i.project_id) || info.project_id;
+      if (next.project_name === info.project_name && next.project_id === info.project_id && next.team_name === info.team_name) return current();
+      if (pair) await o.store.set(info.key_hash, valueOf(pair, next));
+      else if (browser) await o.store.set(info.key_hash, browserValue(browser, next));
+      else return current();
+      info = next;
+      notify();
       return current();
-    }
-    info = next;
-    notify();
-    return current();
+    });
   }
 
-  // Forgets the account here: entry, pointer and memory. Used when the identity provider ended the sign-in.
-  // Resolves false when another account was saved while the entry was removed: its pointer is left alone.
-  async function forget() {
+  // In its turn: forgets the account here, entry, pointer and memory. Used when the identity provider ended the
+  // sign-in.
+  async function forgetNow() {
     var hash = info ? info.key_hash : null;
     pair = null;
     browser = null;
@@ -386,55 +385,47 @@ function createAccount(o) {
         // an entry left behind holds a refresh token the identity provider refuses
       }
     }
-    if (info) return false;
     try {
       await o.files.removeData(FILE);
     } catch (e) {
       // the pointer names an entry that is gone
     }
-    if (info) {
-      // an account was saved while the pointer went: its entry is there, the pointer names it again
-      try {
-        await o.files.writeDataAtomic(FILE, JSON.stringify({ v: 1, key_hash: info.key_hash }));
-      } catch (e) {
-        // that account works until After Effects restarts, then asks to sign in again
-      }
-      return false;
-    }
     notify();
-    return true;
   }
 
   // Sign out: the entry is removed, then the pointer and the credentials; a key stays valid on Scenario until it is
-  // deleted there (the caller revokes a browser sign-in's refresh token). A removal that fails keeps everything as it
-  // was and rejects with keyKept: the person is told the account is still saved.
-  async function remove() {
-    if (removing) throw new Error("a sign-out is already running");
-    var hash = info ? info.key_hash : null;
-    if (hash) {
-      removing = true;
-      try {
-        await o.store.remove(hash);
-      } catch (e) {
-        removing = false;
-        notify();
-        var kept = new Error("the account could not be removed from the store");
-        kept.keyKept = true;
-        throw kept;
+  // deleted there (the caller revokes a browser sign-in's refresh token). From the call on no credential is given
+  // out; the removal itself takes its turn, after a save or a rotation's write already running. A removal that fails
+  // keeps everything as it was and rejects with keyKept: the person is told the account is still saved.
+  function remove() {
+    if (removing) return Promise.reject(new Error("a sign-out is already running"));
+    removing = true;
+    return inTurn(async function () {
+      var hash = info ? info.key_hash : null;
+      if (hash) {
+        try {
+          await o.store.remove(hash);
+        } catch (e) {
+          removing = false;
+          notify();
+          var kept = new Error("the account could not be removed from the store");
+          kept.keyKept = true;
+          throw kept;
+        }
       }
-    }
-    // The values stay in the redactor: a late error text may still hold them.
-    pair = null;
-    browser = null;
-    info = null;
-    removing = false;
-    try {
-      await o.files.removeData(FILE);
-    } catch (e) {
-      // the pointer names an entry that is gone: load() finds nothing and stays signed out
-    }
-    notify();
-    return current();
+      // The values stay in the redactor: a late error text may still hold them.
+      pair = null;
+      browser = null;
+      info = null;
+      removing = false;
+      try {
+        await o.files.removeData(FILE);
+      } catch (e) {
+        // the pointer names an entry that is gone: load() finds nothing and stays signed out
+      }
+      notify();
+      return current();
+    });
   }
 
   return {

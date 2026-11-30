@@ -120,6 +120,20 @@ function createOAuth(o) {
       });
     };
 
+  // Waits ms, or until `stop` (a promise) settles, whichever comes first: a Cancel does not sit out the rest of an
+  // interval, and the timer of a wait that was stopped is cleared.
+  function wait(ms, stop) {
+    if (!stop) return sleep(ms);
+    if (o.sleep) return Promise.race([sleep(ms), stop]);
+    return new Promise(function (resolve) {
+      var timer = setT(resolve, ms);
+      stop.then(function () {
+        clearT(timer);
+        resolve();
+      });
+    });
+  }
+
   function remember(t) {
     if (!o.redactor || !t) return;
     o.redactor.add(t.access_token);
@@ -186,6 +200,8 @@ function createOAuth(o) {
   // Step 1: a device code and the user code to show. The verification page
   // must be an https page; the complete link carries the user code.
   async function startDevice() {
+    // The code's life counts from before the request, so the answer's delay never extends it.
+    var asked = now();
     var res = await post(CFG.device_authorization_path, { client_id: target.client_id, scope: target.scope || CFG.scope });
     var b = res.body;
     if (res.status !== 200 || !b || typeof b.device_code !== "string" || typeof b.user_code !== "string" || typeof b.verification_uri !== "string") {
@@ -202,12 +218,13 @@ function createOAuth(o) {
       verification_uri: b.verification_uri,
       page: page,
       interval_s: interval,
-      expires_at: now() + life * 1000
+      expires_at: asked + life * 1000
     };
   }
 
   // Step 2: polls until the person approves (tokens), denies, cancels or the
-  // code expires. hooks: { cancelled() -> boolean, onWait(seconds) }.
+  // code expires. hooks: { cancelled() -> boolean, onWait(seconds), stop (a
+  // promise that settles at Cancel, so the wait between two polls ends) }.
   async function waitForApproval(device, hooks) {
     hooks = hooks || {};
     var cancelled = hooks.cancelled || function () {
@@ -218,7 +235,7 @@ function createOAuth(o) {
       if (cancelled()) throw new OAuthError("cancelled", "Sign-in cancelled.");
       if (now() >= device.expires_at) throw new OAuthError("expired", "The sign-in code expired.");
       // Never asleep past the code's own end: no request is sent for a code this panel knows is over.
-      await sleep(Math.min(interval * 1000, device.expires_at - now()));
+      await wait(Math.min(interval * 1000, device.expires_at - now()), hooks.stop);
       if (cancelled()) throw new OAuthError("cancelled", "Sign-in cancelled.");
       if (now() >= device.expires_at) throw new OAuthError("expired", "The sign-in code expired.");
       var sent = now();
@@ -341,12 +358,14 @@ function createSession(o) {
   }
 
   // The access token for the next request. `force` drops the current one
-  // first (after a 401).
-  async function token(force) {
+  // first (after a 401). refused: the token that 401 was for; when the session
+  // already holds a newer one, that refusal says nothing about it and the
+  // newer token is given.
+  async function token(force, refused) {
     if (ended) throw new errorsMod.ScenarioError("NotSignedIn", "The Scenario sign-in ended. Sign in again in the panel.");
     // A refresh in progress answers every caller, the one that asks for a new token included: its token is new.
     if (pending) return pending;
-    if (force) access = null;
+    if (force && !(refused && access && refused !== access)) access = null;
     if (fresh()) return access;
     if (!pending) {
       pending = renew().then(
@@ -365,9 +384,9 @@ function createSession(o) {
 
   return {
     token: token,
-    // After a write answered 401: the next request gets a new token.
-    invalidate: function () {
-      access = null;
+    // After a write answered 401: the next request gets a new token, unless the one refused was already replaced.
+    invalidate: function (refused) {
+      if (!refused || refused === access) access = null;
     },
     ended: function () {
       return ended;

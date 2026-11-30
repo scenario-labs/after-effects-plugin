@@ -198,10 +198,11 @@ function createClient(opts) {
   }
 
   // The access token of a browser sign-in, before anything is sent.
-  async function bearerOf(sessionCreds, force) {
+  // refused: the token a 401 was answered for, so a newer one the session already holds is not thrown away.
+  async function bearerOf(sessionCreds, force, refused) {
     if (!sessionCreds.session || typeof sessionCreds.session.token !== "function") throw refuse("NotSignedIn", "The Scenario sign-in is not available. Sign in again in the panel.");
     try {
-      return await sessionCreds.session.token(force);
+      return await sessionCreds.session.token(force, refused);
     } catch (e) {
       if (e && e.type) {
         e.beforeSend = true;
@@ -280,7 +281,7 @@ function createClient(opts) {
         renewed = true;
         // Checked before a token is asked for too: no refresh starts for an account that was signed out meanwhile.
         stillSame(browser, o);
-        bearer = await bearerOf(browser, true);
+        bearer = await bearerOf(browser, true, bearer);
         stillSame(browser, o);
         headers.Authorization = "Bearer " + bearer;
         clean = cleaner(null, bearer);
@@ -289,7 +290,7 @@ function createClient(opts) {
       }
       // A write is never sent twice, but the token it was refused with is
       // dropped so the next request does not reuse it.
-      if (browser && !isRead && res.status === 401 && typeof browser.session.invalidate === "function") browser.session.invalidate();
+      if (browser && !isRead && res.status === 401 && typeof browser.session.invalidate === "function") browser.session.invalidate(bearer);
       var err = errorsMod.fromResponse(res.status, body !== null ? body : res.text, res.headers, clean);
       if (attempt < retries && API.reads.retry_statuses.indexOf(res.status) >= 0) {
         var wait = res.status === 429 ? err.retryAfterS || API.reads.rate_limit_default_wait_s : API.reads.server_error_wait_s;
