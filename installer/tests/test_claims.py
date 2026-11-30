@@ -134,6 +134,36 @@ def test_a_record_under_evidence_must_exist_when_the_folder_is_here(claims, tmp_
     assert problems and "names no file that exists" in problems[0]
 
 
+def test_each_missing_record_is_named_when_the_folder_is_here_even_beside_one_that_exists(claims, tmp_path, monkeypatch):
+    root = tmp_path / "project"
+    (root / "evidence" / "live").mkdir(parents=True)
+    (root / "evidence" / "live" / "01-run.json").write_text("{}")
+    monkeypatch.setattr(claims, "ROOT", str(root))
+    got = check(claims, tmp_path, "| C1 | A. | verified live | `evidence/live/01-run.json`, `evidence/live/02-missing.json` |\n")
+    assert got == ["C1 (line 3): the record evidence/live/02-missing.json does not exist"], got
+
+
+def test_a_live_script_of_this_plugin_is_live_evidence(claims, tmp_path, monkeypatch):
+    root = tmp_path / "project"
+    (root / "evidence").mkdir(parents=True)
+    monkeypatch.setattr(claims, "ROOT", str(root))
+    assert (PLUGIN / "tests" / "live" / "undo.jsx").is_file()
+    assert check(claims, tmp_path, "| C1 | A. | verified live | `tests/live/undo.jsx` |\n") == []
+
+
+def test_a_python_file_holds_a_title_only_as_a_function_it_defines(claims, tmp_path, monkeypatch):
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_x.py").write_text("def wait(): pass\n\n\ndef test_other():\n    wait_for_call()\n")
+    (tmp_path / "tests" / "x.test.js").write_text("test('the bridge answers', () => {});\n")
+    monkeypatch.setattr(claims, "PLUGIN", str(tmp_path))
+    monkeypatch.setattr(claims, "ROOT", str(tmp_path / "no-project"))
+    monkeypatch.setattr(claims, "ERRORS", str(tmp_path / "none.json"))
+    assert check(claims, tmp_path, '| C1 | A. | tested offline | `tests/test_x.py` "test_other" |\n') == []
+    assert check(claims, tmp_path, '| C1 | A. | tested offline | `tests/x.test.js` "the bridge answers" |\n') == []
+    got = check(claims, tmp_path, '| C1 | A. | tested offline | `tests/test_x.py` "wait_for_call" |\n')
+    assert got == ["C1 (line 3): the test title 'wait_for_call' is in none of the files the row names"], got
+
+
 def test_a_pipe_inside_backticks_does_not_split_a_row(claims):
     assert claims.cells("| C1 | `a | b` and c \\| d | not tested | Why. |") == ["C1", "`a | b` and c | d", "not tested", "Why."]
 

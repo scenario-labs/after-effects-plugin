@@ -14,7 +14,7 @@ instead, in an HTML comment at the end of the paragraph: <!-- C12, C13 -->. The 
   - a document cites an id that is not in the table;
   - a row labeled "tested offline" or "verified live" names no file that exists, or quotes a test title that is in none
     of the files it names. A document (.md) outside evidence/ does not count for a title: a sentence in a document is
-    not a test;
+    not a test. A Python file holds a title only as the name of a function it defines;
   - a claim names, outside backticks, a word written like an error type (LayerChanged) that is not a type of
     shared/errors.json;
   - a row labeled "verified live" names no file under tests/live/ or evidence/.
@@ -97,13 +97,23 @@ def resolve(rel):
     return None
 
 
+def record(rel):
+    """True for a path written as a record under evidence/. An absolute path and a path that climbs with .. are not."""
+    parts = rel.replace("\\", "/").split("/")
+    return not (os.path.isabs(rel) or ".." in parts or parts[0] != "evidence" or len(parts) < 2 or not parts[-1])
+
+
 def outside(rel):
     """True for a record under evidence/ when that folder is not beside this plugin's folder (a clone of the public
     repository). An absolute path and a path that climbs with .. are never taken."""
-    parts = rel.replace("\\", "/").split("/")
-    if os.path.isabs(rel) or ".." in parts or parts[0] != "evidence" or len(parts) < 2 or not parts[-1]:
-        return False
-    return not os.path.isdir(os.path.join(ROOT, "evidence"))
+    return record(rel) and not os.path.isdir(os.path.join(ROOT, "evidence"))
+
+
+def has_title(path, body, title):
+    """A Python file holds a test title only as the name of a function it defines; any other file, word for word."""
+    if path.endswith(".py"):
+        return re.search(r"^[ \t]*(?:async[ \t]+)?def[ \t]+" + re.escape(title) + r"[ \t]*\(", body, re.M) is not None
+    return title in body
 
 
 def cited(line):
@@ -170,15 +180,19 @@ def problems(table=TABLE, documents=None):
         if not named and not kept_outside:
             out.append("%s: labeled %s, and its evidence names no file that exists" % (where, r["label"]))
             continue
+        if os.path.isdir(os.path.join(ROOT, "evidence")):
+            for p in paths:
+                if record(p) and not resolve(p):
+                    out.append("%s: the record %s does not exist" % (where, p))
         if r["label"] == "verified live":
-            root = os.path.realpath(ROOT)
-            live = [p for p in named if p.startswith(os.path.join(root, "tests", "live") + os.sep) or p.startswith(os.path.join(root, "evidence") + os.sep)]
+            root, plugin = os.path.realpath(ROOT), os.path.realpath(PLUGIN)
+            live = [p for p in named if p.startswith(os.path.join(plugin, "tests", "live") + os.sep) or p.startswith(os.path.join(root, "evidence") + os.sep)]
             if not live and not kept_outside:
                 out.append("%s: labeled verified live, and its evidence names no file under tests/live/ or evidence/" % where)
         evidence = os.path.join(os.path.realpath(ROOT), "evidence") + os.sep
-        bodies = [text_of(p) for p in named if not p.endswith(".md") or p.startswith(evidence)]
+        bodies = [(p, text_of(p)) for p in named if not p.endswith(".md") or p.startswith(evidence)]
         for title in re.findall(r'"([^"]+)"', r["evidence"]):
-            if not any(title in b for b in bodies) and not kept_outside:
+            if not any(has_title(p, b, title) for p, b in bodies) and not kept_outside:
                 out.append("%s: the test title %r is in none of the files the row names" % (where, title[:80]))
     for rel in (DOCUMENTS if documents is None else documents):
         p = os.path.join(PLUGIN, rel)
