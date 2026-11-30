@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const { FakeHost, signed } = require('./fakehost.js');
+const { FakeHost, signed, HOST_DIR } = require('./fakehost.js');
 
 const TAG = { schema: '1', assetId: 'asset_abc123456', jobId: 'job_1', modelId: 'model_x', modelName: 'Flux', kind: 'image', createdAt: '2026-11-26T10:00:00Z',
   cuQuoted: 12, cuCharged: '12', parameters: { seed: 7 }, origin: 'agent:someone', pluginVersion: '9.9.9', prompt: 'a red fox' };
@@ -446,6 +446,16 @@ describe('m3 find_tag, busy, and what only the panel can reach', () => {
     assert.deepEqual(h.panel('ping').result.panel, { price_checks_stopped: true });
     h.panel('panel_state', { price_checks_stopped: false, signed_in: true });
     assert.deepEqual(h.panel('ping').result.panel, { price_checks_stopped: true });
+  });
+  test('price checks stopped: a bridge of another version loaded in the same After Effects keeps them stopped', () => {
+    const code = fs.readFileSync(path.join(HOST_DIR, 'dist', 'scenario_after_effects.test.jsx'), 'utf8').replace('var VERSION = "0.1.0"', 'var VERSION = "0.1.1"');
+    for (const stopped of [true, false]) {
+      const h = host();
+      if (stopped) h.panel('panel_state', { price_checks_stopped: true });
+      vm.runInContext(code, h.context); h.api = vm.runInContext('this.__scenarioAE', h.context);
+      assert.equal(h.api.version, '0.1.1');
+      assert.deepEqual(h.panel('ping').result.panel, { price_checks_stopped: stopped });
+    }
   });
   test('the bridge takes the panel table and its messages from the catalog', () => {
     const h = host({ build: 'release' }); const catalog = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'shared', 'catalog.json'), 'utf8'));

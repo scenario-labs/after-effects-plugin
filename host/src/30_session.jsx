@@ -1,8 +1,10 @@
     // ---- Working inside a project someone else has open -------------------------------------------------------------
     SCN.session = (function () {
-        // state(): what the person is looking at. Taken before a tool's change, given to restore() inside its undo group.
-        function state() {
-            var a = app.project.activeItem, s = { compId: null, time: null, workArea: null, selected: [] }, i, sel;
+        // state(c): time, work area and selection of the comp the tool works in (the active comp when none is given). Taken
+        // before a tool's change, given to restore() inside its undo group. A layer added to a comp selects it there, and that
+        // comp need not be the active one.
+        function state(c) {
+            var a = c instanceof CompItem ? c : app.project.activeItem, s = { compId: null, time: null, workArea: null, selected: [] }, i, sel;
             if (a instanceof CompItem) {
                 s.compId = a.id; s.time = a.time; s.workArea = [a.workAreaStart, a.workAreaDuration];
                 sel = a.selectedLayers;

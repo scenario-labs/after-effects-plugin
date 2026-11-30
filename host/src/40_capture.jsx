@@ -44,12 +44,13 @@
             o.quantized = o.bpc === 32 && usesAdvanced(c, 0, {}, { n: 0 });
             return o;
         }
-        // usesAdvanced(c): the comp, or a comp nested in it (8 levels, 500 comps at most), renders with Advanced 3D
+        // usesAdvanced(c): the comp, or a comp nested in it (8 levels, 500 comps looked in at most), renders with Advanced 3D.
+        // seen keeps the shallowest depth each comp was looked in from, as deep3d does (20_core.jsx).
         function usesAdvanced(c, depth, seen, count) {
             var i, src;
             if (SCN.core.rendererName(c) === "advanced") { return true; }
-            if (depth >= 8 || seen[c.id] || count.n >= 500) { return false; }
-            seen[c.id] = true; count.n++;
+            if (depth >= 8 || (SCN.own(seen, c.id) && seen[c.id] <= depth) || count.n >= 500) { return false; }
+            seen[c.id] = depth; count.n++;
             for (i = 1; i <= c.numLayers; i++) {
                 src = null;
                 try { src = c.layer(i).source; } catch (e) { src = null; }

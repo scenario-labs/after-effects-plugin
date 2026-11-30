@@ -43,6 +43,12 @@ describe('m1 start', () => {
     const h = host(); const api = h.api; h.load('test');
     assert.equal(h.api, api); assert.equal(Object.keys(h.tasks).length, 1);
   });
+  test('a second load of the same test build keeps the kit the running bridge uses', () => {
+    const h = host(); const kit = h.SCN; h.load('test');
+    assert.equal(h.SCN, kit);
+    tool(h, 'x_after_reload', 'read', () => h.into({ ran: true }));
+    assert.equal(h.call('x_after_reload').result.ran, true);
+  });
   test('the entry point is three functions and two values', () => {
     assert.deepEqual(Object.keys(host({ build: 'release' }).api).sort(), ['panelCall', 'poll', 'protocol', 'stop', 'version']);
     assert.equal(host({ build: 'release' }).SCN, null, 'the kit is not exposed in the release file');

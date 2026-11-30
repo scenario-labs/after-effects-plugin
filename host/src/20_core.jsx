@@ -143,12 +143,14 @@
             }
             return false;
         }
-        // deep3d(c): the same, also looking in collapsed precomps, to depth 8 (SPEC 4.3): what a renderer switch would touch
+        // deep3d(c): the same, also looking in collapsed precomps, to depth 8 (SPEC 4.3): what a renderer switch would touch.
+        // seen keeps the shallowest depth each comp was looked in from: a shared precomp met first deep down is looked in
+        // again when a shorter path leaves more levels below it.
         function deep(c, depth, seen) {
             var i, l, src;
             if (has3d(c)) { return true; }
-            if (depth >= 8 || seen[c.id]) { return false; }
-            seen[c.id] = true;
+            if (depth >= 8 || (SCN.own(seen, c.id) && seen[c.id] <= depth)) { return false; }
+            seen[c.id] = depth;
             for (i = 1; i <= c.numLayers; i++) {
                 l = c.layer(i); src = null;
                 try { if (l.collapseTransformation) { src = l.source; } } catch (e) { src = null; }
@@ -417,10 +419,11 @@
         function set(name, value) {
             if (!SCN.inList(NAMES, name)) { SCN.fail("InvalidParameter", "Unknown setting '" + SCN.cap(name, 64) + "'."); }
             if (typeof value !== "boolean") { SCN.fail("InvalidParameter", "A setting is true or false."); }
-            // the second switch needs the first; turning the first off turns the second off
+            // the second switch needs the first; turning the first off turns the second off, the second first: a write that
+            // fails then leaves both as they were, never the second stored on behind a first that is off
             if (name === "agents_may_switch_renderer" && value && !get("agents_may_modify")) { SCN.fail("InvalidParameter", "Turn on 'Agents may modify the project' first."); }
-            put(name, value);
             if (name === "agents_may_modify" && !value) { put("agents_may_switch_renderer", false); }
+            put(name, value);
             return all();
         }
         function all() {

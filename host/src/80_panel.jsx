@@ -164,7 +164,7 @@
             dir = SCN.core.captureFolder(args.dir);
             out = SCN.capture.info(c);
             f = Math.min(SCN.core.frameCount(c) - 1, Math.max(0, Math.floor(c.time * c.frameRate + 0.0001)));
-            state = SCN.session.state();
+            state = SCN.session.state(c);
             if (l) { ctx.begin("Capture"); }
             // with no layer nothing is written: no step is opened
             try {
@@ -279,7 +279,7 @@
             sub = { path: args.path, kind: args.kind, comp_id: c.id, fit: mode === "new" ? "cover" : "none", provenance: prov };
             if (args.alpha_lift === true) { sub.alpha_lift = [true]; }
             if (SCN.has(args, "fps")) { sub.probed_fps = args.fps; }
-            state = SCN.session.state();
+            state = SCN.session.state(c);
             res = SCN.tools.import_result(sub, renamed(ctx, "Place " + args.kind));
             out.warnings = res.warnings; out.changes = res.changes; out.item_id = res.item_ids[0];
             // the layer is new: what follows leaves with it when the call fails

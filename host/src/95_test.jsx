@@ -10,4 +10,6 @@
             SCN.fail("Internal", "Fault point " + key + ".");
         }
     };
-    g.__scenarioAETest = SCN;
+    // published only when this load installs its bridge (99_tail.jsx): a second load of the same version keeps the kit the
+    // running bridge uses, so a fault armed after it still fires
+    SCN.installed = function () { g.__scenarioAETest = SCN; };

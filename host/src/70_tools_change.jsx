@@ -311,7 +311,7 @@
                 out.changes.push("The opaque areas of " + SCN.name(x.name) + " are at 252 or 253 of 255: a Levels effect on its alpha (Input White 0.98) makes them fully opaque.");
                 warn(out, "alpha_lifted", "A Levels effect on the alpha was added to layer " + SCN.name(x.name) + ".");
             }
-            state = SCN.session.state();
+            state = SCN.session.state(c);
             ctx.begin("Import result");
             try {
                 folder = binFor(SCN.has(args, "bin") ? clean(args.bin, 120) : "Scenario", ctx);
@@ -423,7 +423,7 @@
                 out.tag = shown(composed.tag);
             }
             before = print(l);
-            state = SCN.session.state();
+            state = SCN.session.state(c);
             reuse = src instanceof CompItem && String(src.comment) === FIT_MARK + l.id && usedBy(src) === 1 && src.numLayers === 1;
             if (reuse && it && src.layer(1).source === it) { SCN.fail("InvalidParameter", "The layer already uses that item."); }
             ctx.begin("Replace placeholder");
@@ -566,7 +566,7 @@
         // it back in the same job, so no item and no layer stays. The server measures the matte in the file.
         SCN.tools.fit_probe = function (args, ctx) {
             var c = SCN.core.findComp(args), l = modelLayer(c, args), dir = SCN.core.captureFolder(args.dir), v = fitValues(l, c, args),
-                limit = SCN.has(args, "frame_limit_ms") ? args.frame_limit_ms : 180000, state = SCN.session.state(), keep = {}, d, x, warm, shot,
+                limit = SCN.has(args, "frame_limit_ms") ? args.frame_limit_ms : 180000, state = SCN.session.state(c), keep = {}, d, x, warm, shot,
                 f = Math.max(0, Math.min(SCN.core.frameCount(c) - 1, Math.floor(c.time * c.frameRate + 0.5))),
                 out = { comp_id: c.id, layer_id: l.id, fingerprint: fingerprint(l), frame: f, has_camera: hasCamera(c), comp_width: c.width, comp_height: c.height,
                     expected: { x: v.position[0], floor_y: v.position[1], z: v.position[2], scale: v.scale, width_px: v.width_px, height_px: v.height_px } };
@@ -595,7 +595,7 @@
             var c = SCN.core.findComp(args), l = modelLayer(c, args), v = fitValues(l, c, args), dx = 0, dy = 0, out = fitOut(c, l, v), state, cid = c.id, lid = l.id;
             if (SCN.has(args, "fingerprint") && args.fingerprint !== fingerprint(l)) { SCN.fail("TargetChanged", SCN.msg.TargetChanged); }
             if (SCN.has(args, "offset")) { dx = args.offset[0]; dy = args.offset[1]; }
-            state = SCN.session.state();
+            state = SCN.session.state(c);
             ctx.begin("Fit model");
             try {
                 unlocked(l, function () {
@@ -621,7 +621,7 @@
 
         // ---- add_environment_light: the server built the map; this imports it and adds the light
         SCN.tools.add_environment_light = function (args, ctx) {
-            var c = SCN.core.findComp(args), f = SCN.core.mapFile(args.map_path, SCN.has(args, "checked") ? args.checked[0] : null, ctx.call), sw = needsSwitch(c), out = base(c), state = SCN.session.state(), it, s, l, lo, sun,
+            var c = SCN.core.findComp(args), f = SCN.core.mapFile(args.map_path, SCN.has(args, "checked") ? args.checked[0] : null, ctx.call), sw = needsSwitch(c), out = base(c), state = SCN.session.state(c), it, s, l, lo, sun,
                 o, r = Math.PI / 180, far = 20000, target, pos, nm = "Scenario environment", folder;
             out.renderer_switched = false; out.sun_id = null;
             ctx.begin("Add environment light");
@@ -727,7 +727,7 @@
                 }
             }
             out.comp_id = c.id; out.dir = dir.fsName; out.frames = []; out.incomplete = false; out.renders_per_frame = perFrame;
-            state = SCN.session.state();
+            state = SCN.session.state(c);
             ctx.begin("Capture");
             try {
                 for (j = 0; j < frames.length && !out.incomplete; j++) {

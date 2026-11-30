@@ -132,6 +132,13 @@ describe('m2 import_result', () => {
     assert.equal(h.history.length, 1); assert.deepEqual(h.imports, [{ path: p, sequence: false }]); assert.equal(h.suppress, 0);
     undo(h); assert.equal(snap(h), before);
   });
+  test('an import into a comp that is not the active one puts that comp\'s selection back, and leaves the active comp\'s alone', () => {
+    const h = host(); const a = scene(h); const b = h.addComp({ name: 'Other', layers: [{ type: 'solid', name: 'keep', selected: true }, { type: 'solid', name: 'other' }] });
+    const r = h.call('import_result', { kind: 'image', path: asset(h, 'fox.png', { width: 1920, height: 1080 }), comp_id: b.id, provenance: PROV });
+    assert.equal(r.ok, true, JSON.stringify(r.error)); assert.equal(b.layers[0].id, r.result.layer_ids[0]);
+    assert.deepEqual(b.layers.filter((x) => x.selected).map((x) => x.name), ['keep'], 'the selection of the comp the layer went to is the person\'s');
+    assert.deepEqual(a.layers.filter((x) => x.selected).map((x) => x.name), ['PH_hero']); assert.equal(h.project.activeItem.id, a.id);
+  });
   test('fit, scale, position and start are applied; a start past the comp is refused', () => {
     const h = host(); const c = scene(h); const p = asset(h, 'a.png', { width: 960, height: 1080 });
     h.call('import_result', { kind: 'image', path: p, fit: 'cover', position: [100, 200], start_s: 1.02 });

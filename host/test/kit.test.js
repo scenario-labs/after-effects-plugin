@@ -202,6 +202,19 @@ describe('m1 switches', () => {
     assert.equal(h.panel('settings_set', { name: 'leave_prompts', value: 'yes' }).error.type, 'InvalidParameter');
     assert.equal(h.panel('settings_set', { name: 'leave_prompts', value: true }).result.leave_prompts, true);
   });
+  test('turning the first switch off clears the second first: a settings write that fails never leaves the second stored behind a first that is off', () => {
+    const h = host({ build: 'release' }); h.switchOn(); h.switchOn('agents_may_switch_renderer');
+    const real = h.settings; let refuse = true;
+    h.settings = new Proxy(real, { set(o, k, v) {
+      if (refuse && k === 'Scenario/agents_may_switch_renderer') throw new Error('After Effects error: the setting could not be saved');
+      o[k] = v; return true;
+    } });
+    assert.equal(h.panel('settings_set', { name: 'agents_may_modify', value: false }).ok, false);
+    assert.equal(h.panel('settings_get').result.agents_may_modify, true, 'the first switch stays on, so the person can try again');
+    refuse = false;
+    assert.deepEqual(h.panel('settings_set', { name: 'agents_may_modify', value: false }).result, { agents_may_modify: false, agents_may_switch_renderer: false, leave_prompts: false, leave_prices: false });
+    assert.equal(h.switchOn().result.agents_may_switch_renderer, false, 'the second switch needs a new opt-in');
+  });
   test('a switch turned on under another install reads as off', () => {
     const h = host({ build: 'release' }); h.switchOn();
     h.writeInstallId('ffffffffffffffff0000');
@@ -324,5 +337,19 @@ describe('m1 capture', () => {
     const i = capture.info(c);
     assert.equal(i.png_scale, 0.1); assert.equal(i.quantized, true, 'a nested Advanced 3D comp at 32 bpc'); assert.equal(i.color_engine, 'ocio'); assert.equal(i.linearized, true);
     assert.equal(capture.info(inner).renderer, 'advanced');
+  });
+  test('a shared precomp met first at depth 7 is looked in again when a shorter path reaches it', () => {
+    // top -> 6 wrappers -> shared (depth 7), then top -> shared (depth 1); shared -> x -> y, and y holds what is looked for
+    for (const what of ['camera', 'renderer']) {
+      const h = host(); const { capture, core } = h.SCN;
+      const y = what === 'camera' ? h.addComp({ name: 'y', layers: [{ type: 'camera', name: 'Cam' }] }) : h.addComp({ name: 'y', renderer: 'ADBE Calder' });
+      const x = h.addComp({ name: 'x', layers: [{ source: y, collapse: true }] });
+      const shared = h.addComp({ name: 'shared', layers: [{ source: x, collapse: true }] });
+      let deepest = shared;
+      for (let i = 0; i < 6; i++) deepest = h.addComp({ name: 'w' + i, layers: [{ source: deepest, collapse: true }] });
+      const top = h.addComp({ name: 'top', layers: [{ source: deepest, collapse: true }, { source: shared, collapse: true }] });
+      if (what === 'camera') { assert.equal(core.deep3d(top), true); }
+      else { h.project.bitsPerChannel = 32; assert.equal(capture.info(top).quantized, true); }
+    }
   });
 });

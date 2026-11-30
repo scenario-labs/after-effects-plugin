@@ -67,6 +67,13 @@ describe('m1 scenario_status', () => {
     assert.equal(s.active_comp.layers.length, 200); assert.equal(s.active_comp.layer_count, 230); assert.equal(s.active_comp.layers_truncated, true);
     assert.equal(s.active_comp.name.length, 256); assert.equal(s.truncated, true);
   });
+  test('a selection of more than 200 layers is cut at 200, and the cut is said', () => {
+    const h = host(); const c = h.addComp({ name: 'Wide', layers: Array.from({ length: 201 }, (_, i) => ({ name: 'L' + i, selected: true })) }); h.project.activeItem = c;
+    const s = h.call('scenario_status').result;
+    assert.equal(s.selected_layers.length, 200); assert.equal(s.active_comp.layers_truncated, true); assert.equal(s.truncated, true);
+    const few = h.addComp({ name: 'Few', layers: [{ name: 'a', selected: true }] }); h.project.activeItem = few;
+    assert.equal(h.call('scenario_status').result.truncated, false);
+  });
   test('without an install id the switches are reported unavailable (release build)', () => {
     const h = host({ build: 'release', installId: false }); scene(h);
     assert.deepEqual(h.call('scenario_status').result.switches, { agents_may_modify: false, agents_may_switch_renderer: false, available: false });
@@ -96,6 +103,12 @@ describe('m1 read_tags', () => {
     h.project.activeItem = null;
     assert.equal(h.call('read_tags', { scope: 'project' }).ok, true, 'no active comp is needed');
     assert.equal(h.call('read_tags', {}).error.type, 'NoActiveComp');
+  });
+  test('scope project: a long field in one comp does not stop the scan of the next comps', () => {
+    const h = host(); h.addComp({ name: 'A', layers: [{ name: 'x', comment: 'scenario:{"assetId":"a1","prompt":"' + 'p'.repeat(600) + '"}' }] });
+    h.addComp({ name: 'B', layers: [{ name: 'y', comment: 'scenario:{"assetId":"a2"}' }] });
+    const r = h.call('read_tags', { scope: 'project' }).result;
+    assert.deepEqual(r.layers.map((l) => l.tag.assetId), ['a1', 'a2']); assert.equal(r.layers[0].tag.prompt.length, 512); assert.equal(r.truncated, true);
   });
   test('stops at 500 tags and says so', () => {
     const h = host(); const c = h.addComp({ layers: Array.from({ length: 510 }, (_, i) => ({ name: 'L' + i, comment: 'scenario:{"assetId":"a' + i + '"}' })) }); h.project.activeItem = c;

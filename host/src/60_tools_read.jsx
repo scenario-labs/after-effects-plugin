@@ -55,6 +55,8 @@
                 out.active_comp = compRow(a, flag);
                 out.active_comp.focused = focused;
                 sel = a.selectedLayers;
+                // the selection is cut at 200 like the layer list, and the cut is said (layers_truncated is about the comp)
+                if (sel.length > MAX_LAYERS) { flag.truncated = true; }
                 for (i = 0; i < sel.length && i < MAX_LAYERS; i++) {
                     out.selected_layers.push({ id: sel[i].id, name: SCN.cap(sel[i].name, NAME, flag), index: sel[i].index,
                         type: SCN.core.layerType(sel[i]), locked: flagOf(sel[i], "locked"), has_scenario_tag: hasTag(sel[i]) });
@@ -71,8 +73,9 @@
         };
 
         SCN.tools.read_tags = function (args, ctx) {
-            var scope = SCN.has(args, "scope") ? args.scope : "comp", out = { layers: [], items: [] }, flag = { truncated: false }, n = 0, cs, i, its, f;
-            function room() { if (n >= MAX_TAGS) { flag.truncated = true; return false; } return true; }
+            var scope = SCN.has(args, "scope") ? args.scope : "comp", out = { layers: [], items: [] }, flag = { truncated: false }, n = 0, full = false, cs, i, its, f;
+            // full: the 500 tags are reached. flag.truncated also says a returned field was cut, which does not stop the scan.
+            function room() { if (n >= MAX_TAGS) { flag.truncated = true; full = true; return false; } return true; }
             function layersOf(c) {
                 var j, l, t;
                 for (j = 1; j <= c.numLayers; j++) {
@@ -90,7 +93,7 @@
             } else {
                 if (SCN.has(args, "comp_id") || SCN.has(args, "comp_name")) { SCN.fail("InvalidParameter", "comp_id and comp_name go with scope comp."); }
                 cs = SCN.core.comps();
-                for (i = 0; i < cs.length && !flag.truncated; i++) { layersOf(cs[i]); }
+                for (i = 0; i < cs.length && !full; i++) { layersOf(cs[i]); }
                 its = SCN.core.items(function (it) { return !(it instanceof FolderItem); });
                 for (i = 0; i < its.length; i++) {
                     f = null;
@@ -137,7 +140,7 @@
                 }
                 return out;
             }
-            state = SCN.session.state();
+            state = SCN.session.state(c);
             ctx.begin("Capture");
             try {
                 for (j = 0; j < layers.length && !out.incomplete; j++) {
