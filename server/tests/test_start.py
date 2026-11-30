@@ -62,6 +62,14 @@ def test_a_hostile_working_folder_decides_nothing(home, hostile):
     assert not os.path.exists(marker), "a planted module or program ran"
 
 
+def test_the_check_and_the_version_write_nothing(home, tmp_path):
+    for flag in ("--check", "--version"):
+        out = subprocess.run([PY, "-I", "-m", "scenario_after_effects", flag], env=env_for(home), cwd=str(tmp_path),
+                             capture_output=True, text=True, timeout=120)
+        assert out.returncode == 0, out.stderr
+        assert os.listdir(home) == [], "%s made %s" % (flag, os.listdir(home))
+
+
 def test_the_environment_is_replaced_by_an_allow_list(home, hostile):
     folder, marker, program = hostile
     code = ("import scenario_after_effects.__main__ as m, os, json, sys\nm._prepare()\n"
@@ -99,7 +107,8 @@ def test_one_session_over_stdio(home, hostile):
     assert [t.name for t in listed.tools] == [t["name"] for t in catalog.TOOLS]
     by = {t.name: t for t in listed.tools}
     assert by["scenario_status"].annotations.readOnlyHint is True and by["import_result"].annotations.destructiveHint is True
-    assert by["export_frames"].outputSchema and by["export_frames"].title == "Export frames" or by["export_frames"].title
+    assert by["export_frames"].outputSchema == catalog.BY_NAME["export_frames"]["outputSchema"]
+    assert by["export_frames"].title == "Export frames"
     assert status.isError is False and status.structuredContent["connected"] is False
     assert status.structuredContent["reason"].split(":")[0] in ("NotRunning", "NotConnected", "ScriptingPrefOff")
     assert json.loads(status.content[0].text) == status.structuredContent

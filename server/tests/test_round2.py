@@ -603,6 +603,13 @@ async def test_a_host_message_shows_no_path_the_call_did_not_send(world, tmp_pat
     assert f in e.message and "Secret Show" not in e.message and "/Users/someone" not in e.message and "<path>" in e.message
 
 
+def test_a_file_inside_a_folder_the_call_sent_is_not_shown():
+    from scenario_after_effects.errors import scrub_paths
+    assert scrub_paths('cannot write "/sent/dir/Secret Show.mov".', ["/sent/dir"]) == 'cannot write "/sent/dir<path>".'
+    assert scrub_paths('cannot write /sent/dir/Secret Show.mov', ["/sent/dir"]) == 'cannot write /sent/dir<path>'
+    assert scrub_paths('wrote /sent/dir and "/sent/dir"', ["/sent/dir"]) == 'wrote /sent/dir and "/sent/dir"'
+
+
 # ---- QA 3: a later step that fails after an earlier one left something ---------------------------------------------------
 @aio
 async def test_a_later_step_that_fails_keeps_what_an_earlier_step_left(world):

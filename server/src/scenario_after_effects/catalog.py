@@ -166,7 +166,8 @@ PROVENANCE = _obj({
     "prompt": _str("The prompt. Left out of the tag when the person turned on 'Leave prompts out of After Effects projects'; cut to fit the comment.", max_len=4000),
     "negative_prompt": _str("The negative prompt.", max_len=2000),
     "parameters": {"type": "object", "description": "Generation parameters as Scenario returned them (the seed goes here). "
-                   "The whole provenance is at most 8 KB serialised and 8 levels deep."},
+                   "The whole provenance is at most 8 KB serialised and 8 levels deep. A field named `__proto__`, `constructor` or "
+                   "`prototype`, at any depth, is refused (InvalidParameter): the Scenario script in After Effects cannot read it."},
     "input_asset_ids": _arr({"type": "string", "maxLength": 128}, "Assets given as inputs.", 0, 32),
     "cu_quoted": _str("Quoted price in CU, as a decimal string.", max_len=24),
     "cu_charged": _str("Charged price in CU, as a decimal string.", max_len=24),
@@ -393,7 +394,7 @@ TOOLS = [
                 {"kind": "only_with_kind", "names": ["paths", "back_plate"], "kinds": ["layer_split"]},
                 {"kind": "only_with_kind", "names": ["path"], "kinds": [k for k in KINDS if k != "layer_split"]},
                 {"kind": "only_with_kind", "names": ["sequence", "fps"], "kinds": ["video"]},
-                {"kind": "requires", "names": ["sequence"], "needs": ["fps"]},
+                {"kind": "requires", "names": ["sequence"], "needs": ["fps"], "value": True},
                 {"kind": "only_with_kind", "names": ["alpha", "matte_color"], "kinds": ["image", "video", "layer_split"]},
                 {"kind": "only_with_kind", "names": ["fit", "position", "scale"], "kinds": ["image", "video", "layer_split", "depth"]},
                 {"kind": "only_with_kind", "names": ["gain_db"], "kinds": ["audio"]},

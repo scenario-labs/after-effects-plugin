@@ -94,8 +94,37 @@ def _finite(value, where="An argument"):
             _finite(v, where)
 
 
+# keys the bridge's JSON reader refuses at any depth (host/src/10_json.jsx): a job holding one would fail there as BadJson
+BRIDGE_REFUSED_KEYS = ("__proto__", "constructor", "prototype")
+
+
+def _keys(value, where, depth=0):
+    if depth > 64:
+        return
+    if isinstance(value, dict):
+        for k, v in value.items():
+            if k in BRIDGE_REFUSED_KEYS:
+                raise refused("InvalidParameter", "%s holds a field named %s, which the Scenario script in After Effects does "
+                              "not accept." % (where, k))
+            _keys(v, where, depth + 1)
+    elif isinstance(value, list):
+        for v in value:
+            _keys(v, where, depth + 1)
+
+
 def _default(tool, name):
     return catalog.STRICT_INPUT[tool]["properties"].get(name, {}).get("default")
+
+
+def _number(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+
+def _is_default(value, default):
+    """A number equals a numeric default by value (0.0 is 0); a Boolean or anything else by value and type."""
+    if _number(value) and _number(default):
+        return value == default
+    return type(value) is type(default) and value == default
 
 
 def _applies_not(tool, args, names, why):
@@ -103,7 +132,7 @@ def _applies_not(tool, args, names, why):
     for n in names:
         if n in args:
             d = _default(tool, n)
-            if d is not None and args[n] == d and type(args[n]) is type(d):
+            if d is not None and _is_default(args[n], d):
                 del args[n]
             else:
                 raise refused("InvalidParameter", "%s does not apply %s." % (n, why))
@@ -125,9 +154,11 @@ def _groups(tool, args):
             if both:
                 raise refused("InvalidParameter", "%s cannot be given with %s." % (both[0], given[0]))
         elif kind == "requires" and given:
+            # with "value": only that value of the argument needs the others (sequence true needs fps; false is as omitted)
+            on = [n for n in given if "value" not in g or _is_default(args[n], g["value"])]
             missing = [n for n in g["needs"] if n not in args]
-            if missing:
-                raise refused("InvalidParameter", "%s needs %s." % (given[0], ", ".join(missing)))
+            if on and missing:
+                raise refused("InvalidParameter", "%s needs %s." % (on[0], ", ".join(missing)))
         elif kind == "requires_any" and given:
             if not any(n in args for n in g["needs"]):
                 raise refused("InvalidParameter", "%s needs one of %s." % (given[0], ", ".join(g["needs"])))
@@ -152,6 +183,8 @@ def clean(tool, args):
     if not isinstance(args, dict):
         raise refused("InvalidParameter", "The arguments must be an object.")
     _finite(args)
+    for name, value in args.items():
+        _keys(value, str(name)[:64])
     _schema_check(_NULLABLE[tool], args)
     args = _drop_nulls(args)
     _schema_check(_STRICT[tool], args)

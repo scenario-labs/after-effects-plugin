@@ -8,7 +8,8 @@ import os
 import sys
 
 
-def _prepare():
+def _prepare(runtime=True):
+    """runtime False (--check, --version): the same isolation and environment, and nothing written on disk."""
     if not sys.flags.isolated:
         sys.stderr.write("scenario-after-effects: start it with python -I (isolated mode). Not started.\n")
         raise SystemExit(3)
@@ -28,6 +29,8 @@ def _prepare():
     env["OPENCV_IO_MAX_IMAGE_PIXELS"] = "67108864"
     os.environ.clear()
     os.environ.update(env)
+    if not runtime:
+        return
     # temporary files stay in the plugin's own folder
     if sys.platform == "win32":
         base = os.path.join(env.get("APPDATA") or os.path.expanduser("~"), "Scenario", "After Effects")
@@ -44,6 +47,6 @@ def _prepare():
 
 
 if __name__ == "__main__":
-    _prepare()
+    _prepare(runtime=len(sys.argv) <= 1)        # the folders are made only for the server itself (stdio, no argument)
     from scenario_after_effects.cli import main
     raise SystemExit(main())

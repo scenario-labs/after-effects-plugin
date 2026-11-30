@@ -120,7 +120,7 @@ Import one generated result, conform it (alpha, frame rate, sequence, levels), p
 | `provenance.trained_model_ids` | list of string (0 to 16) |  |  | Trained models used, if any. |
 | `provenance.prompt` | string |  |  | The prompt. Left out of the tag when the person turned on 'Leave prompts out of After Effects projects'; cut to fit the comment. |
 | `provenance.negative_prompt` | string |  |  | The negative prompt. |
-| `provenance.parameters` | object |  |  | Generation parameters as Scenario returned them (the seed goes here). The whole provenance is at most 8 KB serialised and 8 levels deep. |
+| `provenance.parameters` | object |  |  | Generation parameters as Scenario returned them (the seed goes here). The whole provenance is at most 8 KB serialised and 8 levels deep. A field named `__proto__`, `constructor` or `prototype`, at any depth, is refused (InvalidParameter): the Scenario script in After Effects cannot read it. |
 | `provenance.input_asset_ids` | list of string (0 to 32) |  |  | Assets given as inputs. |
 | `provenance.cu_quoted` | string |  |  | Quoted price in CU, as a decimal string. |
 | `provenance.cu_charged` | string |  |  | Charged price in CU, as a decimal string. |
@@ -160,7 +160,7 @@ At most one of `comp_id`, `comp_name`.
 
 `sequence`, `fps` only with kind `video`.
 
-`sequence` requires `fps`.
+`sequence` set to `true` requires `fps`.
 
 `alpha`, `matte_color` only with kind `image`, `video`, `layer_split`.
 
@@ -350,7 +350,7 @@ Put a generated asset behind a placeholder layer and keep everything on the laye
 | `provenance.trained_model_ids` | list of string (0 to 16) |  |  | Trained models used, if any. |
 | `provenance.prompt` | string |  |  | The prompt. Left out of the tag when the person turned on 'Leave prompts out of After Effects projects'; cut to fit the comment. |
 | `provenance.negative_prompt` | string |  |  | The negative prompt. |
-| `provenance.parameters` | object |  |  | Generation parameters as Scenario returned them (the seed goes here). The whole provenance is at most 8 KB serialised and 8 levels deep. |
+| `provenance.parameters` | object |  |  | Generation parameters as Scenario returned them (the seed goes here). The whole provenance is at most 8 KB serialised and 8 levels deep. A field named `__proto__`, `constructor` or `prototype`, at any depth, is refused (InvalidParameter): the Scenario script in After Effects cannot read it. |
 | `provenance.input_asset_ids` | list of string (0 to 32) |  |  | Assets given as inputs. |
 | `provenance.cu_quoted` | string |  |  | Quoted price in CU, as a decimal string. |
 | `provenance.cu_charged` | string |  |  | Charged price in CU, as a decimal string. |
@@ -529,7 +529,7 @@ Write the Scenario tag (model, job, asset, cost, time) on a layer, a project ite
 | `provenance.trained_model_ids` | list of string (0 to 16) |  |  | Trained models used, if any. |
 | `provenance.prompt` | string |  |  | The prompt. Left out of the tag when the person turned on 'Leave prompts out of After Effects projects'; cut to fit the comment. |
 | `provenance.negative_prompt` | string |  |  | The negative prompt. |
-| `provenance.parameters` | object |  |  | Generation parameters as Scenario returned them (the seed goes here). The whole provenance is at most 8 KB serialised and 8 levels deep. |
+| `provenance.parameters` | object |  |  | Generation parameters as Scenario returned them (the seed goes here). The whole provenance is at most 8 KB serialised and 8 levels deep. A field named `__proto__`, `constructor` or `prototype`, at any depth, is refused (InvalidParameter): the Scenario script in After Effects cannot read it. |
 | `provenance.input_asset_ids` | list of string (0 to 32) |  |  | Assets given as inputs. |
 | `provenance.cu_quoted` | string |  |  | Quoted price in CU, as a decimal string. |
 | `provenance.cu_charged` | string |  |  | Charged price in CU, as a decimal string. |
@@ -649,9 +649,9 @@ A failed call returns isError true, the text 'Type: message' (one line, no crede
 | `FileExists` | The target already exists. No tool overwrites a file it did not create in the same call. | `fit_model`, `add_environment_light`, `export_frames`, `check_integration` |
 | `TooLarge` | The file is over the size limit for its kind. | `import_result`, `add_environment_light`, `swap_placeholder`, `check_integration` |
 | `DiskFull` | Not enough free space to write the job or its files. Nothing was queued. | every tool that reaches After Effects |
-| `Timeout` | The tool's time limit passed. With started false nothing changed; for a capture, ask for fewer frames or layers rather than the same call. With started true the changing job was running and could not be stopped: outcome is unknown, wait_for_call gives its answer when it arrives; do not call the tool again before. If no late_result arrives within a few minutes, ask the person to look at After Effects (a dialog may be open) and at Edit > Undo for 'Scenario agent: <action>'. | every tool that reaches After Effects |
+| `Timeout` | The tool's time limit passed. started says whether the changing job, the call's last, was taken; it does not cover the steps before it. With outcome not_started nothing changed; for a capture, ask for fewer frames or layers rather than the same call. With outcome partial an earlier step (a capture or a probe) left what stayed lists, and undo_name the step that takes it back: look at it before calling again. With pending_job, wait_for_call gives that job's answer when it arrives. With started true the changing job was running and could not be stopped: outcome is unknown, wait_for_call gives its answer when it arrives; do not call the tool again before. If no late_result arrives within a few minutes, ask the person to look at After Effects (a dialog may be open) and at Edit > Undo for 'Scenario agent: <action>'. | every tool that reaches After Effects |
 | `Expired` | The job waited past its time limit before After Effects took it, or its id is more than 24 hours old, and it was not run. The agent sees Timeout with started false. | the bridge only, on a job file |
-| `JobInterrupted` | After Effects stopped while a job of this call was running or waiting. A job that was running is not run again; a job still waiting was withdrawn and never runs (started false, outcome not_started). For the changing job outcome is unknown: read the project (scenario_status, read_tags) before doing anything else; a layer tagged with the asset_id you passed means the change landed. For a probe or capture job outcome is not_started. | every tool that reaches After Effects |
+| `JobInterrupted` | The server lost contact with After Effects while a job of this call was running or waiting: After Effects stopped, or its heartbeat stayed missing. A job that was running is not run again; a job still waiting was withdrawn and never runs (started false, outcome not_started). For the changing job outcome is unknown and pending_job names it: should After Effects still answer, wait_for_call gives that answer as late_result. Before doing anything else, read the project (scenario_status, read_tags): a layer tagged with the asset_id you passed may come from an earlier call, so it alone does not show that this one landed; compare with what the project held before the call. For a probe or capture job outcome is not_started. | every tool that reaches After Effects |
 | `BadJson` | The job file is not strict JSON and was not run. The agent sees Internal. | the bridge only, on a job file |
 | `Internal` | An unexpected error in the server or the bridge; the message says what failed. | `scenario_status`, `import_result`, `fit_model`, `add_environment_light`, `swap_placeholder`, `export_frames`, `check_integration`, `tag_layer`, `read_tags`, `wait_for_call` |
 | `UnsupportedType` | After Effects 27.0 does not import this type (WebM with alpha, SRT); the message names a route that works. | `import_result`, `swap_placeholder` |
@@ -701,7 +701,7 @@ A failed call returns isError true, the text 'Type: message' (one line, no crede
 | Downloading | `succeeded`, `downloading` | Under the button: "Sent. Downloading the result (see Jobs)."; file checks of SPEC 5.5. | Placing, or Download failed |
 | Download failed | `download_failed` | "download stopped" and **Resume download**; when the result is gone from Scenario: "The result is no longer on Scenario." and **Dismiss**. | Click |
 | Placing | `ready`, `applying` | While placing, under the button: "Sent. Placing the result (see Jobs).". One kit call, one undo step. "After Effects is busy. Placing when it is free." while the call waits. A row left ready (waiting for Place): "Ready to place. See Jobs." | Placed, Place failed or Target gone |
-| Place failed | `apply_failed` | The kit's message (ImportFailed, CommentFull, FieldsChanged); the project is as before. **Place** tries again. | Click |
+| Place failed | `apply_failed` | The kit's message (ImportFailed, CommentFull, FieldsChanged). When the kit took its change back, the project is as before and **Place** tries again. When the outcome is partial, part of the change stayed: the row lists it, one "Left in the project: <what>" line each; look at it in the project before **Place** tries again. | Click |
 | Placed | `applied` | The line under the button goes. "Last" line: kind, quoted N, charged M, comp (no model name), and "Undo: Edit > Undo Scenario: <action>". | Idle |
 | Project not open | `ready` | "Made for '<project name>', which is not open. Open it to place the result there, or Place here (new layer in the active comp)." | Click |
 | Target gone | `ready` | The project is open and the layer or the comp no longer exists: "The layer this was made for is gone. Place here (new layer in the active comp).", or "The comp this was made for no longer exists in the open project. ..." when the comp was deleted. Place here is disabled with "Click a comp first" while no comp is active. | Click |

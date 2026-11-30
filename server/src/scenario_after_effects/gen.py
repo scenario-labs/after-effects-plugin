@@ -51,7 +51,7 @@ PANEL_STATES = [
     ("Downloading", "`succeeded`, `downloading`", "Under the button: \"Sent. Downloading the result (see Jobs).\"; file checks of SPEC 5.5.", "Placing, or Download failed"),
     ("Download failed", "`download_failed`", "\"download stopped\" and **Resume download**; when the result is gone from Scenario: \"The result is no longer on Scenario.\" and **Dismiss**.", "Click"),
     ("Placing", "`ready`, `applying`", "While placing, under the button: \"Sent. Placing the result (see Jobs).\". One kit call, one undo step. \"After Effects is busy. Placing when it is free.\" while the call waits. A row left ready (waiting for Place): \"Ready to place. See Jobs.\"", "Placed, Place failed or Target gone"),
-    ("Place failed", "`apply_failed`", "The kit's message (ImportFailed, CommentFull, FieldsChanged); the project is as before. **Place** tries again.", "Click"),
+    ("Place failed", "`apply_failed`", "The kit's message (ImportFailed, CommentFull, FieldsChanged). When the kit took its change back, the project is as before and **Place** tries again. When the outcome is partial, part of the change stayed: the row lists it, one \"Left in the project: <what>\" line each; look at it in the project before **Place** tries again.", "Click"),
     ("Placed", "`applied`", "The line under the button goes. \"Last\" line: kind, quoted N, charged M, comp (no model name), and \"Undo: Edit > Undo Scenario: <action>\".", "Idle"),
     ("Project not open", "`ready`", "\"Made for '<project name>', which is not open. Open it to place the result there, or Place here (new layer in the active comp).\"", "Click"),
     ("Target gone", "`ready`", "The project is open and the layer or the comp no longer exists: \"The layer this was made for is gone. Place here (new layer in the active comp).\", or \"The comp this was made for no longer exists in the open project. ...\" when the comp was deleted. Place here is disabled with \"Click a comp first\" while no comp is active.", "Click"),
@@ -82,6 +82,8 @@ def group_text(g):
     if g["kind"] in GROUP_WORDS:
         return GROUP_WORDS[g["kind"]] % names(g["names"])
     if g["kind"] == "requires":
+        if "value" in g:
+            return "%s set to `%s` requires %s." % (names(g["names"]), json.dumps(g["value"]), names(g["needs"]))
         return "%s requires %s." % (names(g["names"]), names(g["needs"]))
     if g["kind"] == "forbids":
         return "With %s, none of %s." % (names(g["names"]), names(g["forbids"]))

@@ -85,6 +85,23 @@ def test_groups():
 def test_a_value_equal_to_the_default_is_accepted_where_an_argument_does_not_apply():
     assert validate.clean("import_result", {"kind": "hdri", "path": "/a.exr", "place": True}) == {"kind": "hdri", "path": "/a.exr"}
     assert validate.clean("import_result", {"kind": "image", "path": "/a.png", "gain_db": 0}) == {"kind": "image", "path": "/a.png"}
+    assert validate.clean("import_result", {"kind": "image", "path": "/a.png", "gain_db": 0.0}) == {"kind": "image", "path": "/a.png"}
+    refuse("import_result", {"kind": "image", "path": "/a.png", "gain_db": -3}, "gain_db does not apply")
+    assert validate._is_default(0.0, 0) and not validate._is_default(0, False) and not validate._is_default(False, 0)
+
+
+def test_sequence_false_is_as_omitted_and_sequence_true_needs_fps():
+    assert validate.clean("import_result", {"kind": "video", "path": "/a.mp4", "sequence": False}) == \
+        {"kind": "video", "path": "/a.mp4", "sequence": False}
+    refuse("import_result", {"kind": "video", "path": "/a.png", "sequence": True}, "sequence needs fps")
+    assert validate.clean("import_result", {"kind": "video", "path": "/a.png", "sequence": True, "fps": 24})["fps"] == 24
+
+
+@pytest.mark.parametrize("key", ["__proto__", "constructor", "prototype"])
+def test_a_field_the_bridge_cannot_read_is_refused_before_any_job(key):
+    refuse("tag_layer", {"layer_id": 1, "provenance": {"asset_id": "a", "parameters": {"x": [{key: "draft"}]}}},
+           "provenance holds a field named %s" % key)
+    refuse("import_result", {"kind": "image", "path": "/a.png", "provenance": {"asset_id": "a", "parameters": {key: 1}}}, key)
 
 
 def test_every_group_kind_of_the_catalog_is_handled():

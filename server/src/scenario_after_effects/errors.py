@@ -27,8 +27,9 @@ def scrub(value):
 
 PATH_SHOWN = "<path>"
 # an absolute path in a message of After Effects: from a slash (or ~/, or a drive letter) that starts a word, to the next
-# quote or the end of the text. A path may hold spaces, so the rest of the sentence goes with it
-_PATH = re.compile(r"""(?:(?<=^)|(?<=[\s"'(\[=:]))(?:~?/|[A-Za-z]:[\\/])[^"'\n]*""")
+# quote or the end of the text. A path may hold spaces, so the rest of the sentence goes with it. \x02 ends the mark of a
+# path the call sent (scrub_paths): what follows it, a file inside a folder the call sent, is not a path the call sent
+_PATH = re.compile(r"""(?:(?<=^)|(?<=[\s"'(\[=:\x02]))(?:~?/|[A-Za-z]:[\\/])[^"'\n]*""")
 
 
 def scrub_paths(text, given=()):

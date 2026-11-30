@@ -650,7 +650,7 @@
               },
               "parameters": {
                 "type": "object",
-                "description": "Generation parameters as Scenario returned them (the seed goes here). The whole provenance is at most 8 KB serialised and 8 levels deep."
+                "description": "Generation parameters as Scenario returned them (the seed goes here). The whole provenance is at most 8 KB serialised and 8 levels deep. A field named `__proto__`, `constructor` or `prototype`, at any depth, is refused (InvalidParameter): the Scenario script in After Effects cannot read it."
               },
               "input_asset_ids": {
                 "type": "array",
@@ -1191,7 +1191,7 @@
               },
               "parameters": {
                 "type": "object",
-                "description": "Generation parameters as Scenario returned them (the seed goes here). The whole provenance is at most 8 KB serialised and 8 levels deep."
+                "description": "Generation parameters as Scenario returned them (the seed goes here). The whole provenance is at most 8 KB serialised and 8 levels deep. A field named `__proto__`, `constructor` or `prototype`, at any depth, is refused (InvalidParameter): the Scenario script in After Effects cannot read it."
               },
               "input_asset_ids": {
                 "type": "array",
@@ -1352,7 +1352,7 @@
               },
               "parameters": {
                 "type": "object",
-                "description": "Generation parameters as Scenario returned them (the seed goes here). The whole provenance is at most 8 KB serialised and 8 levels deep."
+                "description": "Generation parameters as Scenario returned them (the seed goes here). The whole provenance is at most 8 KB serialised and 8 levels deep. A field named `__proto__`, `constructor` or `prototype`, at any depth, is refused (InvalidParameter): the Scenario script in After Effects cannot read it."
               },
               "input_asset_ids": {
                 "type": "array",
@@ -1603,7 +1603,7 @@
                 },
                 "parameters": {
                   "type": "object",
-                  "description": "Generation parameters as Scenario returned them (the seed goes here). The whole provenance is at most 8 KB serialised and 8 levels deep."
+                  "description": "Generation parameters as Scenario returned them (the seed goes here). The whole provenance is at most 8 KB serialised and 8 levels deep. A field named `__proto__`, `constructor` or `prototype`, at any depth, is refused (InvalidParameter): the Scenario script in After Effects cannot read it."
                 },
                 "cuQuoted": {
                   "description": "Quoted price in CU: a number or a decimal string."
@@ -1867,7 +1867,7 @@
                   "object",
                   "null"
                 ],
-                "description": "Generation parameters as Scenario returned them (the seed goes here). The whole provenance is at most 8 KB serialised and 8 levels deep."
+                "description": "Generation parameters as Scenario returned them (the seed goes here). The whole provenance is at most 8 KB serialised and 8 levels deep. A field named `__proto__`, `constructor` or `prototype`, at any depth, is refused (InvalidParameter): the Scenario script in After Effects cannot read it."
               },
               "input_asset_ids": {
                 "type": [
@@ -2186,7 +2186,8 @@
           ],
           "needs": [
             "fps"
-          ]
+          ],
+          "value": true
         },
         {
           "kind": "only_with_kind",
@@ -3126,7 +3127,7 @@
                   "object",
                   "null"
                 ],
-                "description": "Generation parameters as Scenario returned them (the seed goes here). The whole provenance is at most 8 KB serialised and 8 levels deep."
+                "description": "Generation parameters as Scenario returned them (the seed goes here). The whole provenance is at most 8 KB serialised and 8 levels deep. A field named `__proto__`, `constructor` or `prototype`, at any depth, is refused (InvalidParameter): the Scenario script in After Effects cannot read it."
               },
               "input_asset_ids": {
                 "type": [
@@ -4081,7 +4082,7 @@
                   "object",
                   "null"
                 ],
-                "description": "Generation parameters as Scenario returned them (the seed goes here). The whole provenance is at most 8 KB serialised and 8 levels deep."
+                "description": "Generation parameters as Scenario returned them (the seed goes here). The whole provenance is at most 8 KB serialised and 8 levels deep. A field named `__proto__`, `constructor` or `prototype`, at any depth, is refused (InvalidParameter): the Scenario script in After Effects cannot read it."
               },
               "input_asset_ids": {
                 "type": [
