@@ -330,7 +330,42 @@ test("the Jobs list shows the six newest rows when none of them needs the person
     w.clock.set(w.clock.now() + 1000);
   }
   assert.equal(w.disk().length, 8);
-  assert.equal(w.ctl.view().jobs.length, 6);
+  const newest = w.disk().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 6).map((r) => r.local_id);
+  assert.deepEqual(w.ctl.view().jobs.map((r) => r.id), newest);
+});
+
+test("opening Jobs keeps every failed row that the header counted in the list, past the six-row limit", async () => {
+  const w = createWorld();
+  await w.quoted();
+  for (let i = 0; i < 7; i++) {
+    w.scen.jobs.push(answers.job("job_TESTFAIL000" + i, "failure", { metadata: { error: "The model crashed" } }));
+    w.scen.paid.push(answers.jobAccepted("job_TESTFAIL000" + i, 12));
+    await w.ctl.generate();
+    await w.settle(600);
+    w.clock.set(w.clock.now() + 1000);
+  }
+  assert.equal(w.disk().filter((r) => r.state === "failed").length, 7);
+  assert.equal(w.ctl.view().header.attention, 7);
+  w.ctl.jobsSeen();
+  assert.equal(w.ctl.view().header.attention, 0);
+  assert.equal(w.ctl.view().jobs.length, 7, "the seven rows that prompted the visit stay listed");
+  w.clock.set(w.clock.now() + 1000);
+  w.ctl.jobsSeen();
+  assert.equal(w.ctl.view().jobs.length, 6, "at the next visit they are ordinary history");
+});
+
+test("a model row priced for an earlier prompt shows no price once the prompt changes", async () => {
+  const w = createWorld();
+  await w.quoted();
+  await w.ctl.priceRows();
+  await w.settle();
+  const first = w.ctl.view().form.models[0];
+  assert.equal(first.price, "12 CU");
+  w.ctl.setPrompt("another prompt");
+  assert.equal(w.ctl.view().form.models[0].price, T.price_after_prompt);
+  await w.ctl.priceRows();
+  await w.settle();
+  assert.equal(w.ctl.view().form.models[0].price, "12 CU");
 });
 
 test("sign in outcome: a refused key reads key refused", async () => {
@@ -622,6 +657,15 @@ test("the time Jobs was last opened is kept in settings.json, so a failure seen 
   await w.settle();
   const saved = JSON.parse(w.data.files.get("settings.json"));
   assert.equal(saved.jobs_seen_at, w.clock.now());
+  // A new panel reads it back: the failed row is still listed and no longer counts.
+  w.ctl.stop();
+  const again = require("../core/controller.js").create(w.ports);
+  await again.start();
+  await w.settle();
+  assert.equal(again.view().header.attention, 0);
+  const row = again.view().jobs.find((r) => r.status === "The model crashed");
+  assert.ok(row, "the failed row is still in the list");
+  assert.equal(row.attention, false);
 });
 
 test("a key refused at the price check while signed in: no Retry, it says what to do and offers Open Settings (Product 4)", async () => {

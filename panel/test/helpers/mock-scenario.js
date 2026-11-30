@@ -195,6 +195,12 @@ function createMockScenario({ accounts = [], fallback = null } = {}) {
   }
 
   async function fetch(url, init = {}) {
+    // As fetch does: a signal already aborted refuses the request before it is sent, so nothing is recorded.
+    if (init.signal && init.signal.aborted) {
+      const e = new Error("This operation was aborted");
+      e.name = "AbortError";
+      throw e;
+    }
     const r = record(url, init);
     let a = scripted(r);
     if (a === undefined && catchAll) a = catchAll({ ...r, account: accountOf(r.authorization) });

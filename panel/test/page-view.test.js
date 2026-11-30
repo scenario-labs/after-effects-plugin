@@ -119,6 +119,8 @@ function count(c, name) {
 }
 
 const tick = () => new Promise((r) => setImmediate(r));
+// the data-ui name of the element with the focus (a node itself is too large for an assertion message)
+const focusedUi = (doc) => (doc.activeElement ? doc.activeElement.getAttribute("data-ui") : null);
 
 let env;
 function setup(v) {
@@ -218,6 +220,19 @@ describe("m3 page: money", () => {
     q('[data-ui="confirm-cancel"]').click();
     assert.equal(count(c, "cancelConfirm"), 1);
     assert.equal(count(c, "generate"), 1);
+  });
+
+  test("the cost question takes the focus on Cancel when it opens, and gives it back to Generate when it closes", () => {
+    const { c, q, document } = setup();
+    q('[data-ui="generate"]').focus();
+    c.current = Object.assign(baseView(), { confirm: { text: "This costs 150 CU.", action: "Replace placeholder · 150 CU", cancel: T.cancel } });
+    c.emit();
+    assert.equal(focusedUi(document), "confirm-cancel");
+    c.emit();
+    assert.equal(focusedUi(document), "confirm-cancel", "a render while it is open leaves the focus where it is");
+    c.current = baseView();
+    c.emit();
+    assert.equal(focusedUi(document), "generate");
   });
 
   test("a disabled Generate button or a closed confirmation card calls nothing", () => {
@@ -457,6 +472,20 @@ describe("m3 page: refresh", () => {
   });
 });
 
+describe("m3 page: models and the reference, focus", () => {
+  test("a model row with the focus keeps it when a price comes in and the list is rebuilt", () => {
+    const { c, q, document } = setup();
+    q('[data-ui="model-button"]').click();
+    q('[data-ui="model-m2"]').focus();
+    const v = baseView();
+    v.form.models[1].price = "7 CU";
+    c.current = v;
+    c.emit();
+    assert.equal(q('[data-ui="model-m2"]').textContent.includes("7 CU"), true);
+    assert.equal(focusedUi(document), "model-m2");
+  });
+});
+
 describe("m3 page: models and the reference", () => {
   test("opening the model list asks for the rows' prices; picking one sets the model", () => {
     const { c, q } = setup();
@@ -595,6 +624,44 @@ describe("m3 page: jobs", () => {
     const { q } = setup();
     q('[data-ui="jobs"]').click();
     assert.equal(q('[data-ui="screen-jobs"]').textContent.includes(T.jobs_empty), true);
+  });
+});
+
+describe("m3 page: settings, said in words", () => {
+  test("the scripting preference's state is written beside its dot: on, off or not known", () => {
+    const { c, q } = setup();
+    q('[data-ui="settings"]').click();
+    assert.equal(q('[data-ui="pref-state"]').textContent.trim(), T.pref_state.on);
+    for (const [pref, word] of [[false, T.pref_state.off], [null, T.pref_state.unknown], [true, T.pref_state.on]]) {
+      const v = baseView();
+      v.settings.pref = pref;
+      c.current = v;
+      c.emit();
+      assert.equal(q('[data-ui="pref-state"]').textContent.trim(), word, String(pref));
+    }
+  });
+});
+
+describe("m3 page: a stopped page", () => {
+  test("stop clears the page's own timers, and a copy that answers after it changes nothing", async () => {
+    const v = baseView();
+    v.jobs = [{ id: "j1", title: "t", status: "s", detail: null, attention: true, actions: [{ name: "mark_not_sent", label: T.act.mark_not_sent, disabled: false, hint: null }], note: null, lines: [], check: null }];
+    const { window, c, q, page } = setup(v);
+    q('[data-ui="settings"]').click();
+    q('[data-ui="sign-out"]').click();
+    q('[data-ui="jobs"]').click();
+    q('[data-ui="job-mark_not_sent"]').click();
+    let answer;
+    c.copy = () => new Promise((r) => (answer = r));
+    q('[data-ui="settings"]').click();
+    q('[data-ui="copy-diagnostics"]').click(); // shows the text
+    q('[data-ui="copy-diagnostics"]').click(); // copies it
+    page.stop();
+    assert.equal(window.timers.count(), 0, "no timer of the page is left");
+    answer(true);
+    await tick();
+    assert.equal(q('[data-ui="notice"]').textContent, "", "the late copy writes nothing");
+    assert.equal(window.timers.count(), 0);
   });
 });
 

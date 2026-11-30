@@ -83,6 +83,9 @@ function create(ports) {
 
   // jobs_seen_at: when the Jobs screen was last opened (ms); a failed or blocked row newer than that counts in the header.
   var settings = { confirm_above: CONFIRM_DEFAULT, kind: "image", model: {}, errors: [], jobs_seen_at: 0 };
+  // The Jobs visit before the last one (ms), this session: a failed or blocked row that ended after it stays in the
+  // list after the visit clears the header's count. Null until Jobs is opened: the list then uses jobs_seen_at.
+  var listSince = null;
   var bridge = { leave_prompts: false, leave_prices: false, agents_may_modify: false, agents_may_switch_renderer: false, available: true };
   // state: checking until the first ping answers, then ok, missing, pref_off
   // or version. busy: the last read found After Effects busy (a render, a
@@ -333,7 +336,7 @@ function create(ports) {
     var wantsRef = referenceWanted(d);
     if (wantsRef && !(ref && ref.asset_id && ref.target_key === targetKey(d))) return { needs_upload: true, model: m, planned: planned };
     var body = models.body(m, kind(), planned, prompt, wantsRef ? ref.asset_id : null);
-    return { model: m, planned: planned, body: body, target: d.ids, project: d.ids.project_path, key: JSON.stringify([m.id, body, d.ids]) };
+    return { model: m, kind: kind(), planned: planned, body: body, target: d.ids, project: d.ids.project_path, key: JSON.stringify([m.id, body, d.ids]) };
   }
 
   function dropAwaiting(reason) {
@@ -504,6 +507,11 @@ function create(ports) {
     changed();
     try {
       var work = await ports.work.make();
+      // Unticked or replaced while the folder was being made: nothing else will remove it.
+      if (ref !== mine) {
+        Promise.resolve(ports.work.remove(work.id)).catch(function () {});
+        return;
+      }
       mine.work_id = work.id;
       var cap = await call("capture", { comp_id: d.ids.comp_id, layer_id: d.ids.layer_id, view: d.mode === "replace" ? "behind" : "alone", dir: work.dir });
       if (!cap.ok) throw new errorsMod.ScenarioError(cap.error.type || "Internal", texts.plain(cap.error.message || "After Effects could not capture the frame."));
@@ -568,6 +576,15 @@ function create(ports) {
     try {
       row = await ledger.create(rowFields(d, m, acc, { state: "uploading_inputs" }));
       awaiting = row.local_id;
+      // The key the row was made for is still the one signed in, checked with nothing awaited between here and the
+      // moment the client reads the key for the upload: otherwise the frame is not sent.
+      var still = account.current();
+      if (!still || !acc || still.key_hash !== acc.key_hash) {
+        var moved = new errorsMod.ScenarioError("NotSignedIn", still ? T.not_sent_key_changed : T.not_sent_signed_out);
+        moved.beforeSend = true;
+        moved.notSent = true;
+        throw moved;
+      }
       var up = await assetsMod.uploadReference(client, mine.bytes, API.uploads.name_prefix + row.local_id.slice(0, 8) + ".png");
       if (ref !== mine) throw new errorsMod.ScenarioError("Internal", "The target changed during the upload.");
       mine.asset_id = up.asset_id;
@@ -582,7 +599,7 @@ function create(ports) {
       if (row) {
         awaiting = awaiting === row.local_id ? null : awaiting;
         var c = charges.notSent();
-        ledger.update(row.local_id, { state: "not_sent", error: "Not sent: the reference could not be uploaded.", cu_charged: c.cu_charged, refunded: c.refunded }).catch(function () {});
+        ledger.update(row.local_id, { state: "not_sent", error: e && e.notSent ? e.message : "Not sent: the reference could not be uploaded.", cu_charged: c.cu_charged, refunded: c.refunded }).catch(function () {});
       }
       busy.uploading = false;
       changed();
@@ -717,7 +734,7 @@ function create(ports) {
         used = true;
         await ledger.update(id, patch);
       } else {
-        await ledger.create(rowFields(d, r.model, acc, patch));
+        await ledger.create(rowFields(d, r.model, acc, Object.assign({ kind: r.kind }, patch)));
       }
     } catch (e) {
       // nothing was sent: a row that could not be written says nothing false
@@ -768,6 +785,8 @@ function create(ports) {
       var param = r.model.prompt.param;
       var fields = rowFields(d, r.model, acc, {
         state: "submitting",
+        // the kind of the request that is paid, not the setting, which can change while the target is held
+        kind: r.kind,
         idempotency_key: taken.id,
         fingerprint: fp,
         body_hash: taken.body_hash,
@@ -990,6 +1009,7 @@ function create(ports) {
   // The Jobs screen was opened: failed and blocked rows up to now stop counting in the header, and a failure shown
   // under the button goes.
   function jobsSeen() {
+    listSince = settings.jobs_seen_at;
     settings.jobs_seen_at = now();
     saveSettings();
     var rec = followed ? ledger.get(followed) : null;
@@ -1105,11 +1125,16 @@ function create(ports) {
     return out;
   }
 
-  // The Jobs list: every row that needs the person or is still in flight, then the newest other rows
+  // The Jobs list: every row that needs the person or is still in flight, and every failed or blocked row that ended
+  // since the visit before this one (the rows the header counted when Jobs was opened), then the newest other rows
   // until the list holds JOBS_SHOWN rows. One list, newest first.
   function shownJobs(all) {
+    var since = listSince === null ? settings.jobs_seen_at : listSince;
     var needs = function (x) {
-      return NEEDS_PERSON.indexOf(x.state) >= 0 || ledgerMod.ACTIVE.indexOf(x.state) >= 0;
+      if (NEEDS_PERSON.indexOf(x.state) >= 0 || ledgerMod.ACTIVE.indexOf(x.state) >= 0) return true;
+      if (x.state !== "failed" && x.state !== "blocked") return false;
+      var at = Date.parse(x.finished_at || x.created_at || "");
+      return !(at <= since);
     };
     var room = JOBS_SHOWN - all.filter(needs).length;
     return all.filter(function (x) {
@@ -1193,7 +1218,9 @@ function create(ports) {
         kind: k,
         kinds: models.KINDS.map(function (x) { return { id: x, label: x === "video" ? T.kind_video : T.kind_image, selected: x === k }; }),
         models: models.list(k).map(function (x, i) {
-          return { id: x.id, name: x.name, blurb: x.blurb, recommended: i === 0, selected: !!m && x.id === m.id, price: rows[x.id] && promptLen ? rows[x.id].label : T.price_after_prompt, price_note: rows[x.id] && promptLen ? rows[x.id].note || null : null };
+          // a row priced for another prompt, target or reference shows no price
+          var row = rows[x.id] && promptLen && d.valid && rows[x.id].key === rowKey(d) ? rows[x.id] : null;
+          return { id: x.id, name: x.name, blurb: x.blurb, recommended: i === 0, selected: !!m && x.id === m.id, price: row ? row.label : T.price_after_prompt, price_note: row ? row.note || null : null };
         }),
         prompt: form.prompt,
         reference: refLabel ? { label: refLabel, ticked: form.reference, state: ref ? ref.state : "none", width: ref ? ref.width : null, height: ref ? ref.height : null, caption: targetMod.referenceCaption(d.mode, k, d.covers_frame), warnings: ref ? ref.warnings.slice() : [], error: ref ? ref.error : null, version: ref ? ref.version : 0 } : null

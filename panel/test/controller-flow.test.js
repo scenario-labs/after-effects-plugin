@@ -385,6 +385,28 @@ test("the work folder is removed after a failed upload", async () => {
   assert.ok(w.work.removed.includes("work_1"));
 });
 
+test("a reference unticked while its work folder is being made: the folder is removed and nothing is captured", async () => {
+  const w = createWorld();
+  await w.quoted();
+  let release;
+  const gate = new Promise((r) => (release = r));
+  const make = w.ports.work.make;
+  w.ports.work.make = async () => {
+    await gate;
+    return make();
+  };
+  const tick = w.ctl.setReference(true);
+  await flush();
+  await w.ctl.setReference(false);
+  release();
+  await tick;
+  await w.settle();
+  assert.equal(w.work.made.length, 1);
+  assert.deepEqual(w.work.removed, ["work_1"]);
+  assert.equal(w.host.calls("capture").length, 0);
+  assert.equal(w.enc.calls.length, 0);
+});
+
 test("a new capture drops the previous one's work folder", async () => {
   const w = createWorld();
   await capture(w);

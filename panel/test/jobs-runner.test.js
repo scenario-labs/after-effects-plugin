@@ -448,3 +448,18 @@ test("a timer firing for a row never sends a paid request, whatever state the ro
   assert.equal(w.scenario.posts().length, 0);
 });
 
+
+test("the test clock never goes back: a timer overdue after set() runs at the current time, and what it schedules waits", async () => {
+  const { createClock } = require("./helpers/fakes-jobs.js");
+  const clock = createClock(0);
+  const seen = [];
+  clock.timers.setTimeout(() => {
+    seen.push(clock.now());
+    clock.timers.setTimeout(() => seen.push(clock.now()), 500);
+  }, 500);
+  clock.set(1000);
+  await clock.advance(0);
+  assert.deepEqual(seen, [1000], "the retry waits its 500 ms from now");
+  await clock.advance(500);
+  assert.deepEqual(seen, [1000, 1500]);
+});

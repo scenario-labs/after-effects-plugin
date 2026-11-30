@@ -53,7 +53,8 @@ function createClock(start = START) {
     timers.delete(id);
   }
   // Moves the clock by ms, running each timer that falls due, in order, and
-  // letting its work finish before the next one.
+  // letting its work finish before the next one. The clock never goes back: a
+  // timer that was overdue (after set()) runs at the current time.
   async function advance(ms) {
     const target = t + ms;
     for (;;) {
@@ -61,7 +62,7 @@ function createClock(start = START) {
       for (const [id, tm] of timers) if (tm.at <= target && (!next || tm.at < next[1].at)) next = [id, tm];
       if (!next) break;
       timers.delete(next[0]);
-      t = next[1].at;
+      t = Math.max(t, next[1].at);
       next[1].fn();
       await flush();
     }

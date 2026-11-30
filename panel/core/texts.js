@@ -213,6 +213,8 @@ var T = {
   link_row: "Scenario script in After Effects",
   pref_row: "Allow Scripts to Write Files and Access Network",
   pref_as_of: "(as of the last quit)",
+  // the preference's state in words, beside its dot
+  pref_state: { on: "On", off: "Off", unknown: "Not known" },
   copy_diagnostics: "Copy diagnostics",
   about: "About",
   licence: "Open source, MIT licence.",

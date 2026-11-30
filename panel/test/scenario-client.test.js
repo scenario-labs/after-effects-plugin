@@ -278,3 +278,14 @@ describe("m3: Scenario client", () => {
     await assert.rejects(c2.request("GET", "/a"), (e) => e.scenarioMessage === "no access to [redacted]");
   });
 });
+
+describe("the mock Scenario of these tests", () => {
+  test("a request whose signal is already aborted is refused as fetch refuses it, and is not recorded", async () => {
+    const mock = createMockScenario({ accounts: [] });
+    mock.on("GET", "/v1/a", answers.timeout());
+    const ac = new AbortController();
+    ac.abort();
+    await assert.rejects(mock.fetch(API_BASE + "/a", { method: "GET", signal: ac.signal }), (e) => e.name === "AbortError");
+    assert.equal(mock.requests.length, 0);
+  });
+});

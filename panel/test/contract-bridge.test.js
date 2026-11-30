@@ -39,6 +39,12 @@ function joined() {
     w.host.on(name, (args) => {
       let a = args;
       if (name === "place") {
+        // the controller names the file the fake download completed for this row; only then is it swapped for a
+        // real image file the fake After Effects can read
+        const done = w.disk().find((r) => Array.isArray(r.outputs) && r.outputs.length && r.outputs[0].path);
+        assert.ok(done, "a row holds a downloaded file when Place is called");
+        assert.equal(args.path, done.outputs[0].path);
+        assert.ok(w.dl.files.has(args.path), "the file the controller names is the one the fake download wrote");
         const file = path.join(h.tmp, "result.png");
         fs.writeFileSync(file, signed("result.png", { width: 1920, height: 1080 }));
         a = Object.assign({}, args, { path: file });

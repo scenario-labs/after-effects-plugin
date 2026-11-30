@@ -25,6 +25,7 @@ function mount(doc, win, controller) {
   var modelListOpen = false;
   var diagnosticsShown = false;
   var stopped = false;
+  var wasConfirming = false; // the cost question was open at the last render
   var armed = {}; // job id -> timer, for Mark not sent
   var chosen = {}; // job id -> picked candidate job_id
   var signOutArmed = null;
@@ -85,7 +86,7 @@ function mount(doc, win, controller) {
   var noticeTimer = null;
   function copy(what) {
     Promise.resolve(controller.copy(what)).then(function (ok) {
-      if (!ok) return;
+      if (!ok || stopped) return;
       setText(notice, T.copied);
       if (noticeTimer) win.clearTimeout(noticeTimer);
       noticeTimer = win.setTimeout(function () {
@@ -383,8 +384,9 @@ function mount(doc, win, controller) {
   var linkDot = el("span", { "class": "dot", "aria-hidden": "true" });
   var linkVersion = el("span", { "data-ui": "link-version" });
   var prefDot = el("span", { "class": "dot", "aria-hidden": "true" });
+  var prefState = el("span", { "data-ui": "pref-state" });
   var prefAsOf = el("span", { "class": "small" }, T.pref_as_of);
-  add(linkRow, add(el("p"), el("span", null, T.link_row + " "), linkDot, linkVersion), add(el("p"), el("span", null, T.pref_row + " "), prefDot, prefAsOf));
+  add(linkRow, add(el("p"), el("span", null, T.link_row + " "), linkDot, linkVersion), add(el("p"), el("span", null, T.pref_row + " "), prefDot, prefState, prefAsOf));
 
   var diagBox = el("div", { "class": "group" });
   var diagText = el("textarea", { readonly: "readonly", rows: "8", "aria-label": T.copy_diagnostics, "data-ui": "diagnostics", spellcheck: "false" });
@@ -501,6 +503,8 @@ function mount(doc, win, controller) {
     modelBtn.disabled = off;
     show(modelList, modelListOpen && !off);
     if (!changedSig(modelList, list)) return;
+    // a model row that has the focus gets it back once the list is rebuilt (a price came in)
+    var focused = doc.activeElement && doc.activeElement.parentNode === modelList ? doc.activeElement.getAttribute("data-ui") : null;
     clear(modelList);
     list.forEach(function (m) {
       var b = button("", "model-" + m.id, function () {
@@ -515,6 +519,7 @@ function mount(doc, win, controller) {
         m.price_note ? el("span", { "class": "small", "data-ui": "price-note" }, m.price_note) : null
       );
       modelList.appendChild(b);
+      if (focused && focused === "model-" + m.id) b.focus();
     });
   }
 
@@ -613,6 +618,11 @@ function mount(doc, win, controller) {
       setText(confirmBtn, v.confirm.action);
     }
     confirmBtn.disabled = off || !confirming;
+    // The cost question takes the focus when it opens (on Cancel, the safe answer) and gives it back to the button
+    // when it closes, if the focus was in it.
+    if (confirming && !wasConfirming) cancelBtn.focus();
+    if (!confirming && wasConfirming && (doc.activeElement === cancelBtn || doc.activeElement === confirmBtn || !doc.activeElement || doc.activeElement === doc.body) && !generateBtn.disabled) generateBtn.focus();
+    wasConfirming = confirming;
     show(lastBox, !!v.last);
     setText(lastLine, v.last ? v.last.line : "");
     setText(undoLine, v.last && v.last.undo ? v.last.undo : "");
@@ -754,6 +764,8 @@ function mount(doc, win, controller) {
     linkDot.className = "dot " + (s.bridge_ok ? "ok" : "off");
     setText(linkVersion, v.link.version ? " " + v.link.version : "");
     prefDot.className = "dot " + (s.pref === true ? "ok" : s.pref === false ? "off" : "idle");
+    // the state in words too: the dot's colour is not read out and not seen by everyone
+    setText(prefState, " " + (s.pref === true ? T.pref_state.on : s.pref === false ? T.pref_state.off : T.pref_state.unknown) + " ");
     show(prefAsOf, !s.bridge_ok);
     show(diagText, diagnosticsShown);
     if (diagnosticsShown) {
@@ -832,6 +844,13 @@ function mount(doc, win, controller) {
       stopped = true;
       if (timer) win.clearTimeout(timer);
       timer = null;
+      // the page's own short-lived timers: nothing updates a stopped page
+      if (signOutArmed) win.clearTimeout(signOutArmed);
+      signOutArmed = null;
+      if (noticeTimer) win.clearTimeout(noticeTimer);
+      noticeTimer = null;
+      for (var id in armed) if (Object.prototype.hasOwnProperty.call(armed, id)) win.clearTimeout(armed[id]);
+      armed = {};
       revokeThumb();
     }
   };

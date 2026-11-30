@@ -108,6 +108,9 @@ const NOT_PAYING = {
   "the reference capture and upload click path without the second click": async (w) => {
     await w.ctl.setReference(true);
     await w.settle();
+    await w.ctl.generate();
+    await w.settle();
+    assert.equal(w.uploads().length, 1, "the first click uploaded the reference");
   }
 };
 
@@ -230,6 +233,25 @@ test("two generate clicks without waiting send one paid request", async () => {
   await Promise.all([a, b]);
   await w.settle();
   assert.equal(w.paid().length, 1);
+});
+
+test("the kind changed while the target is held: the row records the kind of the request that was paid", async () => {
+  const w = await quotedWorld();
+  let release;
+  const gate = new Promise((r) => (release = r));
+  w.host.on("hold", async () => {
+    await gate;
+    return { ok: true, result: { token: "holdtoken_TEST0001" } };
+  });
+  const click = w.ctl.generate();
+  await flush();
+  w.ctl.setKind("video");
+  release();
+  await click;
+  await w.settle();
+  assert.equal(w.paid().length, 1);
+  assert.equal(w.paid()[0].path, "/v1/generate/custom/" + modelsData.image[0].id);
+  assert.equal(diskRow(w).kind, "image");
 });
 
 test("generate then confirm send one paid request", async () => {
@@ -509,6 +531,36 @@ test("unticking the reference after the upload turns the awaiting row not sent",
   await w.ctl.setReference(false);
   await w.settle();
   assert.equal(diskRow(w).state, "not_sent");
+  assert.equal(w.paid().length, 0);
+});
+
+test("another key saved while the upload's row is being written: the frame is not sent with the new key, and the row is not sent", async () => {
+  const w = createWorld();
+  await w.quoted();
+  await w.ctl.setReference(true);
+  await w.settle();
+  // The first write of a job row waits until the test releases it.
+  let release;
+  const gate = new Promise((r) => (release = r));
+  const orig = w.data.host.writeDataAtomic;
+  let held = false;
+  w.data.host.writeDataAtomic = async (name, text) => {
+    if (!held && /^jobs\//.test(name)) {
+      held = true;
+      await gate;
+    }
+    return orig(name, text);
+  };
+  const click = w.ctl.generate();
+  await flush();
+  w.mock.accounts.push({ key: KEY2, secret: SECRET2, projects: [projectRecord(KEY2)] });
+  assert.equal((await w.ctl.saveAndTest(KEY2, SECRET2)).ok, true);
+  release();
+  await click;
+  await w.settle(600);
+  assert.equal(w.uploads().length, 0, "no upload left with either key");
+  assert.equal(diskRow(w).state, "not_sent");
+  assert.equal(diskRow(w).error, T.not_sent_key_changed);
   assert.equal(w.paid().length, 0);
 });
 

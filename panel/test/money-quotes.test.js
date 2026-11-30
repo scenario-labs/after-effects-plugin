@@ -297,9 +297,12 @@ test("quotes older than ten minutes are forgotten at the next check, and forget(
   const s = setup();
   const q = await s.quotes.check(s.req());
   await s.clock.advance(10 * 60 * 1000 + 1);
-  await s.quotes.check(s.req());
+  const live = await s.quotes.check(s.req());
   assert.equal(s.quotes.get(q.id), null);
   assert.equal(s.quotes.refusal(q.id, s.fp()), "unknown");
+  assert.ok(s.quotes.get(live.id), "the new quote is kept");
+  assert.equal(s.quotes.refusal(live.id, s.fp()), null, "and usable");
   s.quotes.forget();
-  assert.equal(s.quotes.refusal(q.id, s.fp()), "unknown");
+  assert.equal(s.quotes.get(live.id), null);
+  assert.equal(s.quotes.refusal(live.id, s.fp()), "unknown");
 });
