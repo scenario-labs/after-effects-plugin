@@ -187,16 +187,24 @@ jobs:
           version: ${{ steps.release.outputs.version }}
         run: |
           set -euo pipefail
+          # GitHub stores release assets without spaces: the zip the release
+          # workflow uploads as "Scenario for After Effects X.Y.Z.zip" is the
+          # asset Scenario.for.After.Effects.X.Y.Z.zip. The site serves it
+          # under the release's own name, which its .zip.sha256 line and the
+          # install steps use.
           file="Scenario for After Effects $version.zip"
+          asset="${file// /.}"
           dir="$RUNNER_TEMP/release"
           mkdir -p "$dir" "$RUNNER_TEMP/site/download"
-          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$dir" --pattern "$file" --pattern "$file.sha256"
-          grep -qxE "[0-9a-f]{64}  $file" "$dir/$file.sha256" || { echo "::error::$file.sha256 does not name $file"; exit 1; }
-          (cd "$dir" && sha256sum -c "$file.sha256")
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$dir" --pattern "$asset" --pattern "$asset.sha256"
+          want="$(sed -n "s/^\([0-9a-f]\{64\}\)  $file\$/\1/p" "$dir/$asset.sha256")"
+          [ -n "$want" ] || { echo "::error::$asset.sha256 does not name $file"; exit 1; }
+          [ "$(sha256sum "$dir/$asset" | cut -d' ' -f1)" = "$want" ] || { echo "::error::$asset does not match its SHA-256"; exit 1; }
           # Built by this repository's release workflow from the tagged commit.
-          gh attestation verify "$dir/$file" --repo "$GITHUB_REPOSITORY" \
+          gh attestation verify "$dir/$asset" --repo "$GITHUB_REPOSITORY" \
             --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release-please.yml"
-          cp "$dir/$file" "$dir/$file.sha256" "$RUNNER_TEMP/site/download/"
+          cp "$dir/$asset" "$RUNNER_TEMP/site/download/$file"
+          cp "$dir/$asset.sha256" "$RUNNER_TEMP/site/download/$file.sha256"
           printf '{ "version": "%s" }\n' "$version" > "$RUNNER_TEMP/site/download/latest.json"
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
