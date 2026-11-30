@@ -92,11 +92,11 @@ The bridge runs only as the copy in After Effects' Startup scripts folder, polls
 
 ## The site
 
-`site/` is the static page for after-effects.scenario.com: `index.html`, the handbook page under `handbook/` (the chapters of `docs/USER_GUIDE.md`), and `media/` (the three films, the step clips, screenshots, the guide as a PDF with its page pictures, one 3D model and its viewer). Both pages are single files with their styles and script inside; the only requests to another host are the fonts. It is assembled outside this repository for now, from the finished films and takes, so a change to `docs/USER_GUIDE.md` reaches the handbook page only at the next build of the site by the maintainers.
+`site/` is the static page for after-effects.scenario.com: `index.html`, the handbook page under `handbook/` (the chapters of `docs/USER_GUIDE.md`), and `media/` (the three films, the step clips, screenshots, the guide as a PDF with its page pictures, one 3D model and its viewer). Both pages are single files with their styles and script inside; the only requests to another host are the fonts [C395]. It is assembled outside this repository for now, from the finished films and takes, so a change to `docs/USER_GUIDE.md` reaches the handbook page only at the next build of the site by the maintainers.
 
-- **The release switch.** Everything about getting the plugin (the download buttons, the version, the changelog and repository links) carries `data-release` and stays hidden while `<html data-released="false">`. Do not turn it on before a release exists.
+- **The release switch.** Everything about getting the plugin (the download buttons, the version, the changelog and repository links) carries `data-release` and stays hidden while `<html data-released="false">`, and the page search leaves it out [C396]. The handbook's chapters, copied from the guide, keep the version their examples name. Do not turn it on before a release exists.
 - **No CNAME file.** The maintainers set the domain in the repository's settings.
-- **Before publishing:** `python3 tools/site_check.py` (every file a page names exists, the release switch is off, no leftovers, no file over 50 MB, no long dash, no home folder path). `.github/workflows/pages.yml` runs it, then publishes `site/` to GitHub Pages; it runs by hand only, from `main`, on the maintainers' word.
+- **Before publishing:** `python3 tools/site_check.py` (every file a page names exists, the release switch is off, no leftovers, no file over 50 MB, no long dash, no home folder path). `.github/workflows/pages.yml` runs it, then publishes `site/` to GitHub Pages; it runs by hand only, from `main`, on the maintainers' word, and has not been run yet [C397].
 - The films are drafts: a setup action is sometimes shown as a finished state with a caption, and they will be replaced when new takes are recorded.
 
 ## Packaging a release
@@ -112,7 +112,7 @@ Every checkable fact in README.md, AGENTS.md, PRIVACY.md, SECURITY.md, docs/USER
     python3 tools/claims.py --check     exit 0 when the table and the documents agree
     python3 tools/claims.py --count     claims per label
 
-A "tested offline" row names the test file in backticks and the test title in double quotes, found word for word in that file (a Python test by its function name). A "verified live" row must name a file under `evidence/` or `tests/live/`. The records under `evidence/` are kept by the maintainers outside this repository: in a clone without that folder the check takes such a path as named and reads nothing from it. A "not tested" row says in words what was read or not done. Ids C1 to C199 belong to the guide and are all used; C200 to C299 belong to PRIVACY.md and SECURITY.md; new ids of any document continue after the highest (C394 on 2026-11-26). Reuse an id only for the same claim; never renumber. When a test is renamed, run the check: it names every row that lost its evidence.
+A "tested offline" row names the test file in backticks and the test title in double quotes, found word for word in that file (a Python test by its function name). A "verified live" row must name a file under `evidence/` or `tests/live/`. The records under `evidence/` are kept by the maintainers outside this repository: in a clone without that folder the check takes such a path as named and reads nothing from it. A "not tested" row says in words what was read or not done. Ids C1 to C199 belong to the guide and are all used; C200 to C299 belong to PRIVACY.md and SECURITY.md; new ids of any document continue after the highest (C397 on 2026-11-30). Reuse an id only for the same claim; never renumber. When a test is renamed, run the check: it names every row that lost its evidence.
 
 ## What agents and people read since round 4
 

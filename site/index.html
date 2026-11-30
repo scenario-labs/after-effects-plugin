@@ -265,6 +265,7 @@ dl.terms dd { margin: 0; }
 .wipe .line { position: absolute; top: 0; bottom: 0; left: var(--cut, 50%); width: 2px; background: #fff; transform: translateX(-1px); box-shadow: 0 0 12px rgba(0,0,0,.35); pointer-events: none; }
 .wipe .knob { position: absolute; top: 50%; left: var(--cut, 50%); width: 40px; height: 40px; transform: translate(-50%, -50%); border-radius: 50%; background: var(--bg); display: grid; place-items: center; font: 600 .875rem var(--mono); color: var(--primary); pointer-events: none; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
 .wipe input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
+.wipe:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 /* notes: one label, one or two sentences */
 .note { border: 1px solid var(--border); border-left: 3px solid var(--primary-light); background: var(--card); padding: .75rem 1rem; border-radius: 0 var(--radius) var(--radius) 0; margin: 1.1rem 0 1.2rem; }
@@ -1458,10 +1459,12 @@ function pageBehind(dialog, on) {
   // Search: sections and sub-sections of this page, "/" to focus.
   var q = document.getElementById("q"), box = document.getElementById("search"), panel = document.getElementById("q-panel");
   var list = document.getElementById("q-results"), status = document.getElementById("q-status");
+  var unreleased = document.documentElement.getAttribute("data-released") === "false";
   var idx = [], INLINE = /^(A|B|STRONG|EM|I|CODE|KBD|MARK|SMALL|SPAN|BR)$/;
   function words(n) {
     if (n.nodeType === 3) return n.nodeValue;
     if (n.nodeType !== 1 || n.hidden || n.tagName === "SCRIPT" || n.tagName === "svg" || n.tagName === "VIDEO") return " ";
+    if (unreleased && n.hasAttribute("data-release")) return " ";
     var t = "";
     for (var c = n.firstChild; c; c = c.nextSibling) t += words(c);
     return INLINE.test(n.tagName) && !/\b(k|lab)\b/.test(n.className) ? t : " " + t + " ";
@@ -1499,7 +1502,7 @@ function pageBehind(dialog, on) {
   }
   function run() {
     var v = q.value.trim().toLowerCase().replace(/\s+/g, " ");
-    if (!v) { list.innerHTML = ""; status.textContent = ""; close(); return; }
+    if (!v) { hits = []; sel = -1; list.innerHTML = ""; status.textContent = ""; close(); return; }
     var ws = v.split(" ");
     hits = [];
     idx.forEach(function (e, i) {
@@ -1598,11 +1601,12 @@ function pageBehind(dialog, on) {
   if (tabs.length) showFilm(tabs[0].getAttribute("data-film"), false);
 
   // Step clips and the loops in carousels: muted loops that play while in view and pause out of
-  // it. With reduced motion they wait for the viewer's own play. A clip the viewer paused stays paused.
+  // it. With reduced motion they wait for the viewer's own play. A clip the viewer paused stays paused;
+  // the loops show their controls, so any of them can be paused.
   var clips = [].slice.call(document.querySelectorAll("figure.clip video, video[data-loop]"));
   clips.forEach(function (v) {
     v.muted = true;
-    if (still.matches && v.hasAttribute("data-loop")) v.controls = true;
+    if (v.hasAttribute("data-loop")) v.controls = true;
     v.addEventListener("pause", function () { if (!v._auto) v._held = true; v._auto = false; });
     v.addEventListener("play", function () { v._held = false; pauseFilms(null); });
   });

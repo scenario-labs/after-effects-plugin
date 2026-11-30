@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.repository == 'scenario-labs/aftereffects-plugin' && github.ref == 'refs/heads/main'
+    if: github.repository == 'scenario-labs/after-effects-plugin' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
