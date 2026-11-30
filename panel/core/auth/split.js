@@ -56,12 +56,14 @@ function looksLikePair(value) {
   return typeof value === "string" && /[:\s]/.test(value.trim());
 }
 
-// A typed or pasted key or secret, trimmed. Null when empty or when it holds
-// whitespace inside (not a key or a secret).
+// A typed or pasted key or secret, trimmed. Null when empty, longer than 512
+// characters, or when it holds whitespace inside (not a key or a secret). The
+// limit is the one account.js reads a saved pair back with, so a pair that is
+// saved always signs in again at the next start.
 function cleanPart(value) {
   if (typeof value !== "string") return null;
   var v = value.trim();
-  return v && /^\S+$/.test(v) ? v : null;
+  return /^\S{1,512}$/.test(v) ? v : null;
 }
 
 module.exports = { splitPair: splitPair, looksLikePair: looksLikePair, cleanPart: cleanPart };

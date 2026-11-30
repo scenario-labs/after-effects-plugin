@@ -126,10 +126,13 @@ describe("m3: job and asset reads", () => {
     assert.deepEqual(out.jobs.map((j) => [j.job_id, j.status]), [["job_A", "succeeded"], ["job_B", "failed"]]);
     assert.equal(out.next, "tok2");
     assert.deepEqual(mock.requests[0].query, { pageSize: String(API.jobs.page_size), createdAfter: "2026-11-26T09:50:00.000Z", paginationToken: "tok1" });
-    mock.on("GET", "/v1/jobs", answers.ok({ jobs: "no", nextPaginationToken: "" }));
-    assert.deepEqual(await jobsApi.listJobs(client), { jobs: [], next: null });
-    mock.on("GET", "/v1/jobs", answers.notJson(200));
-    assert.deepEqual(await jobsApi.listJobs(client, { page_size: 7 }), { jobs: [], next: null });
+    mock.on("GET", "/v1/jobs", answers.ok({ jobs: [], nextPaginationToken: "" }));
+    assert.deepEqual(await jobsApi.listJobs(client), { jobs: [], next: null }, "an empty list is a list");
+    // An answer with no list is no look-up, never an empty one.
+    for (const bad of [answers.ok({ jobs: "no", nextPaginationToken: "" }), answers.ok({}), answers.notJson(200)]) {
+      mock.on("GET", "/v1/jobs", bad);
+      await assert.rejects(jobsApi.listJobs(client, { page_size: 7 }), (e) => e.type === "Internal" && /no list of jobs/.test(e.message));
+    }
     assert.equal(mock.requests[mock.requests.length - 1].search, "?pageSize=7");
   });
 

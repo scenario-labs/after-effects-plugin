@@ -55,6 +55,9 @@ describe("m3: pasted key parser", () => {
   test("cleanPart trims a typed key or secret and refuses empty values or values with whitespace inside", () => {
     assert.equal(split.cleanPart(`  ${K}\n`), K);
     for (const v of ["", "  ", "two words", "a\tb", "a\nb", null, 5]) assert.equal(split.cleanPart(v), null, JSON.stringify(v));
+    // the limit a saved pair is read back with (account.js), so a saved pair always loads again
+    assert.equal(split.cleanPart("k".repeat(512)), "k".repeat(512));
+    assert.equal(split.cleanPart("k".repeat(513)), null);
   });
 
   test("a URL pasted by mistake splits at its scheme's colon today, as recorded for the open question below", () => {

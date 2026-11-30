@@ -36,14 +36,19 @@ function priceCheckPath(modelId) {
   return "/generate/custom/" + modelId;
 }
 
+function named(v) {
+  return typeof v === "string" && v !== "";
+}
+
+// A job id in a price answer, "unknown" when the answer names a job without a usable id, or null.
 function jobIdIn(body) {
   if (!body || typeof body !== "object") return null;
   var job = body.job;
-  if (job && typeof job === "object" && typeof job.jobId === "string") return job.jobId;
-  if (job && typeof job === "object" && typeof job.id === "string") return job.id;
-  if (typeof body.jobId === "string") return body.jobId;
-  if (typeof body.job_id === "string") return body.job_id;
-  if (job) return "unknown";
+  if (job && typeof job === "object" && named(job.jobId)) return job.jobId;
+  if (job && typeof job === "object" && named(job.id)) return job.id;
+  if (named(body.jobId)) return body.jobId;
+  if (named(body.job_id)) return body.job_id;
+  if (job || typeof body.jobId === "string" || typeof body.job_id === "string") return "unknown";
   return null;
 }
 

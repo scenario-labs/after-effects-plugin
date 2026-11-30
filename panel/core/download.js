@@ -108,6 +108,10 @@ function createDownloader(o) {
     return e;
   }
 
+  // A number per download attempt of this panel: two attempts in the same millisecond for ids with the same
+  // tail still get two partial files.
+  var attempts = 0;
+
   // Downloads one asset of a job. Resolves { path, ext, bytes, in_project }.
   // rec: { kind }. onAttempt(n) reports each attempt.
   async function download(rec, assetId, projectDir, onAttempt) {
@@ -122,7 +126,7 @@ function createDownloader(o) {
         var info = await jobsApi.getAsset(o.client, assetId);
         if (!allowed(info.url)) throw final("ResultUnreachable", "Stored on a host this plugin can't reach.");
         var where = await folderFor(kind, projectDir);
-        part = o.path.join(where.dir, ".scenario-" + tail6(assetId) + "-" + now() + ".part");
+        part = o.path.join(where.dir, ".scenario-" + tail6(assetId) + "-" + now() + "-" + ++attempts + ".part");
         var found = null;
         var got = await o.net.download(info.url, part, {
           origins: origins,

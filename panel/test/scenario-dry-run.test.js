@@ -86,7 +86,11 @@ describe("m3: price checks", () => {
       [{ job_id: "job_TEST4" }, "job_TEST4"],
       [{ job: {}, creativeUnitsCost: 2 }, null],
       [{ job: "job_TEST5", creativeUnitsCost: 2 }, null],
-      [{ job: { jobId: 5 }, creativeUnitsCost: 2 }, null]
+      [{ job: { jobId: 5 }, creativeUnitsCost: 2 }, null],
+      [{ job: { jobId: "", id: "job_TEST6" }, creativeUnitsCost: 1 }, "job_TEST6"],
+      [{ job: { jobId: "", id: "" }, creativeUnitsCost: 1 }, null],
+      [{ jobId: "", creativeUnitsCost: 1 }, null],
+      [{ job_id: "", creativeUnitsCost: 1 }, null]
     ];
     for (const [body, id] of cases) {
       assert.throws(() => dryRun.classify({ status: 200, body }), (e) => {

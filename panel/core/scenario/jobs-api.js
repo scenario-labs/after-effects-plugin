@@ -112,8 +112,10 @@ async function listJobs(client, o) {
   if (o.created_after) query.createdAfter = o.created_after;
   if (o.page_token) query.paginationToken = o.page_token;
   var res = await client.request("GET", API.jobs.path, { query: query });
-  var body = res.body && typeof res.body === "object" ? res.body : {};
-  var rows = Array.isArray(body.jobs) ? body.jobs : [];
+  var body = res.body && typeof res.body === "object" ? res.body : null;
+  // An answer with no list is no look-up: an empty list must mean Scenario listed nothing.
+  if (!body || !Array.isArray(body.jobs)) throw new errorsMod.ScenarioError("Internal", "Scenario's job list answer had no list of jobs.");
+  var rows = body.jobs;
   var out = [];
   for (var i = 0; i < rows.length; i++) {
     try {

@@ -95,7 +95,14 @@ function createAccount(o) {
   async function load() {
     pair = null;
     info = null;
-    var index = parse(await o.files.readDataText(FILE));
+    var text = null;
+    try {
+      text = await o.files.readDataText(FILE);
+    } catch (e) {
+      // a pointer that is a link, a folder or too large to read is no saved account
+      text = null;
+    }
+    var index = parse(text);
     if (!index || typeof index.key_hash !== "string" || !/^[0-9a-f]{64}$/.test(index.key_hash)) return current();
     var value = null;
     try {

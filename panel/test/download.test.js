@@ -174,6 +174,9 @@ test("a file over the size cap stops while streaming, is not retried, and leaves
 
 test("a dropped connection is tried three times with a fresh link each time, waiting 1 s then 3 s, and every part file is removed", async () => {
   const s = setup();
+  // each read of the asset record gives another signed link: each attempt must use the one just read
+  let reads = 0;
+  s.scenario.assets.set("asset_res1", () => CDN + "&n=" + ++reads);
   s.net.answers.push({ bytes: fileOf(HEAD.png(), 4096), chunk: 512, cutAt: 1024 });
   const attempts = [];
   await assert.rejects(
@@ -183,6 +186,7 @@ test("a dropped connection is tried three times with a fresh link each time, wai
   assert.deepEqual(attempts, [1, 2, 3]);
   assert.deepEqual(s.sleeps, [1000, 3000]);
   assert.equal(s.scenario.calls.filter((c) => c.path === "/assets/asset_res1").length, 3);
+  assert.deepEqual(s.net.calls.map((c) => c.url), [CDN + "&n=1", CDN + "&n=2", CDN + "&n=3"]);
   assert.deepEqual(parts(s), []);
   assert.equal(s.files.log.filter((l) => l[0] === "remove").length, 3);
 });
@@ -254,5 +258,14 @@ test("the part file is named in the target folder with the tail and the time, so
   const s = setup();
   s.net.answers.push({ bytes: fileOf(HEAD.png()) });
   await s.d.download({ kind: "image" }, "asset_res1", "/p");
-  assert.equal(s.net.calls[0].part, "/p/Scenario/image/20261126/.scenario-etres1-" + START + ".part");
+  assert.equal(s.net.calls[0].part, "/p/Scenario/image/20261126/.scenario-etres1-" + START + "-1.part");
+});
+
+test("two downloads of ids with the same tail in the same millisecond get two partial files", async () => {
+  const s = setup();
+  s.scenario.assets.set("asset_zzetres1", CDN);
+  s.net.answers.push({ bytes: fileOf(HEAD.png()) });
+  await Promise.all([s.d.download({ kind: "image" }, "asset_res1", "/p"), s.d.download({ kind: "image" }, "asset_zzetres1", "/p")]);
+  assert.equal(s.net.calls.length, 2);
+  assert.notEqual(s.net.calls[0].part, s.net.calls[1].part);
 });

@@ -139,7 +139,8 @@ function createLedger(o) {
     }
   }
 
-  // Writes are serialized per record, so two updates never interleave.
+  // Writes are serialized per record, so two updates never interleave. Resolves the revision this write
+  // committed, never a later one still waiting for its own write.
   function write(rec) {
     var id = rec.local_id;
     var text = JSON.stringify(rec);
@@ -153,7 +154,7 @@ function createLedger(o) {
     );
     return next.then(function (ok) {
       if (ok === false) throw new Error("the job record could not be written");
-      return copy(rec);
+      return JSON.parse(text);
     });
   }
 
@@ -190,7 +191,8 @@ function createLedger(o) {
       // left on disk: one bad file never stops the others from loading.
       var text = await readOrNull(DIR + "/" + id + ".json");
       // A write cut between the temporary file and the rename leaves the
-      // newer record in the temporary file: the higher revision wins.
+      // newer record in the temporary file: the higher revision of the
+      // copies that pass the checks wins.
       var tmp = await readOrNull(DIR + "/" + id + ".json.tmp");
       var rec = null;
       var pick = [text, tmp];
@@ -198,12 +200,12 @@ function createLedger(o) {
         if (!pick[p]) continue;
         try {
           var v = JSON.parse(pick[p]);
-          if (v && v.local_id === id && typeof v.state === "string" && (!rec || (v.revision || 0) > (rec.revision || 0))) rec = v;
+          if (v && v.local_id === id) v = sane(v, o.importsDir);
+          if (v && v.local_id === id && (!rec || (v.revision || 0) > (rec.revision || 0))) rec = v;
         } catch (e) {
           // an unreadable copy is skipped
         }
       }
-      rec = sane(rec, o.importsDir);
       if (!rec) {
         log("jobs: a record was skipped (unreadable)");
         continue;

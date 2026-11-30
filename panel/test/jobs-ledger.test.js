@@ -211,6 +211,42 @@ test("a main file at revision 3 with a whole temporary copy at revision 4 loads 
   assert.equal(ledger.get(ID(2)).progress, 0.6, "revision 4 from the main file");
 });
 
+test("a newer temporary copy that fails the checks never hides a valid record", async () => {
+  const data = createDataFolder();
+  const good = onDisk(data, ID(1), { state: "queued", job_id: "job_one", revision: 4 });
+  data.files.set("jobs/" + ID(1) + ".json.tmp", JSON.stringify({ ...good, revision: 5, state: "no_such_state" }));
+  const { ledger } = open(data);
+  await ledger.load();
+  assert.equal(ledger.get(ID(1)).state, "queued", "the valid main file is kept");
+  assert.equal(ledger.get(ID(1)).job_id, "job_one");
+});
+
+test("an update resolves the revision its own write committed, even when a later update changed the row meanwhile", async () => {
+  const data = createDataFolder();
+  const { ledger } = open(data);
+  const rec = await ledger.create(paidFields());
+  let release;
+  const gate = new Promise((r) => (release = r));
+  const orig = data.host.writeDataAtomic;
+  let held = false;
+  data.host.writeDataAtomic = async (name, text) => {
+    if (!held) {
+      held = true;
+      await gate;
+    }
+    return orig(name, text);
+  };
+  const first = ledger.update(rec.local_id, { state: "queued", job_id: "job_one" });
+  const second = ledger.update(rec.local_id, { state: "generating", progress: 0.5 });
+  release();
+  const a = await first;
+  const b = await second;
+  assert.equal(a.state, "queued");
+  assert.equal(a.revision, 2);
+  assert.equal(b.state, "generating");
+  assert.equal(b.revision, 3);
+});
+
 test("a record with only a temporary copy (the first write stopped before the rename) is read back", async () => {
   const data = createDataFolder();
   data.files.set("jobs/" + ID(1) + ".json.tmp", JSON.stringify({ local_id: ID(1), revision: 1, ...paidFields() }));
@@ -462,8 +498,11 @@ test("updating a row that does not exist is refused", async () => {
 test("the ledger holds no key, secret or signed link: only the key's hash", async () => {
   const data = createDataFolder();
   const { ledger } = open(data);
-  await ledger.create(paidFields());
+  // The hash is a real SHA-256 here, so no part of the stored text may name the key.
+  const rec = await ledger.create(paidFields({ key_hash: hashText("api_TESTKEY000") }));
+  await ledger.update(rec.local_id, { state: "ready", job_id: "job_one", outputs: [{ asset_id: "asset_res1", path: "/plugin/imports/2026-11-26-image-etres1.png", state: "saved" }] });
   const text = [...data.files.values()].join("");
-  assert.equal(/api_TESTKEY000(?!")/.test(text.replace("keyhash_api_TESTKEY000", "")), false);
+  assert.equal(text.includes("api_TESTKEY"), false);
+  assert.equal(text.includes("Signature="), false);
   assert.equal(/https?:\/\//.test(text), false);
 });

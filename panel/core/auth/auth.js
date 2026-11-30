@@ -116,6 +116,12 @@ function createAuth(o) {
     return out;
   }
 
+  // hooks.saved: the requests read the saved pair when they leave (Test connection), so a sign-out that ends
+  // between them stops the next one; otherwise they carry the pasted pair (Save and test).
+  function sent(pair, hooks) {
+    return hooks && hooks.saved ? undefined : pair;
+  }
+
   async function listProjects(pair, hooks) {
     var cfg = API.sign_in.projects;
     var all = [];
@@ -123,7 +129,7 @@ function createAuth(o) {
     for (var page = 0; page < cfg.max_pages; page++) {
       var query = { pageSize: String(cfg.page_size) };
       if (pageToken) query.paginationToken = pageToken;
-      var res = await client.request("GET", cfg.path, { query: query, credentials: pair, onWait: hooks.onWait });
+      var res = await client.request("GET", cfg.path, { query: query, credentials: sent(pair, hooks), onWait: hooks.onWait });
       var body = res.body;
       if (!body || !Array.isArray(body.projects)) break;
       all = all.concat(body.projects);
@@ -141,7 +147,7 @@ function createAuth(o) {
     var first = null;
     onStep(1, STEPS);
     try {
-      await client.request("GET", API.sign_in.auth_check.path, { query: API.sign_in.auth_check.query, credentials: pair, onWait: hooks.onWait });
+      await client.request("GET", API.sign_in.auth_check.path, { query: API.sign_in.auth_check.query, credentials: sent(pair, hooks), onWait: hooks.onWait });
     } catch (e) {
       first = e;
     }
@@ -211,7 +217,7 @@ function createAuth(o) {
     var pair = account.credentials();
     var c = account.current();
     if (!pair || !c) return fail("not_signed_in", null);
-    var out = await check(pair, hooks);
+    var out = await check(pair, Object.assign({}, hooks, { saved: true }));
     if (!out.ok) {
       log("test connection: " + out.type);
       return out;

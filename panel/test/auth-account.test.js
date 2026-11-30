@@ -61,7 +61,8 @@ describe("m3: saved key", () => {
       ["an entry that is not JSON", (s, f) => { f.files.set(accountMod.FILE, JSON.stringify({ v: 1, key_hash: hashOf(p.key) })); s.entries.set(hashOf(p.key), "x"); }],
       ["an entry for another key", (s, f) => { f.files.set(accountMod.FILE, JSON.stringify({ v: 1, key_hash: hashOf(p.key) })); s.entries.set(hashOf(p.key), JSON.stringify({ key: "api_TESTOTHER", secret: "secret_TESTX" })); }],
       ["a secret with a space", (s, f) => { f.files.set(accountMod.FILE, JSON.stringify({ v: 1, key_hash: hashOf(p.key) })); s.entries.set(hashOf(p.key), JSON.stringify({ key: p.key, secret: "a b" })); }],
-      ["a store that cannot be read", (s, f) => { f.files.set(accountMod.FILE, JSON.stringify({ v: 1, key_hash: hashOf(p.key) })); s.fail.get = true; }]
+      ["a store that cannot be read", (s, f) => { f.files.set(accountMod.FILE, JSON.stringify({ v: 1, key_hash: hashOf(p.key) })); s.fail.get = true; }],
+      ["an account file the data folder refuses to read (a link, a folder, too large)", (s, f) => { s.entries.set(hashOf(p.key), JSON.stringify({ key: p.key, secret: p.secret })); f.readDataText = async () => { throw new Error("A data file is not a plain file of a size this panel reads."); }; }]
     ];
     for (const [label, prepare] of cases) {
       const { store, files, account } = setup();

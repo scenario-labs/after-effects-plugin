@@ -203,6 +203,21 @@ describe("m3: sign-in", () => {
     assert.equal(s.auth.status().signed_in, true);
   });
 
+  test("a sign-out that ends during Test connection stops it before its second request: no request carries the removed key", async () => {
+    const p = newKeyPair();
+    const s = setup({ accounts: [withProjects(p, { id: "project_A", name: "A" })] });
+    await s.auth.saveAndTest(p.key, p.secret);
+    const before = s.mock.requests.length;
+    let signingOut = null;
+    // the sign-out starts once the first read is answered; the second read finds no saved key
+    const out = await s.auth.testConnection({ onStep: (n) => { if (n === 2) signingOut = s.auth.signOut(); } });
+    await signingOut;
+    assert.equal(s.auth.status().signed_in, false);
+    assert.equal(out.ok, false);
+    assert.equal(out.state, "not_signed_in");
+    assert.equal(s.mock.requests.length - before, 1, "only the first read left");
+  });
+
   test("Sign out removes the key from the store and the panel, and status names no key, secret or project id", async () => {
     const p = newKeyPair();
     const s = setup({ accounts: [withProjects(p, { id: "project_A", name: "A" })] });
