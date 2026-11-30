@@ -97,7 +97,8 @@
             return out;
         };
 
-        // ---- hold: keep the comp of the click under a token, so a result lands there whatever the project's path becomes
+        // ---- hold: keep the comp of the click under a token, so a result lands there, also after a first save of an untitled
+        // project. A Save As of a saved project renews the project token, so the held comp is then refused (docs/KNOWN_LIMITATIONS.md)
         SCN.ptools.hold = function (args) {
             var c = SCN.core.itemById(args.comp_id), token;
             if (!(c instanceof CompItem)) { gone("CompGone"); }
