@@ -120,6 +120,24 @@ def test_a_result_is_read_under_a_cap_and_never_through_a_link(tmp_path):
     assert mb.result(id)["error"]["type"] == "Internal"
 
 
+def test_a_result_published_between_the_read_and_the_look_is_read_not_called_unreadable(tmp_path, monkeypatch):
+    mb = Mailbox(str(tmp_path / "m"))
+    mb.ensure()
+    id = mb.new_id()
+    real, reads = mailbox.read_json, []
+
+    def late(path, cap):
+        reads.append(path)
+        if len(reads) == 1:
+            # the first read finds no file; the bridge renames its result in before the server looks again
+            open(path, "w").write(json.dumps({"id": id, "ok": True, "result": {"k": "v"}}))
+            return None
+        return real(path, cap)
+    monkeypatch.setattr(mailbox, "read_json", late)
+    env = mb.result(id)
+    assert env["ok"] is True and env["result"] == {"k": "v"} and "unreadable" not in env and len(reads) == 2
+
+
 def test_a_late_result_is_taken_by_one_rename(tmp_path):
     mb = Mailbox(str(tmp_path / "m"))
     mb.ensure()

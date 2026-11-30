@@ -239,14 +239,23 @@ async def test_a_withdrawal_held_by_the_system_is_tried_again(world, monkeypatch
 
 
 @aio
-async def test_a_refusal_that_arrives_after_a_failed_withdrawal_is_the_answer(world):
-    b, eng = world.bridge(), world.engine(limits={"import_result": 0.15}, refusal_wait_s=1.0)
+async def test_a_refusal_that_arrives_after_a_failed_withdrawal_is_the_answer(world, monkeypatch):
+    b, eng = world.bridge(), world.engine(limits={"import_result": 0.15}, refusal_wait_s=1.0, held_limit_s=2.0)
     b.paused = True
+    real = os.rename
+
+    def held(src, dst):
+        if dst.endswith(".withdrawn.json"):
+            raise PermissionError("held")               # the withdrawal never succeeds: 'held' while the file is in the inbox
+        return real(src, dst)
+    monkeypatch.setattr(mailbox.os, "rename", held)
     call = eng.start("import_result", "pytest", one("import_result", "change"))
-    await asyncio.sleep(0.2)                            # past the deadline, still queued: the server is about to withdraw
-    b.paused = False                                    # the bridge takes it first and finds it expired
+    await asyncio.sleep(0.2)                            # past the deadline, still queued: the server tries to withdraw
+    assert world.ls("inbox") == [call.id + ".json"] and call.error is None
+    b.paused = False                                    # the bridge takes it and finds it expired
     e = await failed(eng, call)
     assert e.type == "Timeout" and values(e) == NOT_STARTED
+    assert world.ls("outbox") == [] and b.ran == [] and not any(n.endswith(".withdrawn.json") for n in world.ls("failed"))
 
 
 @aio
@@ -533,6 +542,103 @@ async def test_a_live_owner_keeps_its_own_outbox_files(world):
         await other.wait(call.id, 0)
     assert e.value.type == "JobNotFound" and world.ls("outbox") == [call.id + ".json"]
     assert "late_result" not in world.record(call.id)
+
+
+@aio
+async def test_the_record_names_the_changing_job_before_the_job_is_written(world, monkeypatch):
+    b, eng = world.bridge(), world.engine(limits={"import_result": 5})
+    seen, real = [], world.mb.submit
+
+    def submit(job):
+        seen.append(world.record(job["call"]))          # what another server reads should this one stop right here
+        return real(job)
+    monkeypatch.setattr(world.mb, "submit", submit)
+    call = eng.start("import_result", "pytest", one("import_result", "change"))
+    await eng.answer(call)
+    assert seen[0]["changing_written"] is True and seen[0]["jobs"] == [call.id]
+
+
+@aio
+async def test_a_changing_job_that_could_not_be_written_leaves_a_record_that_says_not_started(world, monkeypatch):
+    b, eng = world.bridge(), world.engine(limits={"import_result": 5})
+
+    def full(job):
+        raise ToolError("DiskFull", outcome="not_started", changed=False, started=False)
+    monkeypatch.setattr(world.mb, "submit", full)
+    call = eng.start("import_result", "pytest", one("import_result", "change"))
+    e = await failed(eng, call)
+    assert e.type == "DiskFull" and values(e) == NOT_STARTED
+    rec = world.record(call.id)
+    assert rec["changing_written"] is False and rec["jobs"] == [] and b.ran == []
+
+
+@aio
+async def test_a_call_whose_late_result_watcher_ended_can_leave_memory_and_is_read_from_its_record(world, monkeypatch):
+    from scenario_after_effects import calls
+    b, eng = world.bridge(), world.engine(limits={"import_result": 0.15, "read_tags": 5})
+    b.delay["import_result"] = 1.0
+    b.handlers["import_result"] = lambda a, j: {"layer_ids": [4]}
+    call = eng.start("import_result", "pytest", one("import_result", "change"))
+    await failed(eng, call)
+    monkeypatch.setattr(calls, "KEEP_CALLS", 0)
+    await eng.answer(eng.start("read_tags", "pytest", one()))
+    assert call.id in eng.calls, "kept while its watcher waits for the late result"
+    await until(lambda: call.late_done)
+    await eng.answer(eng.start("read_tags", "pytest", one()))
+    assert call.id not in eng.calls
+    v = await eng.wait(call.id, 0, "pytest")
+    assert v["state"] == "failed" and v["late_result"]["result"] == {"layer_ids": [4]}
+
+
+@aio
+async def test_a_slow_process_probe_does_not_hold_other_calls(world):
+    import time as clock
+    b, eng = world.bridge(), world.engine()
+
+    def slow():
+        clock.sleep(0.3)
+        return True
+    world.sys.ae_running = slow
+    ticks = []
+
+    async def tick():
+        while True:
+            ticks.append(1)
+            await asyncio.sleep(0.01)
+    t = asyncio.get_running_loop().create_task(tick())
+    await eng.reach()
+    t.cancel()
+    assert len(ticks) >= 10
+
+
+def test_a_process_probe_that_fails_tells_nothing(monkeypatch):
+    from scenario_after_effects import system
+
+    class Done:
+        returncode, stdout = 1, b""
+    monkeypatch.setattr(system.subprocess, "run", lambda *a, **k: Done())
+    assert system._run(["/bin/ps"]) is None
+    monkeypatch.setattr(system.sys, "platform", "darwin")
+    assert system.System().ae_running() is None         # not False: the bridge's heartbeat decides
+    assert system.System().proc_started(os.getpid()) == "pid"
+
+    class Empty:
+        returncode, stdout = 0, b""
+    monkeypatch.setattr(system.subprocess, "run", lambda *a, **k: Empty())
+    assert system._run(["/bin/ps"]) == "" and system.System().ae_running() is False
+
+
+@aio
+async def test_an_owner_whose_start_time_cannot_be_read_is_not_taken_for_gone(world):
+    b, killed, live = world.bridge(), world.engine(limits={"read_tags": 5}, owner=7001), world.engine(owner=7002)
+    b.delay["read_tags"] = 5
+    call = killed.start("read_tags", "pytest", one())
+    await until(lambda: taken(call))
+    world.sys.lives[7001] = "pid"                       # the process id lives; ps could not say since when
+    with pytest.raises(ToolError) as e:
+        await live.wait(call.id, 0)
+    assert e.value.type == "JobNotFound" and world.record(call.id)["state"] != "interrupted"
+    call.task.cancel()
 
 
 # ---- the table itself

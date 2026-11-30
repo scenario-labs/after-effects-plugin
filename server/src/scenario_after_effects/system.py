@@ -15,12 +15,14 @@ PREFS_MAX_BYTES = 4 * 1024 * 1024
 
 
 def _run(args):
+    """The command's output; None when it could not run, ran out of time or exited with an error (nothing can be told from
+    it). An empty text is a command that succeeded and printed nothing."""
     try:
         out = subprocess.run(args, env={}, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                              timeout=5, check=False)
     except (OSError, subprocess.SubprocessError):
         return None
-    return out.stdout.decode("utf-8", "replace") if out.returncode == 0 else ""
+    return out.stdout.decode("utf-8", "replace") if out.returncode == 0 else None
 
 
 class System:
@@ -42,7 +44,8 @@ class System:
 
     def proc_started(self, pid):
         """A text that names one life of a process id (its start time), or None when it does not live. With the id it tells
-        a server that is gone from another process that took its number."""
+        a server that is gone from another process that took its number. "pid" when the id lives and its start time cannot
+        be read."""
         if not self.pid_alive(pid):
             return None
         if sys.platform == "win32":

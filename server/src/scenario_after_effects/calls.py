@@ -108,6 +108,7 @@ class Call:
         self.jobs, self.changing_written, self.pending_job = [], False, None
         self.result = self.error = self.late_result = self.task = self.last = self.changing_answer = None
         self.on_late = None             # called once with the late answer of the pending job (None when none came in a day)
+        self.late_done = False          # the watcher of the pending job ended (its answer kept, or a day without one)
         self.cancelled = False
         self.undo_left = None           # the name of a capture step this call left on top of Edit > Undo
         self.stayed = []                # what the jobs before the changing one could not put back, in the order they said it
@@ -186,11 +187,23 @@ class Call:
         if capture_stop:
             job["stop_at"] = self.deadline - catalog.CAPTURE_STOP_RESERVE_S * 1000
         sent_paths(args, self.given)
-        mb.submit(job)
-        self.jobs.append(job_id)
         changing = kind == "change"
+        self.jobs.append(job_id)
         if changing:
+            # the record says the changing job may be written before it is: a server that stops between the two leaves a
+            # record that another server reads as outcome unknown with this job pending, never as not_started
             self.changing_written = True
+        try:
+            if changing:
+                self.save(strict=True)
+            mb.submit(job)
+        except Exception:
+            # the job is not in the inbox (submit renames it there last, and raised before): the bridge cannot take it
+            self.jobs.pop()
+            if changing:
+                self.changing_written = False
+                self.save()
+            raise
         self._set("queued", stage)
         taken = False
         missing = 0
@@ -214,7 +227,7 @@ class Call:
                     # no heartbeat file at this read: gone only when the system says After Effects does not run, or
                     # when the file stays missing (a bridge writes it every 2 s)
                     missing += 1
-                    state = False if eng.sys.ae_running() is False or missing >= t.status_missing_checks else True
+                    state = False if missing >= t.status_missing_checks or await eng.ae_running() is False else True
                 else:
                     missing = 0
                 if state is False:
@@ -337,6 +350,11 @@ class Engine:
     def owner_alive(self, status=None):
         return self.owner_state(status) is True
 
+    async def ae_running(self):
+        """The system's answer, asked on a worker thread: the process list can take seconds (5 s at most), and other calls go
+        on meanwhile. A cancel leaves the probe to end by its own time limit, which reaps the child."""
+        return await asyncio.to_thread(self.sys.ae_running)
+
     async def status_settled(self):
         """The heartbeat, read again a few times when the file is missing (it is between its remove and its rename). The
         waits are the event loop's: other calls go on meanwhile."""
@@ -351,7 +369,7 @@ class Engine:
     async def reach(self):
         """After Effects reachable: the bridge's heartbeat, or the first refusal that applies of NotRunning,
         ScriptingPrefOff, NotConnected, VersionMismatch, MailboxPermissions."""
-        if self.sys.ae_running() is False:
+        if await self.ae_running() is False:
             raise refused("NotRunning")
         status = await self.status_settled()
         if not status or not self.owner_alive(status):
@@ -400,7 +418,8 @@ class Engine:
         call = Call(self, tool, client, limit_s, keeps_record)
         self.calls[call.id] = call
         if len(self.calls) > KEEP_CALLS:
-            for old in [c for c in self.calls.values() if c.state in FINAL and c.pending_job is None][:len(self.calls) - KEEP_CALLS]:
+            # a call whose pending job is still watched stays; once its watcher ended, its record answers wait_for_call
+            for old in [c for c in self.calls.values() if c.state in FINAL and (c.pending_job is None or c.late_done)][:len(self.calls) - KEEP_CALLS]:
                 del self.calls[old.id]
         call.task = asyncio.get_running_loop().create_task(self._run(call, fn))
         return call
@@ -487,9 +506,11 @@ class Engine:
                 call.late_result = late_view(env, call.given)
                 self._tell_late(call, env)
                 call.save()
+                call.late_done = True
                 return
             await asyncio.sleep(self.t.late_poll_s)
         self._tell_late(call, None)
+        call.late_done = True
 
     @staticmethod
     def _tell_late(call, env):
@@ -512,7 +533,9 @@ class Engine:
         if not isinstance(owner, dict):
             return False
         started = self.sys.proc_started(owner.get("pid"))
-        return started is not None and (owner.get("started") is None or started == owner.get("started"))
+        # "pid": the process id lives and its start time could not be read. Not known to be another process: it counts as
+        # the owner, so a call of a live server is never taken over on a probe that failed
+        return started is not None and (owner.get("started") is None or started == "pid" or started == owner.get("started"))
 
     def adopt(self, call_id, rec):
         """A record read from the folder. When the server that owned it is gone: a call not finished becomes interrupted,

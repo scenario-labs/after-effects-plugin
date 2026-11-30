@@ -179,8 +179,13 @@ class Mailbox:
 
     # ---- results
     def result(self, id):
-        env = read_json(self.file("outbox", id), MAX_RESULT_BYTES)
-        if env is None and os.path.lexists(self.file("outbox", id)):
+        path = self.file("outbox", id)
+        env = read_json(path, MAX_RESULT_BYTES)
+        if env is None and os.path.lexists(path):
+            # the bridge publishes by rename: a file that was missing at the first read and is there now is whole. Read it
+            # again; only a file that fails this second read too is unreadable
+            env = read_json(path, MAX_RESULT_BYTES)
+        if env is None and os.path.lexists(path):
             # a result that cannot be read is an answer all the same: the job did not report what it did
             return {"id": id, "ok": False, "error": {"type": "Internal", "message": "The result of the job could not be read."},
                     "outcome": "unknown", "changed": None, "unreadable": True}

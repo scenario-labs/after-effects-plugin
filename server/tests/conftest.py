@@ -127,6 +127,10 @@ class FakeBridge:
         self.beat(self.sys.now_ms() - age_ms)
 
     def revive(self, pid=4343):
+        # the old poller may not have seen `dead` yet: it is stopped first, so one poller alone takes jobs. It is suspended
+        # at an await (this runs on the same loop), so the cancel lands there before it can take another job
+        if self.task is not None and not self.task.done():
+            self.task.cancel()
         self.dead, self.pid, self.job = False, pid, None
         self.sys.alive.add(pid)
         self.task = asyncio.get_running_loop().create_task(self._loop())
