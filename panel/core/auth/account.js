@@ -135,14 +135,27 @@ function createAccount(o) {
       access_token: tokens ? tokens.access_token : null,
       expires_at: tokens ? tokens.expires_at : 0,
       save: async function (rt) {
-        if (browser !== b) return;
+        if (browser !== b) {
+          // A refresh that was on its way when this sign-in was signed out or replaced: its new refresh token is
+          // saved nowhere, and Scenario is asked to end it, as the token before it was.
+          if (o.redactor) o.redactor.add(rt);
+          if (o.oauth && typeof o.oauth.revoke === "function") {
+            try {
+              await o.oauth.revoke(rt);
+            } catch (e) {
+              // not retried: that grant stays valid until it expires
+            }
+          }
+          return;
+        }
         b.refresh_token = rt;
         if (o.redactor) o.redactor.add(rt);
         if (info && info.kind === "browser") await o.store.set(info.key_hash, browserValue(b, info));
       },
       onEnd: async function () {
         if (browser !== b) return;
-        await forget();
+        // an account saved meanwhile is not the one that ended: nobody is told it did
+        if (!(await forget())) return;
         for (var i = 0; i < endListeners.length; i++) {
           try {
             endListeners[i]();
@@ -277,14 +290,40 @@ function createAccount(o) {
     var b = same ? browser : { issuer: signIn.issuer, client_id: signIn.client_id, subject: subject, email: email(signIn.email), refresh_token: rt, session: null };
     var next = { kind: "browser", key_hash: hash, key_last4: null, project_name: cleanName(choice.project_name), project_id: projectId, team_name: cleanName(choice.team_name), email: b.email };
     var prior = priorValue(hash);
+    var written = b.refresh_token;
     await o.store.set(hash, browserValue(b, next));
     await point(hash, prior);
+    // Scenario ended this sign-in while its other project was being saved: what was written for it goes, and the
+    // panel stays signed out (or on the account saved meanwhile, whose pointer is put back).
+    if (same && browser !== b) {
+      try {
+        await o.store.remove(hash);
+      } catch (e) {
+        // the entry holds a refresh token the identity provider refuses
+      }
+      try {
+        if (info) await o.files.writeDataAtomic(FILE, JSON.stringify({ v: 1, key_hash: info.key_hash }));
+        else await o.files.removeData(FILE);
+      } catch (e) {
+        // the pointer names an entry that is gone: load() finds nothing
+      }
+      throw new Error("the sign-in ended while its project was saved");
+    }
     var old = info && info.key_hash !== hash ? info.key_hash : null;
     if (o.redactor) o.redactor.add(rt);
     pair = null;
     browser = b;
     if (!same) b.session = sessionFor(b, tokens);
     info = next;
+    // The same sign-in's token was rotated while the new entry and the pointer were written: that rotation went to
+    // the entry in use then, the one about to be removed. The new entry gets the token that works.
+    if (b.refresh_token !== written) {
+      try {
+        await o.store.set(hash, browserValue(b, next));
+      } catch (e) {
+        // the entry keeps the replaced token: the next start asks to sign in again
+      }
+    }
     await dropOld(old);
     notify();
     return current();
@@ -304,15 +343,29 @@ function createAccount(o) {
     if (info.kind === "browser") next.team_name = cleanName(i && i.team_name) || info.team_name;
     else next.project_id = token(i && i.project_id) || info.project_id;
     if (next.project_name === info.project_name && next.project_id === info.project_id && next.team_name === info.team_name) return current();
-    if (pair) await o.store.set(info.key_hash, valueOf(pair, next));
-    else if (browser) await o.store.set(info.key_hash, browserValue(browser, next));
+    var was = info;
+    if (pair) await o.store.set(was.key_hash, valueOf(pair, next));
+    else if (browser) await o.store.set(was.key_hash, browserValue(browser, next));
     else return current();
+    // A sign-out or another account came while the entry was written: the names are not put back, and an entry this
+    // write brought back after its removal goes again.
+    if (info !== was) {
+      if (!info || info.key_hash !== was.key_hash) {
+        try {
+          await o.store.remove(was.key_hash);
+        } catch (e) {
+          // an entry left behind: nothing points to it
+        }
+      }
+      return current();
+    }
     info = next;
     notify();
     return current();
   }
 
   // Forgets the account here: entry, pointer and memory. Used when the identity provider ended the sign-in.
+  // Resolves false when another account was saved while the entry was removed: its pointer is left alone.
   async function forget() {
     var hash = info ? info.key_hash : null;
     pair = null;
@@ -325,12 +378,23 @@ function createAccount(o) {
         // an entry left behind holds a refresh token the identity provider refuses
       }
     }
+    if (info) return false;
     try {
       await o.files.removeData(FILE);
     } catch (e) {
       // the pointer names an entry that is gone
     }
+    if (info) {
+      // an account was saved while the pointer went: its entry is there, the pointer names it again
+      try {
+        await o.files.writeDataAtomic(FILE, JSON.stringify({ v: 1, key_hash: info.key_hash }));
+      } catch (e) {
+        // that account works until After Effects restarts, then asks to sign in again
+      }
+      return false;
+    }
     notify();
+    return true;
   }
 
   // Sign out: the entry is removed, then the pointer and the credentials; a key stays valid on Scenario until it is

@@ -15,7 +15,7 @@ const paidMod = require("../core/scenario/paid.js");
 const { createRedactor } = require("../core/util/redact.js");
 const API = require("../shared/scenario-api.json");
 const { createMockScenario, answers, newKeyPair, projectRecord, fakeStore, fakeFiles } = require("./helpers/mock-scenario.js");
-const { installOAuth, team, emailOf } = require("./helpers/mock-oauth.js");
+const { installOAuth, team, emailOf, jwt } = require("./helpers/mock-oauth.js");
 
 // A panel's sign-in modules on the fakes. opts: installOAuth options, plus
 // store/files to share between two "starts", and accounts (keys the API knows).
@@ -408,5 +408,330 @@ describe("Sign in with Scenario: Test connection, Sign out, and keys", () => {
     assert.equal(out.ok, true);
     assert.deepEqual(s.idp.state.revoked, [old]);
     assert.notEqual(s.account.refreshToken(), old);
+  });
+});
+
+// ---- found in review: waits, races and failed saves
+
+// An identity provider as one function, for the polls: answers(n, path) gives the answer of the nth request.
+function scriptedOAuth(answer, opts = {}) {
+  const calls = [];
+  const sleeps = [];
+  let clock = 1_700_000_000_000;
+  const oauth = oauthMod.createOAuth({
+    fetch: async (url, init) => {
+      calls.push({ url, body: init.body });
+      const a = answer(calls.length, new URL(url).pathname);
+      if (a === "offline") throw new TypeError("fetch failed");
+      return { status: a.status, text: async () => JSON.stringify(a.body) };
+    },
+    timers: { setTimeout, clearTimeout, now: () => clock },
+    target: { issuer: "https://clerk.scenario.com", client_id: "mock_client", scope: "openid" },
+    sleep: async (ms) => {
+      sleeps.push(ms);
+      if (opts.sleepMoves) clock += ms;
+    }
+  });
+  return { oauth, calls, sleeps };
+}
+
+const DEVICE = (life) => ({ status: 200, body: { device_code: "dc_TEST", user_code: "ABCD-EFGH", verification_uri: "https://accounts.example.invalid/device", expires_in: life, interval: 5 } });
+const TOKENS = () => ({ status: 200, body: { access_token: jwt({ sub: "user_TEST", exp: 1_800_000_000 }), token_type: "Bearer", expires_in: 3600, refresh_token: "rt_TESTNEW" } });
+const PENDING = { status: 400, body: { error: "authorization_pending" } };
+
+describe("Sign in with Scenario: waits and races", () => {
+  test("a poll that got no answer is retried less often each time, up to the cap", async () => {
+    const o = scriptedOAuth((n) => (n === 1 ? DEVICE(600) : n <= 6 ? "offline" : TOKENS()));
+    const t = await o.oauth.waitForApproval(await o.oauth.startDevice(), {});
+    assert.equal(t.subject, "user_TEST");
+    assert.deepEqual(o.sleeps, [5000, 10000, 20000, 40000, 60000, 60000]);
+  });
+
+  test("the panel does not sleep past the code's end and sends no poll for a code that is over", async () => {
+    const o = scriptedOAuth((n) => (n === 1 ? DEVICE(7) : PENDING), { sleepMoves: true });
+    await assert.rejects(o.oauth.waitForApproval(await o.oauth.startDevice(), {}), (e) => e.state === "expired");
+    assert.deepEqual(o.sleeps, [5000, 2000]);
+    assert.equal(o.calls.length, 2, "the device request and one poll");
+  });
+
+  test("a token asked for while a refresh is being saved waits for it and gets its token, asked anew or not", async () => {
+    let release;
+    const gate = new Promise((r) => {
+      release = r;
+    });
+    let refreshes = 0;
+    const session = oauthMod.createSession({
+      oauth: {
+        refresh: async () => {
+          refreshes += 1;
+          return { access_token: "at_TESTNEW", refresh_token: "rt_TESTNEW", expires_at: Date.now() + 3600_000 };
+        }
+      },
+      refresh_token: "rt_TESTOLD",
+      save: () => gate
+    });
+    const first = session.token(false);
+    await new Promise((r) => setImmediate(r)); // refreshed, and now saving
+    const anew = session.token(true);
+    const plain = session.token(false);
+    release();
+    assert.deepEqual(await Promise.all([first, anew, plain]), ["at_TESTNEW", "at_TESTNEW", "at_TESTNEW"]);
+    assert.equal(refreshes, 1);
+  });
+
+  // A client whose session gives its token when the test says so.
+  function gatedClient(tokens) {
+    const mock = createMockScenario();
+    mock.setFallback(() => answers.ok({}));
+    const waits = [];
+    const session = {
+      token: () =>
+        new Promise((resolve) => {
+          waits.push(() => resolve(tokens.length > 1 ? tokens.shift() : tokens[0]));
+        }),
+      invalidate() {}
+    };
+    const world = { mock, session, waits, creds: { session, project_id: "project_A" } };
+    world.client = clientMod.createClient({ fetch: mock.fetch, credentials: () => world.creds, sleep: async () => {} });
+    return world;
+  }
+  const tick = () => new Promise((r) => setImmediate(r));
+
+  test("a project change or a sign-out while a request waits for its token: nothing is sent, the paid request included", async () => {
+    const w = gatedClient(["at_TEST1"]);
+    const paid = w.client.request("POST", "/generate/custom/model_x", { body: {}, paid: paidMod.PAID_REQUEST });
+    await tick();
+    w.creds = { session: w.session, project_id: "project_B" };
+    w.waits.shift()();
+    await assert.rejects(paid, (e) => e.type === "NotSignedIn" && e.beforeSend === true && e.accountChanged === true);
+    const upload = w.client.request("POST", "/assets", { body: { image: "x" } });
+    await tick();
+    w.creds = null;
+    w.waits.shift()();
+    await assert.rejects(upload, (e) => e.type === "NotSignedIn" && e.beforeSend === true && e.accountChanged === false);
+    assert.equal(w.mock.requests.length, 0);
+    // the same account and project: the request leaves
+    w.creds = { session: w.session, project_id: "project_A" };
+    const ok = w.client.request("GET", "/models", {});
+    await tick();
+    w.waits.shift()();
+    await ok;
+    assert.equal(w.mock.requests.length, 1);
+  });
+
+  test("after a wait between two tries of a read, the session is asked again and its token is the one sent", async () => {
+    const w = gatedClient(["at_TEST1", "at_TEST2"]);
+    w.mock.on("GET", "/v1/models", answers.rateLimited(1), answers.ok({ models: [] }));
+    const read = w.client.request("GET", "/models", {});
+    await tick();
+    w.waits.shift()();
+    await tick();
+    w.waits.shift()();
+    await read;
+    assert.deepEqual(w.mock.to("/v1/models").map((r) => r.authorization), ["Bearer at_TEST1", "Bearer at_TEST2"]);
+  });
+
+  test("a refresh token rotated while another project is being saved ends in that project's entry", async () => {
+    const s = setup({ teams: TWO_TEAMS });
+    await s.auth.signInWithBrowser({});
+    await s.auth.chooseProject("project_A");
+    const before = s.account.refreshToken();
+    const write = s.files.writeDataAtomic;
+    s.files.writeDataAtomic = async (name, text) => {
+      s.files.writeDataAtomic = write;
+      await s.account.session().token(true); // a rotation between the new entry and the pointer
+      return write(name, text);
+    };
+    const out = await s.auth.chooseProject("project_Z");
+    assert.equal(out.ok, true);
+    const now = s.account.refreshToken();
+    assert.notEqual(now, before);
+    assert.deepEqual([...s.store.entries.keys()], [out.account.key_hash]);
+    assert.equal(JSON.parse(s.store.entries.get(out.account.key_hash)).refresh_token, now);
+  });
+
+  test("an account saved while an ended sign-in is being removed keeps its pointer, and nobody is told it ended", async () => {
+    const p = newKeyPair();
+    const s = setup({ accessLifeS: 30 });
+    await s.auth.signInWithBrowser({});
+    let ended = 0;
+    s.account.onEnd(() => {
+      ended += 1;
+    });
+    const remove = s.store.remove;
+    s.store.remove = async (name) => {
+      s.store.remove = remove;
+      await remove.call(s.store, name);
+      await s.account.save(p, { project_name: "Key project", project_id: "project_K" });
+    };
+    s.idp.state.refreshAnswer = { status: 400, body: { error: "invalid_grant" } };
+    await assert.rejects(s.client.request("GET", "/models", { query: { pageSize: "1" } }), (e) => e.type === "NotSignedIn");
+    assert.equal(ended, 0);
+    assert.equal(s.account.current().key_hash, accountMod.keyHash(p.key));
+    assert.deepEqual(JSON.parse(s.files.files.get("account.json")), { v: 1, key_hash: accountMod.keyHash(p.key) });
+  });
+
+  test("Cancel while the only project is being saved cancels nothing: the sign-in is saved and says so", async () => {
+    const s = setup();
+    const set = s.store.set;
+    const answers2 = [];
+    s.store.set = async (name, text) => {
+      answers2.push(s.auth.cancelBrowser());
+      return set.call(s.store, name, text);
+    };
+    let saving = 0;
+    const out = await s.auth.signInWithBrowser({ onSaving: () => (saving += 1) });
+    assert.equal(out.ok, true);
+    assert.deepEqual(answers2, [false]);
+    assert.equal(saving, 1);
+    assert.equal(s.account.current().kind, "browser");
+    assert.deepEqual(s.idp.state.revoked, []);
+    assert.equal(s.auth.cancelBrowser(), true, "nothing is being saved any more");
+  });
+
+  test("the only project's save fails: nothing is saved and the new refresh token is revoked", async () => {
+    const s = setup();
+    s.store.fail.set = true;
+    const out = await s.auth.signInWithBrowser({});
+    assert.equal(out.state, "storage_failed");
+    assert.equal(s.account.current(), null);
+    assert.equal(s.idp.state.revoked.length, 1);
+    assert.equal(s.auth.waiting(), false);
+  });
+
+  test("a chosen project's save fails: the sign-in still waits for a project, and choosing again saves it", async () => {
+    const s = setup({ teams: TWO_TEAMS });
+    await s.auth.signInWithBrowser({});
+    s.store.fail.set = true;
+    assert.equal((await s.auth.chooseProject("project_A")).state, "storage_failed");
+    assert.equal(s.auth.waiting(), true);
+    assert.deepEqual(s.idp.state.revoked, []);
+    s.store.fail.set = false;
+    assert.equal((await s.auth.chooseProject("project_A")).ok, true);
+  });
+});
+
+// ---- found in the second review
+
+describe("Sign in with Scenario: second review", () => {
+  test("a refresh answer that names no new refresh token keeps the one in use; a sign-in's own answer must carry one", async () => {
+    const noRefresh = () => {
+      const t = TOKENS();
+      delete t.body.refresh_token;
+      return t;
+    };
+    const o = scriptedOAuth((n) => (n === 1 ? noRefresh() : n === 2 ? DEVICE(600) : noRefresh()));
+    const t = await o.oauth.refresh("rt_TESTKEPT");
+    assert.equal(t.refresh_token, "rt_TESTKEPT");
+    assert.equal(t.subject, "user_TEST");
+    await assert.rejects(o.oauth.waitForApproval(await o.oauth.startDevice(), {}), (e) => e.state === "failed");
+  });
+
+  test("an error text that is not written like a code is not repeated in the message; a code is", async () => {
+    const odd = scriptedOAuth(() => ({ status: 400, body: { error: "Token rt_TESTLEAK was <b>refused</b>" } }));
+    await assert.rejects(odd.oauth.startDevice(), (e) => e.state === "failed" && !/rt_TESTLEAK|refused</.test(e.message) && /HTTP 400/.test(e.message));
+    await assert.rejects(odd.oauth.refresh("rt_TESTOLD"), (e) => e.state === "failed" && !/rt_TESTLEAK/.test(e.message));
+    const code = scriptedOAuth(() => ({ status: 401, body: { error: "invalid_client" } }));
+    await assert.rejects(code.oauth.startDevice(), (e) => /HTTP 401, invalid_client/.test(e.message));
+  });
+
+  test("the sign-in is saved with the tokens of the session that read the teams, a renewal during that read included", async () => {
+    const s = setup();
+    let first = true;
+    s.mock.on("GET", "/v1/teams", (r) => {
+      if (first) {
+        first = false;
+        return answers.unauthorized();
+      }
+      return answers.ok({ teams: s.idp.state.teams });
+    });
+    const out = await s.auth.signInWithBrowser({});
+    assert.equal(out.ok, true);
+    const teams = s.mock.to("/v1/teams");
+    assert.equal(teams.length, 2);
+    await s.client.request("GET", "/models", { query: { pageSize: "1" } });
+    assert.equal(s.mock.to("/v1/models").pop().authorization, teams[1].authorization);
+    assert.equal(s.idp.idp().filter((r) => /grant_type=refresh_token/.test(r.bodyText)).length, 1);
+  });
+
+  test("Scenario's API refusing a token just renewed is not a sign-in that ended: the account stays, and says it was refused", async () => {
+    const s = setup();
+    await s.auth.signInWithBrowser({});
+    s.mock.on("GET", "/v1/models", answers.unauthorized());
+    const out = await s.auth.testConnection({});
+    assert.equal(out.state, "browser_refused");
+    assert.equal(out.type, "Unauthorized");
+    assert.notEqual(s.account.current(), null);
+  });
+
+  test("a refresh token that arrives after its sign-in was signed out is saved nowhere and revoked", async () => {
+    const mock = createMockScenario();
+    const idp = installOAuth(mock, { accessLifeS: 30 });
+    // the next refresh's answer waits until the test lets it go
+    let release;
+    const gate = new Promise((r) => {
+      release = r;
+    });
+    let hold = false;
+    const s0 = { store: fakeStore(), files: fakeFiles(), redactor: createRedactor() };
+    const fetch = async (url, init) => {
+      const res = await mock.fetch(url, init);
+      if (hold && /grant_type=refresh_token/.test(String(init.body))) {
+        hold = false;
+        await gate;
+      }
+      return res;
+    };
+    const oauth = oauthMod.createOAuth({ fetch, timers: { setTimeout, clearTimeout, now: Date.now }, redactor: s0.redactor, target: idp.target, sleep: async () => {} });
+    const account = accountMod.createAccount({ ...s0, oauth, makeSession: (x) => oauthMod.createSession({ oauth, refresh_token: x.refresh_token, access_token: x.access_token, expires_at: x.expires_at, save: x.save, onEnd: x.onEnd }) });
+    const client = clientMod.createClient({ fetch, redactor: s0.redactor, credentials: () => account.credentials(), sleep: async () => {} });
+    const auth = authMod.createAuth({ client, account, redactor: s0.redactor, oauth });
+    await auth.signInWithBrowser({});
+    const old = account.refreshToken();
+    hold = true;
+    const read = client.request("GET", "/models", { query: { pageSize: "1" } });
+    await new Promise((r) => setImmediate(r));
+    await auth.signOut();
+    release();
+    await assert.rejects(read, (e) => e.type === "NotSignedIn" && e.beforeSend === true);
+    await new Promise((r) => setImmediate(r));
+    const rotated = [...idp.state.refresh.keys()].filter((t) => t !== old).pop();
+    assert.deepEqual(idp.state.revoked, [old, rotated]);
+    assert.equal(s0.store.entries.size, 0);
+    assert.equal(s0.redactor.apply(rotated).includes(rotated), false);
+  });
+
+  test("Scenario ending the sign-in while its other project is being saved leaves the panel signed out, nothing written", async () => {
+    const s = setup({ teams: TWO_TEAMS });
+    await s.auth.signInWithBrowser({});
+    await s.auth.chooseProject("project_A");
+    const write = s.files.writeDataAtomic;
+    s.files.writeDataAtomic = async (name, text) => {
+      s.files.writeDataAtomic = write;
+      s.idp.state.refreshAnswer = { status: 400, body: { error: "invalid_grant" } };
+      await s.account.session().token(true).catch(() => {});
+      return write(name, text);
+    };
+    const out = await s.auth.chooseProject("project_Z");
+    assert.equal(out.ok, false);
+    assert.equal(s.account.current(), null);
+    assert.equal(s.account.credentials(), null);
+    assert.equal(s.store.entries.size, 0);
+    assert.equal(s.files.files.has("account.json"), false);
+  });
+
+  test("a name refreshed while a sign-out runs does not bring the account back", async () => {
+    const s = setup();
+    await s.auth.signInWithBrowser({});
+    const set = s.store.set;
+    s.store.set = async (name, text) => {
+      s.store.set = set;
+      await s.account.remove();
+      return set.call(s.store, name, text);
+    };
+    await s.account.update({ project_name: "Renamed", team_name: "Studio" });
+    assert.equal(s.account.current(), null);
+    assert.equal(s.account.credentials(), null);
+    assert.equal(s.store.entries.size, 0);
   });
 });

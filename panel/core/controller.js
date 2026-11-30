@@ -111,6 +111,7 @@ function create(ports) {
   var signIn = null; // the last sign-in outcome
   // The browser sign-in on screen: { phase: "starting" | "code" | "reading" | "choose", code, page, teams, current }
   var browserView = null;
+  var accountRev = 0; // moves at every change of the saved account or its project
   var debounce = null;
   var started = false;
   var clients = [];
@@ -203,7 +204,7 @@ function create(ports) {
     },
     // A job read refused the key: the account says so as a refused sign-in does.
     onKeyRefused: function () {
-      signIn = { ok: false, state: "key_refused" };
+      signIn = { ok: false, state: refusedState() };
       changed();
     }
   });
@@ -213,8 +214,18 @@ function create(ports) {
     changed();
   });
   account.onChange(function () {
+    accountRev++;
     tellBridge();
   });
+
+  // What Scenario refusing the saved account reads as: a key and its secret, or a sign-in with Scenario.
+  function isBrowser() {
+    var acc = account.current();
+    return !!(acc && acc.kind === "browser");
+  }
+  function refusedState() {
+    return isBrowser() ? "browser_refused" : "key_refused";
+  }
   // The identity provider refused the refresh token: the sign-in is gone here too, as after Sign out.
   account.onEnd(function () {
     log("browser sign-in: ended by Scenario's sign-in");
@@ -425,7 +436,7 @@ function create(ports) {
 
   function explain(err) {
     var type = (err && err.type) || "Internal";
-    if (type === "Unauthorized") return T.state.key_refused;
+    if (type === "Unauthorized") return T.state[refusedState()];
     if (type === "Forbidden") return texts.fill(T.forbidden, { message: texts.plain(err.scenarioMessage || "forbidden") });
     if (type === "InsufficientCredits") return T.not_enough;
     if (type === "PlanLimit") return T.state.plan_limit;
@@ -483,10 +494,18 @@ function create(ports) {
       if (rows[m.id] && rows[m.id].key === key) continue;
       rows[m.id] = { key: key, label: "…", note: null };
       changed();
+      // A price that comes back after a sign-out, another key or another project is not this account's: it is dropped,
+      // also when the same account or project is back by then (the rows were cleared at the change).
+      var rev = accountRev;
+      var stale = function () {
+        return accountRev !== rev || !account.current();
+      };
       try {
         var q = await quotes.check({ model_id: m.id, body: models.body(m, kind(), planned, prompt, wantsRef ? ref.asset_id : null), target: d.ids, project: d.ids.project_path, price_kind: m.price_kind, max_cu: m.price_max_cu });
+        if (stale()) return;
         rows[m.id] = { key: key, label: q.label, note: null };
       } catch (e) {
+        if (stale()) return;
         rows[m.id] = { key: key, label: T.no_price, note: explain(e) };
         if (e && e.type === "DryRunCreatedJob") break;
       }
@@ -903,7 +922,7 @@ function create(ports) {
         return;
       }
       // Refused before anything left this computer, or refused by Scenario.
-      var text = e && e.type === "NotSignedIn" ? T.not_sent_signed_out : "Not sent: " + texts.plain((e && e.message) || "the request could not be prepared.");
+      var text = e && e.type === "NotSignedIn" ? (e.accountChanged ? T.not_sent_account_changed : T.not_sent_signed_out) : "Not sent: " + texts.plain((e && e.message) || "the request could not be prepared.");
       message = e && e.type === "QuoteInvalid" ? null : text;
       if (rowId) {
         var n = charges.notSent();
@@ -934,6 +953,8 @@ function create(ports) {
   // What a sign-out leaves behind it in this panel, once the key is gone from memory: the reference and its
   // waiting row, the prices, and every job still running, marked so it waits for Place after the next sign-in.
   async function afterSignOut() {
+    // the model list's prices were another account's or another project's
+    rows = {};
     dropReference();
     dropAwaiting(T.not_sent_signed_out);
     quotes.forget();
@@ -1006,6 +1027,12 @@ function create(ports) {
         if (browserView !== me) return;
         me.phase = "reading";
         changed();
+      },
+      // The one project is being saved: Cancel is off until that ends.
+      onSaving: function () {
+        if (browserView !== me) return;
+        me.saving = true;
+        changed();
       }
     });
     if (browserView !== me) return { ok: false };
@@ -1021,9 +1048,10 @@ function create(ports) {
     return { ok: !!out.ok };
   }
 
-  // Cancel, or leaving the sign-in: nothing is saved, and a sign-in waiting for its project is revoked.
+  // Cancel, or leaving the sign-in: nothing is saved, and a sign-in waiting for its project is revoked. While a
+  // project is being saved there is nothing to cancel: the sign-in screen stays until the save ends.
   function cancelBrowser() {
-    auth.cancelBrowser();
+    if (auth.cancelBrowser() === false) return;
     browserView = null;
     changed();
   }
@@ -1057,8 +1085,12 @@ function create(ports) {
     var before = account.current();
     var out = await auth.chooseProject(String(projectId));
     me.saving = false;
-    if (browserView === me) browserView = null;
     signIn = out;
+    // Not saved: the list stays, with what went wrong, while there is still a sign-in to choose for (the one waiting
+    // for its project, or the saved one). Choosing again tries again; Cancel ends a sign-in that waits.
+    var cur = account.current();
+    var canRetry = !out.ok && (auth.waiting() || !!(cur && cur.kind === "browser"));
+    if (browserView === me && !canRetry) browserView = null;
     if (out.ok) await afterSaved(before);
     changed();
     return { ok: !!out.ok };
@@ -1093,6 +1125,9 @@ function create(ports) {
   // after the next sign-in. Not removed: the panel stays signed in, says the key is still saved and where, and
   // polling goes on.
   async function signOut() {
+    // A project of the saved sign-in is being saved: Sign out waits for another click once that ends, so the removal
+    // never runs between that save's entry and its pointer.
+    if (browserView && browserView.saving) return;
     runner.stop();
     signIn = null;
     if (browserView) cancelBrowser();
@@ -1102,7 +1137,7 @@ function create(ports) {
       await auth.signOut();
     } catch (e) {
       recordError(e && e.keyKept ? "KeyNotRemoved" : "Internal");
-      if (e && e.keyKept) signIn = { ok: false, state: wasBrowser ? "sign_in_kept" : "key_kept" };
+      if (e && e.keyKept) signIn = { ok: false, state: ports.store.kind === "file" ? "kept_file" : wasBrowser ? "sign_in_kept" : "key_kept" };
       runner.resume();
       changed();
       return;
@@ -1168,7 +1203,7 @@ function create(ports) {
       "Scenario script in After Effects: " + (link.version || "not loaded") + " (" + link.state + ")",
       "System: " + texts.plain((ports.platform && ports.platform.os) || "unknown", 80),
       "After Effects: " + texts.plain((ports.platform && ports.platform.host) || "unknown", 40),
-      "Signed in: " + (account.current() ? (account.current().kind === "browser" ? "yes, with Scenario in the browser" : "yes, with a key") : "no") + " (stored in: " + (ports.store.kind || "keychain") + ")",
+      texts.fill(T.diag_signed_in, { how: account.current() ? (account.current().kind === "browser" ? T.diag_signed_in_how.browser : T.diag_signed_in_how.key) : T.diag_signed_in_how.none, store: ports.store.kind || "keychain" }),
       "Agents may modify the project: " + (bridge.agents_may_modify ? "on" : "off"),
       "Agents may switch a comp to Advanced 3D: " + (bridge.agents_may_switch_renderer ? "on" : "off"),
       "Leave prompts out: " + (bridge.leave_prompts ? "on" : "off") + ", leave prices out: " + (bridge.leave_prices ? "on" : "off"),
@@ -1223,7 +1258,7 @@ function create(ports) {
   }
 
   function rowNote(rec) {
-    if (rec.key_refused && (rec.state === "queued" || rec.state === "generating")) return T.job_key_refused;
+    if (rec.key_refused && (rec.state === "queued" || rec.state === "generating")) return isBrowser() ? T.job_sign_in_refused : T.job_key_refused;
     // Nothing polls a running job of another key, or any job while signed out.
     if (UNFOLLOWED.indexOf(rec.state) >= 0) {
       var acc = account.current();
@@ -1358,7 +1393,7 @@ function create(ports) {
         stored: ports.store.kind === "file" ? T.stored_file : acc && acc.kind === "browser" ? T.stored_keychain_browser : T.stored_keychain,
         browser: browserView ? browserLines(browserView) : null,
         testing: busy.signing ? texts.fill(T.testing, busy.signing) : null,
-        outcome: signIn ? (signIn.ok ? { ok: true, text: T.connected + (signIn.note && T.state[signIn.note] ? " " + T.state[signIn.note] : "") } : { ok: false, text: (T.state[signIn.state] || T.state.failed) + (signIn.scenario_message && ["cannot_generate", "failed", "browser_failed", "browser_check_failed"].indexOf(signIn.state) >= 0 ? " " + texts.plain(signIn.scenario_message) : "") }) : null
+        outcome: outcomeOf()
       },
       target: { valid: d.valid, line: d.line, sub_line: d.sub_line, modes: d.modes, mode_line: d.mode_line, notes: d.notes },
       form: {
@@ -1375,7 +1410,7 @@ function create(ports) {
       button: button,
       under: under,
       // A refused key: Retry cannot succeed; the way out is in Settings.
-      price_error: quote.state === "failed" ? (quote.type === "Unauthorized" ? { text: texts.fill(T.price_failed, { text: quote.error }) + " " + T.key_refused_next, retry: null, settings: T.open_settings } : { text: texts.fill(T.price_failed, { text: quote.error }), retry: T.retry, settings: null }) : null,
+      price_error: quote.state === "failed" ? (quote.type === "Unauthorized" ? { text: texts.fill(T.price_failed, { text: quote.error }) + " " + (isBrowser() ? T.browser_refused_next : T.key_refused_next), retry: null, settings: T.open_settings } : { text: texts.fill(T.price_failed, { text: quote.error }), retry: T.retry, settings: null }) : null,
       price_expired: quote.state === "quoted" && expired,
       confirm: conf,
       last: lastRec && lastRec.placed ? { line: texts.fill(T.last, { kind: texts.kindWord(lastRec.kind), price: charges.words(lastRec), comp: lastRec.placed.comp_name || lastRec.comp_name || "" }), undo: lastRec.placed.undo_name ? texts.fill(T.undo, { name: lastRec.placed.undo_name }) : null, undo_note: lastRec.place_no_undo || null, lines: placeLines(lastRec, false) } : null,
@@ -1392,12 +1427,18 @@ function create(ports) {
     };
   }
 
+  // The last sign-in outcome in words: { ok, text }, or null.
+  function outcomeOf() {
+    return signIn ? (signIn.ok ? { ok: true, text: T.connected + (signIn.note && T.state[signIn.note] ? " " + T.state[signIn.note] : "") } : { ok: false, text: (T.state[signIn.state] || T.state.failed) + (signIn.scenario_message && ["cannot_generate", "failed", "browser_failed", "browser_check_failed"].indexOf(signIn.state) >= 0 ? " " + texts.plain(signIn.scenario_message) : "") }) : null;
+  }
+
   // What the panel shows of the browser sign-in on screen.
   function browserLines(b) {
-    var out = { phase: b.phase, code: b.phase === "code" && b.code ? b.code : null, line: null, can_cancel: !b.saving, teams: null, saving: !!b.saving };
+    var failed = b.phase === "choose" && !b.saving && signIn && !signIn.ok ? outcomeOf() : null;
+    var out = { phase: b.phase, code: b.phase === "code" && b.code ? b.code : null, line: null, error: failed ? failed.text : null, can_cancel: !b.saving, teams: null, saving: !!b.saving };
     if (b.phase === "starting") out.line = T.browser_starting;
     else if (b.phase === "code") out.line = T.browser_code_wait;
-    else if (b.phase === "reading") out.line = T.browser_reading;
+    else if (b.phase === "reading") out.line = b.saving ? T.browser_saving : T.browser_reading;
     else if (b.phase === "choose") {
       out.line = b.saving ? T.browser_saving : T.browser_choose_note;
       out.teams = (b.teams || []).map(function (t) {

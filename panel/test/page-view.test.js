@@ -485,7 +485,20 @@ describe("Sign in with Scenario on the page", () => {
     assert.deepEqual(c.calls.filter((x) => x[0] === "chooseProject").pop(), ["chooseProject", "project_A"]);
   });
 
-  test("Settings for a browser sign-in: project, who signed in, Choose another project, and the sign-out words of a sign-in", () => {
+  test("a choice that could not be saved shows what went wrong above the list, which stays", () => {
+    const v = baseView();
+    v.account.signed_in = false;
+    v.account.browser = { phase: "choose", code: null, line: T.browser_choose_note, error: T.state.storage_failed, can_cancel: true, saving: false, teams: [{ name: "Studio", none: null, projects: [{ id: "project_A", name: "Fall campaign", current: false }] }] };
+    const { c, q } = setup(v);
+    assert.equal(q('[data-ui="browser-error"]').hidden, false);
+    assert.equal(q('[data-ui="browser-error"]').textContent, T.state.storage_failed);
+    assert.equal(q('[data-ui="cancel-sign-in"]').disabled, false);
+    v.account.browser = Object.assign({}, v.account.browser, { error: null });
+    c.emit();
+    assert.equal(q('[data-ui="browser-error"]').hidden, true);
+  });
+
+  test("Settings for a browser sign-in: project, who signed in, Choose another project, and the sign-out words of a sign-in", async () => {
     const v = baseView();
     Object.assign(v.account, { kind: "browser", key_last4: null, project_line: "Project: Studio / Fall campaign", signed_in_as: "Signed in as someone", stored: T.stored_keychain_browser });
     const { c, q, page } = setup(v);
@@ -500,7 +513,26 @@ describe("Sign in with Scenario on the page", () => {
     assert.equal(another.hidden, false);
     another.click();
     assert.equal(count(c, "chooseAnotherProject"), 1);
-    assert.equal(page.screen(), "main");
+    await tick();
+    assert.equal(page.screen(), "main", "the list is read: it shows on the main screen");
+  });
+
+  test("a project list that could not be read keeps Settings open, where its words show; no sign-out while a project is saved", async () => {
+    const v = baseView();
+    Object.assign(v.account, { kind: "browser", key_last4: null, project_line: "Project: Studio / Fall campaign", signed_in_as: "Signed in as someone", stored: T.stored_keychain_browser });
+    const { c, q, page } = setup(v);
+    c.chooseAnotherProject = () => Promise.resolve({ ok: false });
+    q('[data-ui="settings"]').click();
+    q('[data-ui="choose-another-project"]').click();
+    await tick();
+    assert.equal(page.screen(), "settings");
+    v.account.outcome = { ok: false, text: T.state.browser_check_failed };
+    c.emit();
+    assert.equal(q('[data-ui="account-status"]').textContent, T.state.browser_check_failed);
+    assert.equal(q('[data-ui="sign-out"]').disabled, false);
+    v.account.browser = { phase: "choose", code: null, line: T.browser_saving, error: null, can_cancel: false, saving: true, teams: [] };
+    c.emit();
+    assert.equal(q('[data-ui="sign-out"]').disabled, true);
   });
 
   test("Settings for a key: no project line, no Choose another project, the key's sign-out words", () => {

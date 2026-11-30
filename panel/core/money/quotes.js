@@ -19,6 +19,7 @@ var price = require("./price.js");
 var canonical = require("../util/canonical-json.js");
 var sha = require("../util/sha256.js");
 var utf8 = require("../util/utf8.js");
+var texts = require("../texts.js");
 
 var TTL_MS = API.quotes.ttl_ms;
 var KEEP_MS = 10 * 60 * 1000;
@@ -88,7 +89,7 @@ function createQuotes(o) {
     if (o.stopped && o.stopped()) throw new errorsMod.ScenarioError("DryRunCreatedJob", "A price check created a job on Scenario. Price checks are stopped until After Effects restarts.");
     var acc = o.account();
     if (!acc) {
-      var e = new errorsMod.ScenarioError("NotSignedIn", "No Scenario account is saved in the panel.");
+      var e = new errorsMod.ScenarioError("NotSignedIn", texts.T.no_account);
       e.beforeSend = true;
       throw e;
     }

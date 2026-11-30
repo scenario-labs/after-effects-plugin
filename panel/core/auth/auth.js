@@ -64,6 +64,7 @@ var STATE_TYPES = {
   browser_failed: "Internal",
   browser_check_failed: "Internal",
   session_ended: "NotSignedIn",
+  browser_refused: "Unauthorized",
   no_project: "Forbidden",
   project_gone: "Forbidden"
 };
@@ -184,7 +185,7 @@ function createAuth(o) {
       return Date.now();
     };
   var busy = false;
-  var attempt = null; // the browser sign-in in progress: { cancelled }
+  var attempt = null; // the browser sign-in in progress: { cancelled, saving }
   var pending = null; // a sign-in waiting for its project: { signIn, tokens, session, teams, latest() }
 
   function fail(state, err, extra) {
@@ -289,8 +290,8 @@ function createAuth(o) {
       return fail("storage_failed", null);
     }
     if (ending) {
-      await revoke(ending);
-      log("sign-in: the key replaced a browser sign-in, which ended");
+      var ended = await revoke(ending);
+      log("sign-in: the key replaced a browser sign-in" + (ended ? ", which ended" : " (Scenario did not confirm the revocation)"));
     }
     log("sign-in: key saved" + (saved.project_name ? "" : " (no project name from the API)"));
     return { ok: true, account: saved };
@@ -331,14 +332,20 @@ function createAuth(o) {
     }
   }
 
+  // creds: a sign-in not saved yet reads with its own session; null reads with the saved account, so the client
+  // still checks that account is the one signed in when the request leaves.
   async function readTeams(creds, hooks) {
-    var res = await client.request("GET", API.sign_in.teams.path, { credentials: creds, unscoped: true, onWait: hooks && hooks.onWait });
+    var o = { unscoped: true, onWait: hooks && hooks.onWait };
+    if (creds) o.credentials = creds;
+    var res = await client.request("GET", API.sign_in.teams.path, o);
     return teamsFrom(res.body);
   }
 
-  // A browser sign-in's read that failed, in words for a sign-in, never a key.
+  // A browser sign-in's read that failed, in words for a sign-in, never a key. A sign-in that ended is gone from
+  // this computer; one Scenario's API refuses with a token just renewed is still saved, and says so.
   function browserFail(e, state) {
-    if (e && (e.type === "NotSignedIn" || e.type === "Unauthorized")) return fail("session_ended", e);
+    if (e && e.type === "NotSignedIn") return fail("session_ended", e);
+    if (e && e.type === "Unauthorized") return fail("browser_refused", e);
     if (e && e.type !== "Forbidden" && STOP[e.type]) return fail(STOP[e.type], e);
     return fail(state, e, { scenario_message: (e && (e.scenarioMessage || e.message)) || null });
   }
@@ -365,7 +372,8 @@ function createAuth(o) {
   }
 
   // The device sign-in. hooks: { onCode({user_code, page, verification_uri,
-  // expires_at}), onStep(step, total), onWait(seconds) }. Resolves { ok,
+  // expires_at}), onStep(step, total), onWait(seconds), onSaving() (the one
+  // project is being saved: no Cancel from here) }. Resolves { ok,
   // account } when one project was used, { ok, choose, teams } when the panel
   // must ask, or a failure; never rejects.
   var signInWithBrowser = guard(async function (hooks) {
@@ -427,7 +435,7 @@ function createAuth(o) {
         await revoke(latest);
         log("browser sign-in: teams unavailable (" + ((e && e.type) || "Internal") + ")");
         var f = browserFail(e, "browser_failed");
-        return f.state === "session_ended" ? fail("browser_failed", e, { scenario_message: (e && e.message) || null }) : f;
+        return f.state === "session_ended" || f.state === "browser_refused" ? fail("browser_failed", e, { scenario_message: (e && e.message) || null }) : f;
       }
       // Left with Cancel while the teams were read: nothing is saved.
       if (me.cancelled) {
@@ -441,7 +449,16 @@ function createAuth(o) {
         log("browser sign-in: no usable project");
         return fail("no_project", null);
       }
-      if (choices.length === 1) return await useChoice(signIn, choices[0], session, tokens);
+      if (choices.length === 1) {
+        // From here the one project is being saved: Cancel no longer stops it (cancelBrowser answers false), so a
+        // sign-in is never saved behind a Cancel the panel took.
+        me.saving = true;
+        if (hooks.onSaving) hooks.onSaving();
+        var only = await useChoice(signIn, choices[0], session, tokens);
+        // Not saved, and no chooser to try again from: the new grant ends at Scenario too.
+        if (!only.ok) await revoke(session.refreshToken());
+        return only;
+      }
       pending = {
         signIn: signIn,
         tokens: tokens,
@@ -465,9 +482,13 @@ function createAuth(o) {
     var previous = account.refreshToken();
     var saved;
     try {
-      if (session) signIn.refresh_token = session.refreshToken();
-      // The sign-in's access token is still valid: the first request needs no refresh.
-      saved = await account.saveBrowser(signIn, choice, tokens ? { access_token: tokens.access_token, expires_at: tokens.expires_at } : null);
+      // The session that read the teams hands over its tokens as they are now (a read may have renewed them): the
+      // access token is still valid, so the first request needs no refresh.
+      var live = session && typeof session.tokens === "function" ? session.tokens() : null;
+      if (live) signIn.refresh_token = live.refresh_token;
+      else if (session) signIn.refresh_token = session.refreshToken();
+      var handed = live && live.access_token ? live : tokens;
+      saved = await account.saveBrowser(signIn, choice, handed ? { access_token: handed.access_token, expires_at: handed.expires_at } : null);
     } catch (e) {
       log("browser sign-in: the sign-in could not be stored");
       return fail("storage_failed", null);
@@ -499,7 +520,7 @@ function createAuth(o) {
     if (!c || c.kind !== "browser") return fail("not_signed_in", null);
     var teams;
     try {
-      teams = await readTeams({ session: account.session(), project_id: null });
+      teams = await readTeams(null);
     } catch (e) {
       return browserFail(e, "browser_check_failed");
     }
@@ -521,22 +542,25 @@ function createAuth(o) {
     var c = account.current();
     if (!c || c.kind !== "browser") return fail("not_signed_in", null);
     try {
-      return { ok: true, teams: await readTeams({ session: account.session(), project_id: null }) };
+      return { ok: true, teams: await readTeams(null) };
     } catch (e) {
       return browserFail(e, "browser_check_failed");
     }
   }
 
   // Cancels the sign-in in progress, or forgets one waiting for its project
-  // (its refresh token is revoked), unless that project is being saved.
+  // (its refresh token is revoked). Answers false, and cancels nothing, while
+  // a project is being saved: that save ends as it would have.
   function cancelBrowser() {
+    if ((attempt && attempt.saving) || (pending && pending.saving)) return false;
     if (attempt) attempt.cancelled = true;
-    if (pending && !pending.saving) {
+    if (pending) {
       var dropped = pending.latest();
       pending = null;
       revoke(dropped);
       log("browser sign-in: cancelled before choosing a project");
     }
+    return true;
   }
 
   // Test connection for a browser sign-in: the chosen project's models, then
@@ -555,7 +579,7 @@ function createAuth(o) {
     if (hooks.onStep) hooks.onStep(2, STEPS);
     var teams;
     try {
-      teams = await readTeams({ session: account.session(), project_id: null }, hooks);
+      teams = await readTeams(null, hooks);
     } catch (e) {
       return browserFail(e, "browser_check_failed");
     }

@@ -11,6 +11,9 @@
 // - The panel is a public client: it sends its client id, never a secret.
 // - Requests go to the issuer's origin only, form encoded, with redirects
 //   refused. Token answers are never logged; tokens go to the redactor.
+// - Changed here: a token asked for while a refresh runs waits for that
+//   refresh and gets its token; a poll that got no answer is retried less
+//   often; the panel never polls for a code past its own end.
 // - account.js keeps the refresh token in the system's credential store. The
 //   access token lives in memory only, so a new After Effects start refreshes
 //   once. A refresh rotates the refresh token; one refresh runs at a time.
@@ -77,11 +80,14 @@ function claims(token) {
 }
 
 // A token answer, checked. nowMs: when the request was sent, so the expiry
-// errs early.
-function tokensFrom(body, nowMs) {
+// errs early. kept: the refresh token in use, for a refresh whose answer
+// names no new one (RFC 6749, 6: the server may issue one); a sign-in's own
+// answer must carry its refresh token.
+function tokensFrom(body, nowMs, kept) {
   if (!body || typeof body.access_token !== "string" || !body.access_token) return null;
   if (typeof body.token_type !== "string" || body.token_type.toLowerCase() !== "bearer") return null;
-  if (typeof body.refresh_token !== "string" || !body.refresh_token) return null;
+  var refreshToken = typeof body.refresh_token === "string" && body.refresh_token ? body.refresh_token : kept || null;
+  if (!refreshToken) return null;
   var c = claims(body.access_token);
   var subject = c && typeof c.sub === "string" && c.sub ? c.sub : null;
   if (!subject) return null;
@@ -90,7 +96,7 @@ function tokensFrom(body, nowMs) {
   // panel; it must be about the same person as the access token.
   var id = claims(body.id_token);
   var email = id && id.sub === subject && typeof id.email === "string" ? id.email : null;
-  return { access_token: body.access_token, refresh_token: body.refresh_token, expires_at: nowMs + Math.max(0, life) * 1000, subject: subject, email: email };
+  return { access_token: body.access_token, refresh_token: refreshToken, expires_at: nowMs + Math.max(0, life) * 1000, subject: subject, email: email };
 }
 
 // o: { fetch, AbortController, timers: {setTimeout, clearTimeout, now},
@@ -171,8 +177,10 @@ function createOAuth(o) {
     }
   }
 
+  // The answer's error code, when it is written like one (RFC 6749, 5.2: lower case words). Any other text an
+  // answer puts there is not repeated in a message a person reads.
   function errorCode(res) {
-    return res.body && typeof res.body.error === "string" ? res.body.error : null;
+    return res.body && typeof res.body.error === "string" && /^[a-z][a-z_]{0,39}$/.test(res.body.error) ? res.body.error : null;
   }
 
   // Step 1: a device code and the user code to show. The verification page
@@ -209,15 +217,18 @@ function createOAuth(o) {
     for (;;) {
       if (cancelled()) throw new OAuthError("cancelled", "Sign-in cancelled.");
       if (now() >= device.expires_at) throw new OAuthError("expired", "The sign-in code expired.");
-      await sleep(interval * 1000);
+      // Never asleep past the code's own end: no request is sent for a code this panel knows is over.
+      await sleep(Math.min(interval * 1000, device.expires_at - now()));
       if (cancelled()) throw new OAuthError("cancelled", "Sign-in cancelled.");
+      if (now() >= device.expires_at) throw new OAuthError("expired", "The sign-in code expired.");
       var sent = now();
       var res;
       try {
         res = await post(CFG.token_path, { grant_type: DEVICE_GRANT, device_code: device.device_code, client_id: target.client_id });
       } catch (e) {
-        // A lost answer is retried at the next interval until the code expires.
+        // A lost answer is retried until the code expires, less often each time (RFC 8628, 3.5).
         if (e.state === "offline") {
+          interval = Math.min(Math.max(interval * 2, interval + 1), Math.max(interval, CFG.poll_max_interval_s));
           if (hooks.onWait) hooks.onWait(interval);
           continue;
         }
@@ -249,7 +260,7 @@ function createOAuth(o) {
     var sent = now();
     var res = await post(CFG.token_path, { grant_type: "refresh_token", refresh_token: refreshToken, client_id: target.client_id });
     if (res.status === 200) {
-      var t = tokensFrom(res.body, sent);
+      var t = tokensFrom(res.body, sent, refreshToken);
       if (!t) throw new OAuthError("failed", "Scenario's sign-in answered without a usable token.");
       remember(t);
       return t;
@@ -325,13 +336,16 @@ function createSession(o) {
     } catch (e) {
       if (o.onSaveFailed) o.onSaveFailed(e);
     }
-    return access;
+    // The token of this refresh, whatever was asked of the session while it was saved.
+    return t.access_token;
   }
 
   // The access token for the next request. `force` drops the current one
   // first (after a 401).
   async function token(force) {
     if (ended) throw new errorsMod.ScenarioError("NotSignedIn", "The Scenario sign-in ended. Sign in again in the panel.");
+    // A refresh in progress answers every caller, the one that asks for a new token included: its token is new.
+    if (pending) return pending;
     if (force) access = null;
     if (fresh()) return access;
     if (!pending) {
@@ -360,6 +374,10 @@ function createSession(o) {
     },
     refreshToken: function () {
       return refreshToken;
+    },
+    // The tokens as they are now, to hand this sign-in to the session that keeps it.
+    tokens: function () {
+      return { refresh_token: refreshToken, access_token: access, expires_at: expiresAt };
     }
   };
 }

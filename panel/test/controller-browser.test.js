@@ -6,7 +6,8 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { createWorld, DRY } = require("./helpers/fakes-controller.js");
+const { createWorld, DRY, answers } = require("./helpers/fakes-controller.js");
+const models = require("../core/models.js");
 const { team, emailOf } = require("./helpers/mock-oauth.js");
 const { T } = require("../core/texts.js");
 
@@ -164,4 +165,176 @@ test("a declined sign-in says so and leaves the panel signed out", async () => {
   assert.equal(v.account.signed_in, false);
   assert.equal(v.account.browser, null);
   assert.equal(v.account.outcome.text, T.state.browser_denied);
+});
+
+// ---- found in review
+
+test("a chosen project that cannot be saved: the list stays with what went wrong, and choosing again signs in", async () => {
+  const w = await signedOutWorld({ teams: TWO });
+  await w.ctl.signInWithBrowser();
+  w.store.fail.set = true;
+  await w.ctl.chooseProject("project_A");
+  let v = w.ctl.view();
+  assert.equal(v.account.signed_in, false);
+  assert.equal(v.account.browser.phase, "choose");
+  assert.equal(v.account.browser.error, T.state.storage_failed);
+  assert.equal(v.account.browser.can_cancel, true);
+  assert.equal(w.idp.state.revoked.length, 0);
+  w.store.fail.set = false;
+  await w.ctl.chooseProject("project_A");
+  await w.settle();
+  v = w.ctl.view();
+  assert.equal(v.account.signed_in, true);
+  assert.equal(v.account.browser, null);
+});
+
+test("Cancel while the only project is being saved changes nothing: the screen stays, then the panel is signed in", async () => {
+  const w = await signedOutWorld();
+  const set = w.store.set;
+  const during = [];
+  w.store.set = async (name, text) => {
+    const b = w.ctl.view().account.browser;
+    during.push([b.phase, b.line, b.can_cancel]);
+    w.ctl.cancelBrowser();
+    during.push(w.ctl.view().account.browser !== null);
+    return set.call(w.store, name, text);
+  };
+  const out = await w.ctl.signInWithBrowser();
+  await w.settle();
+  assert.equal(out.ok, true);
+  assert.deepEqual(during, [["reading", T.browser_saving, false], true]);
+  const v = w.ctl.view();
+  assert.equal(v.account.signed_in, true);
+  assert.equal(v.account.outcome.text, T.connected);
+  assert.deepEqual(w.idp.state.revoked, []);
+});
+
+test("the model list's prices are dropped when the project changes", async () => {
+  const w = await signedOutWorld({ teams: TWO });
+  await w.ctl.signInWithBrowser();
+  await w.ctl.chooseProject("project_A");
+  w.started = true;
+  await w.quoted();
+  await w.ctl.priceRows();
+  const priced = (v) => v.form.models.filter((m) => m.price !== T.price_after_prompt).length;
+  assert.equal(priced(w.ctl.view()), models.list("image").length);
+  await w.ctl.chooseAnotherProject();
+  await w.ctl.chooseProject("project_B");
+  assert.equal(priced(w.ctl.view()), 0);
+  await w.settle(600);
+  await w.ctl.priceRows();
+  const last = w.priceChecks().pop();
+  assert.equal(last.query.projectId, "project_B");
+});
+
+test("a store that is a file: a sign-out that cannot remove the account says so without naming the keychain", async () => {
+  const w = createWorld({ storeKind: "file" });
+  await w.start();
+  w.store.fail.remove = true;
+  await w.ctl.signOut();
+  const v = w.ctl.view();
+  assert.equal(v.account.signed_in, true);
+  assert.equal(v.account.outcome.text, T.state.kept_file);
+  assert.doesNotMatch(T.state.kept_file, /keychain/i);
+});
+
+test("a sign-out while the paid request waits for its token, its revocation lost: nothing is paid, and the click says not sent", async () => {
+  const w = await signedOutWorld({ accessLifeS: 30 }); // a token this short is renewed before every request
+  await w.ctl.signInWithBrowser();
+  w.started = true;
+  await w.quoted();
+  assert.equal(w.ctl.view().button.enabled, true);
+  // the next renewal waits until the test lets it go
+  let release;
+  const gate = new Promise((r) => {
+    release = r;
+  });
+  let waiting = false;
+  const real = w.mock.fetch;
+  w.mock.fetch = async (url, init) => {
+    if (!waiting && /\/oauth\/token$/.test(url) && /grant_type=refresh_token/.test(String(init.body))) {
+      waiting = true;
+      await gate;
+    }
+    return real(url, init);
+  };
+  // Scenario never hears the sign-out's revocation, so the renewal that waits still gets a token: only the
+  // account check after the wait keeps the request here.
+  w.mock.on("POST", "/oauth/token/revoke", answers.offline());
+  const click = w.ctl.generate();
+  for (let i = 0; i < 20 && !waiting; i++) await w.flush();
+  assert.equal(waiting, true, "the paid request waits for its token");
+  await w.ctl.signOut();
+  release();
+  await click;
+  await w.settle();
+  assert.equal(w.paid().length, 0);
+  assert.equal(w.ctl.view().account.signed_in, false);
+  const row = w.disk().pop();
+  assert.equal(row.state, "not_sent");
+  assert.equal(row.error, T.not_sent_signed_out);
+});
+
+// ---- found in the second review
+
+test("the saved sign-in's team read is not sent after a sign-out during its wait for a token", async () => {
+  const w = await signedOutWorld({ teams: TWO, accessLifeS: 30 });
+  await w.ctl.signInWithBrowser();
+  await w.ctl.chooseProject("project_A");
+  await w.settle();
+  let release;
+  const gate = new Promise((r) => {
+    release = r;
+  });
+  let waiting = false;
+  const real = w.mock.fetch;
+  w.mock.fetch = async (url, init) => {
+    if (!waiting && /\/oauth\/token$/.test(url) && /grant_type=refresh_token/.test(String(init.body))) {
+      waiting = true;
+      await gate;
+    }
+    return real(url, init);
+  };
+  w.mock.on("POST", "/oauth/token/revoke", answers.offline());
+  const before = w.mock.to("/v1/teams").length;
+  const list = w.ctl.chooseAnotherProject();
+  for (let i = 0; i < 20 && !waiting; i++) await w.flush();
+  assert.equal(waiting, true);
+  await w.ctl.signOut();
+  release();
+  await list;
+  await w.settle();
+  assert.equal(w.mock.to("/v1/teams").length, before);
+  assert.equal(w.ctl.view().account.signed_in, false);
+});
+
+test("Sign out while a project of the saved sign-in is being saved does nothing: the project is saved", async () => {
+  const w = await signedOutWorld({ teams: TWO });
+  await w.ctl.signInWithBrowser();
+  await w.ctl.chooseProject("project_A");
+  await w.ctl.chooseAnotherProject();
+  const set = w.store.set;
+  w.store.set = async (name, text) => {
+    w.store.set = set;
+    await w.ctl.signOut();
+    return set.call(w.store, name, text);
+  };
+  await w.ctl.chooseProject("project_B");
+  await w.settle();
+  const v = w.ctl.view();
+  assert.equal(v.account.signed_in, true);
+  assert.equal(v.account.project_name, "Spring");
+  assert.equal(w.store.entries.size, 1);
+  assert.deepEqual(w.idp.state.revoked, []);
+});
+
+test("a price check Scenario refuses for a browser sign-in speaks of the sign-in, not of a key", async () => {
+  const w = await signedOutWorld();
+  await w.ctl.signInWithBrowser();
+  w.scen.prices.push(answers.unauthorized());
+  w.started = true;
+  const v = await w.quoted();
+  assert.equal(v.price_error.text, "The price check failed: " + T.state.browser_refused + " " + T.browser_refused_next);
+  assert.equal(v.price_error.retry, null);
+  assert.doesNotMatch(v.price_error.text, /key/i);
 });

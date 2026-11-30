@@ -2,7 +2,8 @@
 // Taken from the Scenario plugin for Photoshop (MIT, Copyright (c) 2026 Scenario), file plugin/src/scenario/client.js,
 // then changed here: the refusal of a /generate path outside a price check or the paid request decodes percent
 // escapes and ignores case, and refuses a broken escape; two messages (no network function, no account saved in the
-// panel); one comment on redirects; the path of the shared folder. "SPEC" in the comments below is that plugin's spec
+// panel, the second from texts.js); one comment on redirects; the path of the shared folder; the account checked again
+// after a wait for a token, and a token asked again after a wait between two tries of a read. "SPEC" in the comments below is that plugin's spec
 // (PS SPEC).
 // REST client for Scenario's API (SPEC 2.3, module `scenario`).
 //
@@ -17,6 +18,11 @@
 //   session at each request, refreshed when it is about to expire; a read
 //   answered 401 gets one new token and one more try; a write answered 401 is
 //   not sent again, and the next request gets a new token.
+// - Waiting for that token is the one wait before a request leaves. When the
+//   saved account or its project is no longer the one the request was made
+//   for once the token is there, nothing is sent (`beforeSend`,
+//   `accountChanged`): a sign-out or a project change during a refresh never
+//   lets a paid request or an upload leave.
 // - Redirects are refused (`redirect: "error"`): no redirected request carries
 //   the key. The panel's network function refuses redirects on this host.
 // - Reads (GET) retry on 429 and on 502 to 504; nothing else is retried.
@@ -43,6 +49,7 @@ var utf8 = require("../util/utf8.js");
 var b64 = require("../util/base64url.js");
 var priceChecks = require("./dry-run.js");
 var paidMod = require("./paid.js");
+var texts = require("../texts.js");
 
 var PAID_TIMEOUT_MS = API.paid.timeout_ms;
 
@@ -114,7 +121,9 @@ function createClient(opts) {
     return baseUrl + path + queryString(query);
   }
 
-  function once(url, init, timeoutMs) {
+  // before(): called in the same turn as the network function, last thing before the request leaves; what it throws
+  // (a refusal marked beforeSend) is given back as it is.
+  function once(url, init, timeoutMs, before) {
     var controller = null;
     if (AC) {
       try {
@@ -139,6 +148,7 @@ function createClient(opts) {
     });
     var work = Promise.resolve()
       .then(function () {
+        if (before) before();
         return fetchFn(url, init);
       })
       .then(function (res) {
@@ -153,6 +163,7 @@ function createClient(opts) {
       },
       function (e) {
         clearT(timer);
+        if (e && e.beforeSend) throw e;
         if (timedOut || (e && e.type === "Offline")) throw errorsMod.timeoutError(timeoutMs);
         throw errorsMod.networkError(e);
       }
@@ -197,6 +208,17 @@ function createClient(opts) {
     }
   }
 
+  // After a wait for a token: the saved account is still the one this request was prepared for, or nothing is sent.
+  // A request with its own credentials (a sign-in's first reads) has no saved account to compare.
+  function stillSame(browser, o) {
+    if (o.credentials || !opts.credentials) return;
+    var cur = opts.credentials();
+    if (cur && cur.session === browser.session && cur.project_id === browser.project_id) return;
+    var e = refuse("NotSignedIn", "The Scenario account or project changed before the request was sent.");
+    e.accountChanged = !!cur;
+    throw e;
+  }
+
   // o: { query, body, credentials (overrides the saved account, for Save and
   //      test and a sign-in's first reads), unscoped (a browser sign-in's read
   //      that names no project), retries, timeoutMs, paid, priceCheck,
@@ -208,7 +230,7 @@ function createClient(opts) {
     if (typeof fetchFn !== "function") throw refuse("Internal", "This panel has no network function.");
     var pair = o.credentials || (opts.credentials ? opts.credentials() : null);
     var browser = pair && pair.session ? pair : null;
-    if (!browser && (!pair || !pair.key || !pair.secret)) throw refuse("NotSignedIn", "No Scenario account is saved in the panel.");
+    if (!browser && (!pair || !pair.key || !pair.secret)) throw refuse("NotSignedIn", texts.T.no_account);
     if (browser && !o.unscoped && !browser.project_id) throw refuse("NotSignedIn", "Choose a Scenario project first.");
     var url;
     try {
@@ -220,6 +242,7 @@ function createClient(opts) {
     if (o.paid === paidMod.PAID_REQUEST && url.indexOf("?") >= 0) throw refuse("Internal", "Refused before sending: the paid request carries no query string.");
     if (browser && !o.unscoped) url += (url.indexOf("?") >= 0 ? "&" : "?") + encodeURIComponent(API.sign_in.project_query) + "=" + encodeURIComponent(browser.project_id);
     var bearer = browser ? await bearerOf(browser, false) : null;
+    if (browser) stillSame(browser, o);
     var headers = { Accept: "application/json" };
     // Always true for a URL built above; kept as the one place the header is set.
     if (originOf(url) === apiOrigin) headers.Authorization = browser ? "Bearer " + bearer : "Basic " + basicToken(pair);
@@ -233,15 +256,24 @@ function createClient(opts) {
     var timeoutMs = o.timeoutMs || (o.paid ? PAID_TIMEOUT_MS : API.reads.timeout_ms);
     var clean = cleaner(browser ? null : pair, bearer);
     var renewed = false;
+    // The saved account is checked once more as the request is handed to the network.
+    var lastCheck = browser
+      ? function () {
+          stillSame(browser, o);
+        }
+      : null;
     for (var attempt = 0; ; attempt++) {
-      var res = await once(url, Object.assign({}, init, { headers: Object.assign({}, headers) }), timeoutMs);
+      var res = await once(url, Object.assign({}, init, { headers: Object.assign({}, headers) }), timeoutMs, lastCheck);
       var body = parseJson(res.text);
       if (res.status >= 200 && res.status < 300) return { status: res.status, body: body };
       // A browser sign-in's token can be revoked or rotated elsewhere: a read
       // answered 401 asks for a new token once and tries again.
       if (browser && isRead && res.status === 401 && !renewed) {
         renewed = true;
+        // Checked before a token is asked for too: no refresh starts for an account that was signed out meanwhile.
+        stillSame(browser, o);
         bearer = await bearerOf(browser, true);
+        stillSame(browser, o);
         headers.Authorization = "Bearer " + bearer;
         clean = cleaner(null, bearer);
         attempt--;
@@ -256,6 +288,14 @@ function createClient(opts) {
         wait = Math.max(1, Math.min(API.reads.rate_limit_max_wait_s, wait));
         if (o.onWait) o.onWait(wait, err);
         await sleep(wait * 1000);
+        // The token may have run out during the wait: the session gives the one to use now (the same if still good).
+        if (browser) {
+          stillSame(browser, o);
+          bearer = await bearerOf(browser, false);
+          stillSame(browser, o);
+          headers.Authorization = "Bearer " + bearer;
+          clean = cleaner(null, bearer);
+        }
         continue;
       }
       throw err;

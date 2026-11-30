@@ -33,6 +33,11 @@ var T = {
   sign_out_jobs: "Jobs still running are followed again after a sign-in with the same key.",
   sign_out_confirm: "Click again to remove the key from this computer.",
   copied: "Copied.",
+  // Copy diagnostics: how the panel is signed in and where that is stored
+  diag_signed_in: "Signed in: {how} (stored in: {store})",
+  diag_signed_in_how: { none: "no", key: "yes, with a key", browser: "yes, with Scenario in the browser" },
+  // A request refused before it leaves, with nothing saved to send it with
+  no_account: "No Scenario account is saved in the panel.",
   // Sign in with Scenario in the browser (taken from the Scenario plugin for Photoshop, its SPEC 4.6)
   sign_in_browser: "Sign in with Scenario",
   browser_lead: "Sign in with your Scenario account in the browser. No API key needed.",
@@ -53,7 +58,7 @@ var T = {
   signed_in_as: "Signed in as {email}",
   signed_in_browser: "Signed in with Scenario",
   stored_keychain_browser: "Your Scenario sign-in is stored in this computer's keychain.",
-  sign_out_browser_note: "removes your Scenario sign-in from this computer and ends it",
+  sign_out_browser_note: "removes your Scenario sign-in from this computer and asks Scenario to end it",
   sign_out_browser_confirm: "Click again to sign out of Scenario on this computer.",
   // The Scenario script in After Effects (the bridge, SPEC 5.2). The person never chose a "bridge": one name for it.
   link_pref_off: "Scenario can't reach After Effects. In After Effects' own settings (After Effects > Settings > Scripting & Expressions; on Windows, Edit > Preferences > Scripting & Expressions), turn on Allow Scripts to Write Files and Access Network, then restart After Effects.",
@@ -135,7 +140,9 @@ var T = {
   hold_timeout: "Not sent: After Effects did not answer. Try again when it is free.",
   not_sent_signed_out: "Not sent: signed out before the request was sent.",
   not_sent_key_changed: "Not sent: another key was saved before the request was sent.",
+  not_sent_account_changed: "Not sent: the Scenario account or project changed before the request was sent.",
   key_refused_next: "Open Settings, sign out, then paste a valid key and secret.",
+  browser_refused_next: "Open Settings, sign out, then sign in with Scenario again.",
   no_price: "no price",
   // The line under the button after a paid click, until the next click (SPEC 5.3)
   follow_running: "Sent. {status} (see Jobs).",
@@ -163,8 +170,10 @@ var T = {
     browser_failed: "Scenario's sign-in did not answer as expected.",
     browser_check_failed: "Scenario could not check your sign-in.",
     session_ended: "Your Scenario sign-in ended. Sign in again.",
+    browser_refused: "Scenario did not accept your sign-in. Sign out, then sign in with Scenario again.",
     no_project: "This account has no project it can use. Create one on Scenario, or ask a team admin for a role in one.",
     project_gone: "The chosen project is no longer available. Choose another one.",
+    kept_file: "Still signed in: the saved account could not be removed from this computer. Click Sign out again.",
     sign_in_kept: "Still signed in: your Scenario sign-in could not be removed from this computer's keychain, where it is still saved (entry \"com.scenario.aftereffects\"). Click Sign out again, or delete that entry in Keychain Access (macOS) or Credential Manager (Windows)."
   },
   forbidden: "Scenario refused this request: {message}. The key may not have access to this model or action.",
@@ -190,6 +199,7 @@ var T = {
   layer_gone: "The layer this was made for is gone. Place here (new layer in the active comp).",
   comp_gone: "The comp this was made for no longer exists in the open project. Place here (new layer in the active comp).",
   job_key_refused: "Scenario refused this key. Sign in again to follow this job.",
+  job_sign_in_refused: "Scenario refused this sign-in. Sign in again to follow this job.",
   job_not_followed_signed_out: "Not followed while signed out. Sign in with the key that made it to continue.",
   job_not_followed_other_key: "Not followed: made with another key. Sign in with the key that made it to continue.",
   stayed: "Left in the project: {what}",

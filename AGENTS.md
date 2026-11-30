@@ -30,8 +30,7 @@ Instructions for anyone, person or AI agent, who changes this code. Read [README
                           gates.py, envmap.py, paths.py, validate.py, cli.py
     server/tests/         the server suite (pytest), with a fake bridge in conftest.py
     panel/                index.html, adapter.js (the only file that touches CEP and Node), page/view.js,
-                          core/ (controller, auth with the key and Sign in with Scenario, money, jobs, scenario,
-                          models, texts.js), shared/ (copies)
+                          core/ (controller, auth, money, jobs, scenario, models, texts.js), shared/ (copies)
     panel/test/           the panel suite (node --test), with a fake Scenario API and a fake bridge
     shared/               catalog.json, errors.json, models.json, scenario-api.json
     installer/            the macOS .command scripts, the Windows .ps1 scripts (never run), lib/scenario_install.py
@@ -66,7 +65,7 @@ Run all four before calling a change done, and say the counts. Each line starts 
     (cd panel && python3 build.py --check && node --test test/*.test.js)
     (cd server && uv run --locked pytest ../installer/tests -q -p no:cacheprovider)
 
-Counts on 2026-11-30: bridge 253, server 448 (15 skipped), panel 696, installer 158 (1 skipped). The installer suite's `test_the_table_of_this_build_passes` runs the claims check. The server suite takes about a minute; each server test has a limit of 120 s (`server/tests/conftest.py`), past which that test fails and the run goes on.
+Counts on 2026-11-30: bridge 253, server 448 (15 skipped), panel 723, installer 158 (1 skipped). The installer suite's `test_the_table_of_this_build_passes` runs the claims check. The server suite takes about a minute; each server test has a limit of 120 s (`server/tests/conftest.py`), past which that test fails and the run goes on.
 
 ## Checks, commits and pull requests
 
@@ -102,7 +101,7 @@ Every checkable fact in README.md, AGENTS.md, PRIVACY.md, SECURITY.md, docs/USER
     python3 tools/claims.py --check     exit 0 when the table and the documents agree
     python3 tools/claims.py --count     claims per label
 
-A "tested offline" row names the test file in backticks and the test title in double quotes, found word for word in that file (a Python test by its function name). A "verified live" row must name a file under `evidence/` or `tests/live/`. The records under `evidence/` are kept by the maintainers outside this repository: in a clone without that folder the check takes such a path as named and reads nothing from it. A "not tested" row says in words what was read or not done. Ids C1 to C199 belong to the guide and are all used; C200 to C299 belong to PRIVACY.md and SECURITY.md; new ids of any document continue after the highest (C408 on 2026-11-30). Reuse an id only for the same claim; never renumber. When a test is renamed, run the check: it names every row that lost its evidence.
+A "tested offline" row names the test file in backticks and the test title in double quotes, found word for word in that file (a Python test by its function name). A "verified live" row must name a file under `evidence/` or `tests/live/`. The records under `evidence/` are kept by the maintainers outside this repository: in a clone without that folder the check takes such a path as named and reads nothing from it. A "not tested" row says in words what was read or not done. Ids C1 to C199 belong to the guide and are all used; C200 to C299 belong to PRIVACY.md and SECURITY.md; new ids of any document continue after the highest (C420 on 2026-11-30). Reuse an id only for the same claim; never renumber. When a test is renamed, run the check: it names every row that lost its evidence.
 
 ## What agents and people read since round 4
 

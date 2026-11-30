@@ -12,6 +12,7 @@
     "timeout_ms": 30000,
     "poll_default_interval_s": 5,
     "slow_down_step_s": 5,
+    "poll_max_interval_s": 60,
     "device_default_life_s": 600,
     "refresh_margin_s": 60
   },
