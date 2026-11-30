@@ -16,6 +16,7 @@ Found by reading the code against the review remarks made on the Scenario skills
 
 ### Changed
 
+- **The panel's signature is no longer kept in the sources.** `panel/META-INF/` and `panel/mimetype` are ignored by git, so a change to the panel no longer breaks the build until someone re-signs it. A release is signed when it is built (`tools/sign_panel.py`); a build from the sources is unsigned and says so.
 - Each place where an error is deliberately ignored now says why in a comment (19 places in the server, the installer and the public check). No behaviour changes.
 
 ## [0.1.0] - 2026-11-26, live tests (not released)

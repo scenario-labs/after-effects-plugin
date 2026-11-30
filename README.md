@@ -40,10 +40,10 @@ The release steps, in order:
 
     python3 host/build.py               build the bridge
     python3 panel/build.py              copy the shared data into panel/shared/
-    python3 tools/sign_panel.py         sign the panel again, only when a panel file changed
+    python3 tools/sign_panel.py         sign the panel (a release only: the signature is never committed)
     python3 tools/package.py            build dist/Scenario for After Effects 0.1.0/, its .zip and .zip.sha256
 
-Signing needs the certificate, its password and Adobe's ZXPSignCmd, kept on the build machine outside the repository [C364]. Other commands:
+Signing needs the certificate, its password and Adobe's ZXPSignCmd, never kept in the repository [C364]. Without the signing step the build is unsigned and its panel loads only with CEP debug mode on [C305]. Other commands:
 
     python3 tools/package.py --check    build in a temporary folder and compare with dist/
     python3 tools/claims.py --check     the claims table and the documents agree

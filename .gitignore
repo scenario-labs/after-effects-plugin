@@ -7,3 +7,6 @@ node_modules/
 dist/
 tools/vendor/
 tests/live/work/
+# the panel's signature: written by tools/sign_panel.py when a release is built, never committed
+panel/META-INF/
+panel/mimetype

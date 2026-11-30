@@ -15,7 +15,8 @@ How. The files a release ships for the panel (tools/package.py: the panel folder
 script) are copied to a temporary folder and signed there. ZXPSignCmd writes a .zxp, which is a zip of the same files
 plus two: META-INF/signatures.xml (the SHA-256 of every file, signed) and mimetype. Those two are copied into panel/,
 where tools/package.py picks them up and checks them against the panel on every build. Any change to a file of the
-panel after signing makes the build stop until the panel is signed again.
+panel after signing makes the build stop until the panel is signed again. The two files are ignored by git: a release
+is signed when it is built, and the sources never carry a signature.
 
 What stays out of the repository: the tool (tools/vendor/, Adobe's binary, not redistributed) and the certificate with
 its password (a signing/ folder beside this repository's folder, never inside it). ZXPSignCmd takes the password as an argument, so it
