@@ -356,6 +356,23 @@ describe('m1 capture', () => {
     try { capture.frame(c, 0, new h.File(path.join(h.tmp, 'b.png')), 1000); assert.fail(); } catch (e) { assert.equal(e.scnType, 'FrameTimeout'); }
     assert.ok(h.now - t0 <= 1000, 'waited ' + (h.now - t0) + ' ms of 1000');
   });
+  test('a frame whose size is found held only after the deadline is not taken: the reads count against the time', () => {
+    // each read of the size takes 100 ms; the frame is written at 300 ms and complete at 420 ms
+    const run = (limit) => {
+      const h = host(); const { capture } = h.SCN; const c = h.addComp({});
+      const len = Object.getOwnPropertyDescriptor(h.File.prototype, 'length');
+      Object.defineProperty(h.File.prototype, 'length', { configurable: true, get() { h.now += 100; return len.get.call(this); } });
+      const t0 = h.now;
+      try { return { r: capture.frame(c, 0, new h.File(path.join(h.tmp, 'a.png')), limit), waited: h.now - t0 }; }
+      catch (e) { return { e, waited: h.now - t0 }; }
+    };
+    // 1,000 ms: the second look starts with 250 ms left, and its two reads end at 1,100 ms
+    const late = run(1000);
+    assert.equal(late.e && late.e.scnType, 'FrameTimeout', 'a frame held at ' + late.waited + ' ms of 1000 was taken');
+    // 1,200 ms: the same reads end at 1,100 ms, inside the limit
+    const inTime = run(1200);
+    assert.ok(inTime.r && inTime.waited <= 1200, 'the frame held in time is taken');
+  });
   test('info() says how to read the files', () => {
     const h = host(); const { capture } = h.SCN;
     const inner = h.addComp({ name: 'inner', renderer: 'ADBE Calder' }); const c = h.addComp({ layers: [{ source: inner }] });

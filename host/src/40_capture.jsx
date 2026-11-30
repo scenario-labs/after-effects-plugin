@@ -24,7 +24,8 @@
                 if (x.length > 0 && x.length === size) { held = true; break; }
                 size = x.length;
             }
-            if (!held) { SCN.fail("FrameTimeout", "Frame " + f + " was not written after " + Math.round(limit / 1000) + " s.", cut ? { cut: true } : null); }
+            // the reads that found the size held take time too: a frame held only past the deadline is not taken
+            if (!held || rest() < 0) { SCN.fail("FrameTimeout", "Frame " + f + " was not written after " + Math.round(limit / 1000) + " s.", cut ? { cut: true } : null); }
             return { path: file.fsName, frame: f, display_frame: f + Math.round(c.displayStartTime * c.frameRate), time: f / c.frameRate, wait_ms: SCN.now() - t0 };
         }
         // project(): what a reader needs to interpret the PNG files. At 32 bpc the PNG holds one tenth of the values; in a
