@@ -35,7 +35,10 @@ Instructions for anyone, person or AI agent, who changes this code. Read [README
     shared/               catalog.json, errors.json, models.json, scenario-api.json
     installer/            the macOS .command scripts, the Windows .ps1 scripts (never run), lib/scenario_install.py
     installer/tests/      the installer suite and the claims check's own tests (pytest)
-    tools/                package.py, claims.py
+    tools/                package.py, claims.py, sign_panel.py, public_check.py (nothing out of place in a public
+                          repository), commitlint/ (the commit message check, for CI and contributors)
+    .github/              issue forms, the pull request template, dependency updates and the workflows
+                          (CI, commit and title checks, links, Scorecard)
     tests/live/           the live test driver (live.py and its scripts: dump.jsx, fixture.jsx, undo.jsx, panelcall.jsx); it runs against the real After Effects,
                           so only on the owner's word; its records go to evidence/live/, outside this repository
     docs/                 USER_GUIDE.md, MCP.md (generated), CLAIMS.md, KNOWN_LIMITATIONS.md
@@ -60,6 +63,12 @@ Run all four before calling a change done, and say the counts. Each line starts 
     (cd server && UV_NATIVE_TLS=1 uv run pytest ../installer/tests -q -p no:cacheprovider)
 
 Counts on 2026-11-26: bridge 231, server 431, panel 634, installer 145. The installer suite's `test_the_table_of_this_build_passes` runs the claims check. The server suite takes about a minute; each server test has a limit of 120 s (`server/tests/conftest.py`), past which that test fails and the run goes on.
+
+## Checks, commits and pull requests
+
+Three checks run beside the suites, each from the repository root: `cd server && uv run python -m scenario_after_effects.gen --check` (generated files up to date), `python3 tools/claims.py --check` (the claims table) and `python3 tools/public_check.py` (no machine path, email address, private pointer or em dash in a tracked file). CI (`.github/workflows/ci.yml`) runs the four suites and the three checks on macOS for every push and pull request; it builds the bridge first, since `host/dist/` is not in the repository and the installer suite needs it.
+
+The repository is public: no machine paths, personal or customer names, email addresses, internal decision numbers or secrets, in code, documents, commit messages or pull requests. Pull requests are squash-merged, so a pull request title is a Conventional Commit with a scope from `tools/commitlint/commitlint.config.mjs` (for example `fix(panel): keep the button in view on short panels`), and CI checks the title and every commit message. [CONTRIBUTING.md](CONTRIBUTING.md) has the rest.
 
 ## The bridge and the fault build
 

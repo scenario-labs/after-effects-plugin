@@ -1,0 +1,30 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{js,mjs,json,css,html,yml,yaml,toml,sh,command,ps1}]
+indent_style = space
+indent_size = 2
+
+# The bridge is ExtendScript, indented by four.
+[*.{py,jsx}]
+indent_style = space
+indent_size = 4
+
+[*.md]
+trim_trailing_whitespace = false
+
+# Signed with the panel: a changed byte breaks the signature.
+[panel/META-INF/**]
+insert_final_newline = unset
+trim_trailing_whitespace = false
+end_of_line = unset
+
+# Generated files, kept as their generator writes them.
+[{shared/catalog.json,docs/MCP.md,server/uv.lock}]
+insert_final_newline = unset
+trim_trailing_whitespace = false

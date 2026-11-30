@@ -1,0 +1,45 @@
+version: 2
+# Commit prefixes pass tools/commitlint/commitlint.config.mjs, which the
+# pr-title check runs on Dependabot's pull request titles too.
+updates:
+  - package-ecosystem: "github-actions"
+    # The workflows under .github/workflows/. There is no local composite action.
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    # Wait a week after a release before proposing it.
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+    labels: ["dependencies"]
+    commit-message:
+      prefix: "ci(deps)"
+  # What the local server runs on: server/pyproject.toml and server/uv.lock.
+  # The bridge and the panel have no dependency to update.
+  - package-ecosystem: "uv"
+    directory: "/server"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    groups:
+      runtime:
+        patterns: ["*"]
+    labels: ["dependencies"]
+    commit-message:
+      prefix: "fix(deps)"
+  # CI and contributor tooling (commitlint), not the plugin or the server.
+  - package-ecosystem: "npm"
+    directory: "/tools/commitlint"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    groups:
+      commitlint:
+        patterns: ["*"]
+    labels: ["dependencies"]
+    commit-message:
+      prefix: "chore(deps)"
