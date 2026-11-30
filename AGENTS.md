@@ -69,7 +69,7 @@ Run all four before calling a change done, and say the counts. Each line starts 
     (cd panel && python3 build.py --check && node --test test/*.test.js)
     (cd server && uv run --locked pytest ../installer/tests -q -p no:cacheprovider)
 
-Counts on 2026-11-30: bridge 254, server 448 (15 skipped), panel 654, installer 158 (1 skipped). The installer suite's `test_the_table_of_this_build_passes` runs the claims check. The server suite takes about a minute; each server test has a limit of 120 s (`server/tests/conftest.py`), past which that test fails and the run goes on.
+Counts on 2026-11-30: bridge 254, server 451 (15 skipped), panel 654, installer 168 (1 skipped). The installer suite's `test_the_table_of_this_build_passes` runs the claims check. The server suite takes about a minute; each server test has a limit of 120 s (`server/tests/conftest.py`), past which that test fails and the run goes on.
 
 ## Checks, commits and pull requests
 

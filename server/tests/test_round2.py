@@ -798,3 +798,31 @@ async def test_the_client_name_a_job_carries_is_the_filtered_one(world):
     b.handlers["read_tags"] = lambda a, j: {"layers": []}
     out, e = await srv.call("read_tags", {}, "agent\n" + "y" * 200)
     assert e is None and b.ran[0]["client"] == ("agent" + "y" * 200)[:48]
+
+
+@pytest.mark.parametrize("mode", ["legacy", "auto"])
+def test_a_session_gives_the_job_the_name_the_client_gave(world, mode, monkeypatch):
+    """With a handshake (legacy) and without one (auto: protocol 2026-07-28, the name comes with each request), in process."""
+    import mcp.server._otel as otel
+    from mcp import Client
+    from mcp.types import Implementation
+    spans = []
+    monkeypatch.setattr(otel, "otel_span", lambda *a, **k: spans.append(k.get("name")))
+
+    async def session(name):
+        srv, b = world.server(answer_s=5), world.bridge()
+        b.handlers["read_tags"] = lambda a, j: {"layers": []}
+        info = Implementation(name=name, version="1") if name else None
+        async with Client(srv.mcp, mode=mode, client_info=info) as c:
+            listed = await c.list_tools()
+            out = await c.call_tool("read_tags", {})
+            bad = await c.call_tool("read_tags", {"scope": "galaxy"})
+            return c.protocol_version, listed, out, bad, b.ran
+
+    version, listed, out, bad, ran = asyncio.run(session("agent\n" + "y" * 200))
+    assert version == ("2025-11-25" if mode == "legacy" else "2026-07-28")
+    assert [t.name for t in listed.tools] == [t["name"] for t in catalog.TOOLS]
+    assert out.is_error is False and json.loads(out.content[0].text) == out.structured_content
+    assert bad.is_error is True and bad.structured_content["error"]["type"] == "InvalidParameter", "the server checks the arguments itself"
+    assert [j["client"] for j in ran] == [("agent" + "y" * 200)[:48]], "one job, under the filtered name"
+    assert spans == [], "the library's tracing step is not in the server's request path"
