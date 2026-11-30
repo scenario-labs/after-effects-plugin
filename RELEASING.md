@@ -7,7 +7,7 @@ Only the maintainers release: no published release, and no submission to Adobe o
 - **The release pull request.** On each push to `main`, `.github/workflows/release-please.yml` keeps one pull request open, titled `chore(release): release after-effects-plugin X.Y.Z`. It adds the release's entry at the top of `CHANGELOG.md`, from the Conventional Commit titles on `main`, and sets `.release-please-manifest.json` to `X.Y.Z`. It changes no other file.
 - **Its version check.** CI fails that pull request while the sources hold another version than `X.Y.Z` (the step "The sources hold the release PR's version" of `.github/workflows/ci.yml`), so `ci-ok` keeps it from being merged.
 - **The draft.** Merging the release pull request makes release-please create a draft release and its tag `after-effects-plugin-vX.Y.Z` on the merge commit. The job "check the draft release" checks that the tagged sources hold `X.Y.Z` and that the release is a draft of that commit. If it fails, do not publish the draft.
-- **The public changelog.** Publishing the release runs `.github/workflows/publish-changelog.yml`, which posts the release notes to www.scenario.com/changelog. To post them again, run that workflow by hand with the tag.
+- **The public changelog.** Publishing the release runs `.github/workflows/publish-changelog.yml`, which posts the release notes to www.scenario.com/changelog. If the post failed, run that workflow by hand with the tag. A version the changelog already holds is skipped, not posted again: if its entry is wrong or stuck, check it on the website.
 
 ## Steps
 
@@ -20,7 +20,7 @@ Only the maintainers release: no published release, and no submission to Adobe o
    - run the four suites and the three checks of `AGENTS.md`.
 
    Once it is merged, release-please updates its pull request and the version check passes.
-3. **Merge the release pull request.** Read its changelog entry first: release-please rewrites its branch on every push to `main`, so an edit to the entry belongs in `CHANGELOG.md` after the release, not on that branch.
+3. **Merge the release pull request.** Read its changelog entry first. release-please rewrites its branch on every push to `main`, so do not edit the entry there: correct the draft release's notes before publishing it (the public changelog is posted from them), and `CHANGELOG.md` in a pull request after the release.
 4. **Build the release on the build machine**, from the tag:
 
        git fetch --tags && git checkout after-effects-plugin-vX.Y.Z

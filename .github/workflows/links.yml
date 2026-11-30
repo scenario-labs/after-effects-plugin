@@ -32,12 +32,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Tracked files only, without .claude/, whose skills are links to the
-      # same files under .agents/skills/.
+      # Tracked files only, without .claude/skills/, whose entries are links
+      # to the same files under .agents/skills/.
       - name: Select the files to check
         run: |
           mkdir -p "$RUNNER_TEMP/links"
-          git ls-files '*.md' | grep -v -E '^\.claude/' > "$RUNNER_TEMP/links/inputs.txt"
+          git ls-files '*.md' | grep -v -E '^\.claude/skills/' > "$RUNNER_TEMP/links/inputs.txt"
           cat "$RUNNER_TEMP/links/inputs.txt"
       # www.scenario.com answers automated clients with a firewall challenge
       # (429). With the LANDING_FIREWALL_CHALLENGE secret, lychee sends it as
