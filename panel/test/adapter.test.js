@@ -26,7 +26,7 @@ function fakeHttps(routes, seen) {
       req.destroyed = false;
       req.destroy = (err) => { if (req.destroyed) return; req.destroyed = true; if (err) setImmediate(() => req.emit('error', err)); };
       req.end = () => {
-        seen.push({ url, method: opts.method, headers: opts.headers, rejectUnauthorized: opts.rejectUnauthorized, body: Buffer.concat(req.written).toString('utf8') });
+        seen.push({ url, method: opts.method, headers: opts.headers, rejectUnauthorized: opts.rejectUnauthorized, body: Buffer.concat(req.written).toString('utf8'), req });
         const route = typeof routes[url] === 'function' ? routes[url](opts) : routes[url];
         if (!route) { setImmediate(() => req.emit('error', new Error('getaddrinfo ENOTFOUND secret-host.internal 10.1.2.3'))); return; }
         const res = new EventEmitter();
@@ -86,7 +86,8 @@ function setup(o = {}) {
     return { stdin: { on() {}, end(x) { entry.input = String(x); } } }; } };
   // o.platform: the name os.platform() gives the adapter (the Windows code is tested on any system through it)
   const osFor = o.platform ? Object.assign({}, require('os'), { platform: () => o.platform }) : null;
-  const nodeRequire = (name) => name === 'https' ? fakeHttps(o.routes || {}, seen) : name === 'child_process' ? child : name === 'os' && osFor ? osFor : require(name);
+  // o.fs: the fs module the adapter gets (a stand-in for a disk that writes less than it is given)
+  const nodeRequire = (name) => name === 'https' ? fakeHttps(o.routes || {}, seen) : name === 'child_process' ? child : name === 'os' && osFor ? osFor : name === 'fs' && o.fs ? o.fs : require(name);
   const timers = o.timers || { setTimeout, clearTimeout };
   const env = { nodeRequire, cep, window: { setTimeout: timers.setTimeout, clearTimeout: timers.clearTimeout, AbortController }, extensionDir: PANEL, dataRoot: path.join(root, 'data'), home: root };
   const a = build(env);
@@ -109,6 +110,27 @@ describe('adapter: the data folder', () => {
       assert.equal(fs.statSync(path.join(data, 'panel')).mode & 0o777, 0o700);
     }
     await ports.files.removeData('jobs/row1.json'); assert.deepEqual(await ports.files.listData('jobs'), []);
+  });
+  test('a write that the disk takes in pieces is written whole, and one the disk stops taking fails and replaces nothing', async () => {
+    const real = require('fs');
+    let room = Infinity;
+    // a disk that takes at most 3 bytes per write, and nothing once room runs out
+    const shortFs = Object.create(real);
+    shortFs.writeSync = (fd, data, off, len) => {
+      const b = typeof data === 'string' ? Buffer.from(data) : data;
+      const o = typeof off === 'number' ? off : 0;
+      const l = typeof len === 'number' ? len : b.length - o;
+      const n = Math.min(l, 3, room);
+      room -= n;
+      return n === 0 ? 0 : real.writeSync(fd, b, o, n);
+    };
+    const { ports } = setup({ fs: shortFs });
+    const text = JSON.stringify({ v: 1, key_hash: 'a'.repeat(64) });
+    await ports.files.writeDataAtomic('account.json', text);
+    assert.equal(await ports.files.readDataText('account.json'), text);
+    room = 10;
+    await assert.rejects(ports.files.writeDataAtomic('account.json', JSON.stringify({ v: 1, key_hash: 'b'.repeat(64) })));
+    assert.equal(await ports.files.readDataText('account.json'), text, 'the earlier file is still there, whole');
   });
   test('a name that leaves the folder, or holds a character outside the rule, is refused', async () => {
     const { ports } = setup();
@@ -229,6 +251,15 @@ describe('adapter: After Effects', () => {
     await timers.advance(9999); assert.equal(firstAnswer, null);
     await timers.advance(1); assert.equal(firstAnswer.error.type, 'AfterEffectsBusy');
   });
+  test('the update that stops price checks is sent even while a status update is still waiting in After Effects', async () => {
+    const timers = fakeTimers();
+    const { ports, scripts } = setup({ answer: () => undefined, timers });
+    ports.host.call('panel_state', { signed_in: true });
+    ports.host.call('panel_state', { price_checks_stopped: true });
+    assert.equal(scripts.length, 2);
+    assert.match(scripts[1], /price_checks_stopped/);
+    assert.equal(timers.pending(), 1, 'only the status update has a read timeout');
+  });
   for (const name of ['place', 'capture']) {
     test(`a ${name} call is never given up on: past the read timeout its promise is still open and evalScript was called once`, async () => {
       const timers = fakeTimers();
@@ -307,6 +338,20 @@ describe('adapter: the network', () => {
     } finally {
       if (had) process.env[name] = old; else delete process.env[name];
     }
+  });
+  test('a redirect\'s own connection is closed before the next hop starts, and nothing it sends later counts', async () => {
+    const body = Buffer.from('\x89PNG\r\n\x1a\n' + 'x'.repeat(100), 'latin1');
+    const routes = {};
+    routes[CDN + '/a?sig=1'] = { status: 302, headers: { location: '/b?sig=2' }, body: Buffer.alloc(4096, 7), chunk: 16 };
+    routes[CDN + '/b?sig=2'] = { status: 200, headers: { 'content-length': String(body.length) }, body, chunk: 10 };
+    const { ports, seen, root } = setup({ routes });
+    const part = path.join(root, 'r.part');
+    const got = await ports.net.download(CDN + '/a?sig=1', part, opts());
+    assert.equal(got.bytes, body.length);
+    assert.deepEqual(fs.readFileSync(part), body);
+    assert.equal(seen[0].req.destroyed, true, 'the redirect\'s request was closed');
+    // an error of the closed hop arriving now settles nothing and throws nothing
+    seen[0].req.emit('error', new Error('socket hang up'));
   });
   test('a download to another host, over http, with a second redirect or a redirect to another host is refused', async () => {
     const routes = {};
@@ -403,6 +448,15 @@ describe('adapter: programs it starts', () => {
     await ports.store.remove(hash); assert.equal(await ports.store.get(hash), null);
     for (const bad of ['', 'x', 'A'.repeat(64), 'a'.repeat(63), 'a'.repeat(64) + ' -w']) { await rejects(ports.store.get(bad), 'Internal'); await rejects(ports.store.set(bad, value), 'Internal'); await rejects(ports.store.remove(bad), 'Internal'); }
   });
+  test('a removal is confirmed only by a look-up that answers "not found": a look-up that fails or times out keeps the key', { skip: process.platform !== 'darwin' }, async () => {
+    let find = { code: -1, out: '' };
+    const { ports } = setup({ exec: (file, args) => args[0] === 'find-generic-password' ? find : { code: -1, out: '' } });
+    await rejects(ports.store.remove('d'.repeat(64)), 'Internal', /could not be removed/);
+    find = { code: 1, out: '' };
+    await rejects(ports.store.remove('d'.repeat(64)), 'Internal', /could not be removed/);
+    find = { code: 44, out: '' };
+    assert.equal(await ports.store.remove('d'.repeat(64)), true);
+  });
   test('a key the keychain did not keep is a failed save, not a silent one', { skip: process.platform !== 'darwin' }, async () => {
     const { ports } = setup({ exec: (file, args) => args[0] === 'find-generic-password' ? { code: 44, out: '' } : { code: 0, out: '' } });
     await rejects(ports.store.set('b'.repeat(64), '{"v":1}'), 'Internal');
@@ -423,6 +477,10 @@ describe('adapter: programs it starts', () => {
     removeWorks = true;
     assert.equal(await ports.store.remove(hash), true);
     assert.equal(await ports.store.get(hash), null);
+  });
+  test('Windows: a removal whose read-back fails is not taken as done, so the panel stays signed in', async () => {
+    const { ports } = setup({ platform: 'win32', exec: (file, args, opts, input) => JSON.parse(String(input)).op === 'get' ? { code: 1, out: '' } : { code: 0, out: '' } });
+    await rejects(ports.store.remove('e'.repeat(64)), 'Internal', /could not be removed/);
   });
   test('links open in the browser only for https addresses of scenario.com hosts; text is copied through standard input', { skip: process.platform === 'win32' }, async () => {
     const { ports, ran } = setup();

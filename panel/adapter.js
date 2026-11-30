@@ -106,10 +106,25 @@
 
     var NOFOLLOW = fs.constants.O_NOFOLLOW || 0;
 
+    // Writes every byte: fs.writeSync may write fewer than it was given (a full disk), and says how many.
+    function writeAll(fd, data) {
+      var buf = typeof data === "string" ? Buf.from(data, "utf8") : data;
+      var off = 0;
+      while (off < buf.length) {
+        var n = fs.writeSync(fd, buf, off, buf.length - off);
+        if (!(n > 0)) {
+          var e = new Error("ENOSPC: nothing more could be written");
+          e.code = "ENOSPC";
+          throw e;
+        }
+        off += n;
+      }
+    }
+
     function writeNew(p, data, flags) {
       var fd = fs.openSync(p, flags | NOFOLLOW, 0o600);
       try {
-        fs.writeSync(fd, data);
+        writeAll(fd, data);
         fs.fsyncSync(fd);
       } finally {
         fs.closeSync(fd);
@@ -242,12 +257,19 @@
       });
     }
 
+    // The keychain's answer to a look-up: found, absent (exit 44, errSecItemNotFound), or unknown (any other failure,
+    // a timeout included). Only "absent" confirms a removal.
+    async function macLookup(hash) {
+      var r = await run("/usr/bin/security", ["find-generic-password", "-s", SERVICE, "-a", hash, "-w"], {});
+      if (r.code === 0) return { state: "found", value: valueFrom(r.out) };
+      return { state: r.code === 44 && !r.killed ? "absent" : "unknown", value: null };
+    }
+
     var macStore = {
       kind: "keychain",
       get: async function (hash) {
         if (!HASH.test(hash)) throw fail("Internal", "A store name is a hash.");
-        var r = await run("/usr/bin/security", ["find-generic-password", "-s", SERVICE, "-a", hash, "-w"], {});
-        return r.code === 0 ? valueFrom(r.out) : null;
+        return (await macLookup(hash)).value;
       },
       // The secret is in no argument list: the command is one line on standard input of `security -i`.
       set: async function (hash, value) {
@@ -261,7 +283,7 @@
       remove: async function (hash) {
         if (!HASH.test(hash)) throw fail("Internal", "A store name is a hash.");
         await run("/usr/bin/security", ["delete-generic-password", "-s", SERVICE, "-a", hash], {});
-        if ((await macStore.get(hash)) !== null) throw fail("Internal", "The key could not be removed from the keychain.");
+        if ((await macLookup(hash)).state !== "absent") throw fail("Internal", "The key could not be removed from the keychain.");
         return true;
       }
     };
@@ -282,12 +304,18 @@
       return run(exe, ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", WIN_SCRIPT], { input: JSON.stringify(request) + "\n", env: { SYSTEMROOT: (env.environment && env.environment.SYSTEMROOT) || "C:\\Windows" } });
     }
 
+    // The vault script prints nothing and exits 0 when there is no entry; a failure exits non-zero.
+    async function winLookup(hash) {
+      var r = await powershell({ op: "get", a: hash });
+      if (r.code !== 0 || r.killed) return { state: "unknown", value: null };
+      return r.out ? { state: "found", value: valueFrom(r.out) } : { state: "absent", value: null };
+    }
+
     var winStore = {
       kind: "keychain",
       get: async function (hash) {
         if (!HASH.test(hash)) throw fail("Internal", "A store name is a hash.");
-        var r = await powershell({ op: "get", a: hash });
-        return r.code === 0 && r.out ? valueFrom(r.out) : null;
+        return (await winLookup(hash)).value;
       },
       set: async function (hash, value) {
         if (!HASH.test(hash)) throw fail("Internal", "A store name is a hash.");
@@ -299,8 +327,9 @@
       remove: async function (hash) {
         if (!HASH.test(hash)) throw fail("Internal", "A store name is a hash.");
         await powershell({ op: "remove", a: hash });
-        // A failed removal exits non-zero and is otherwise silent: the entry is read back, as on macOS.
-        if ((await winStore.get(hash)) !== null) throw fail("Internal", "The key could not be removed from the credential store.");
+        // A failed removal exits non-zero and is otherwise silent: the entry is read back, as on macOS, and only a
+        // read that answers "no entry" confirms it.
+        if ((await winLookup(hash)).state !== "absent") throw fail("Internal", "The key could not be removed from the credential store.");
         return true;
       }
     };
@@ -438,10 +467,16 @@
             finish(fail("ResultUnreachable", "Stored on a host this plugin can't reach."));
             return;
           }
-          current = https.request({ method: "GET", hostname: u.hostname, port: u.port || 443, path: u.pathname + u.search, headers: { Accept: "*/*" }, agent: false, rejectUnauthorized: true }, function (res) {
+          var req = https.request({ method: "GET", hostname: u.hostname, port: u.port || 443, path: u.pathname + u.search, headers: { Accept: "*/*" }, agent: false, rejectUnauthorized: true }, function (res) {
+            // a hop that was closed (a redirect followed) settles nothing
+            if (current !== req) return;
             var code = res.statusCode;
             if (code >= 300 && code < 400) {
-              res.resume();
+              // The redirect's own body is not read: its connection is closed before the next hop starts, so
+              // nothing keeps arriving outside the download's limits, and its late errors are ignored.
+              res.on("error", function () {});
+              current = null;
+              req.destroy();
               var next = res.headers.location;
               if (!next || hops >= (opts.maxRedirects || 0)) {
                 finish(fail("ResultUnreachable", "The result's address redirects more than this plugin follows."));
@@ -516,7 +551,7 @@
                 }
               }
               try {
-                fs.writeSync(fd, c);
+                writeAll(fd, c);
               } catch (e) {
                 finish(fail(e && e.code === "ENOSPC" ? "DiskFull" : "Internal", e && e.code === "ENOSPC" ? "Not enough free space for the result." : "The result could not be written."));
               }
@@ -542,10 +577,12 @@
               finish(fail("Offline", "The download was interrupted."));
             });
           });
-          current.on("error", function () {
+          current = req;
+          req.on("error", function () {
+            if (current !== req) return;
             finish(fail("Offline", "No connection to Scenario's storage."));
           });
-          current.end();
+          req.end();
         }
         get(url, 0, null);
       });
@@ -674,7 +711,8 @@
 
     function call(name, args) {
       if (!/^[a-z_]{1,32}$/.test(String(name))) return Promise.reject(fail("Internal", "Not a panel call."));
-      var read = READ_CALLS[name] === 1;
+      // The update that stops price checks is not a read: it is never dropped behind a status update still waiting.
+      var read = READ_CALLS[name] === 1 && !(name === "panel_state" && args && args.price_checks_stopped === true);
       // A read still waiting in After Effects is not sent again: the answer to this one is "busy".
       if (read && waiting[name]) return Promise.resolve(busy());
       var script = "$.global.__scenarioAE.panelCall(" + lit(name) + "," + lit(JSON.stringify(args || {})) + ")";
