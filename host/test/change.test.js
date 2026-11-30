@@ -820,6 +820,12 @@ describe('m2 after a failure, the person\'s Edit > Undo is safe', () => {
     assert.equal(r.outcome, 'partial'); assert.equal(r.changed, true); assert.equal(r.undo_name, 'Scenario agent: Replace placeholder');
     assert.ok(r.stayed.includes("the asset inside the fit comp of layer 'PH_hero'"), JSON.stringify(r.stayed));
   });
+  test('the fake host: a source replaced during a fake Undo records no step and leaves the Undo running', () => {
+    const h = host(); const c = scene(h); const l = c.layers[0], it = h.addFootage({ name: 'other.mov', duration: 1, fps: 24 }), steps = h.history.length;
+    h.undoing = true;
+    try { l.replaceSource(it, false); assert.equal(h.undoing, true); } finally { h.undoing = false; }
+    assert.equal(h.history.length, steps);
+  });
   test('after Undo, each write on the asset layer of a fit comp used again is looked at by itself (QA round 2, 2)', () => {
     // Edit > Undo misbehaves: it puts everything back but one value of the asset layer inside the fit comp
     const all = ['source', 'start', 'scale', 'in', 'out'];

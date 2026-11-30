@@ -481,7 +481,9 @@ class Layer {
     if (h.refuseWrite && !h.undoing && h.refuseWrite(this, 'source', item)) throw new Error('After Effects error: the source could not be replaced');
     this._source = item;
     const still = item instanceof FootageItem && item.mainSource.isStill;
-    h.undoing = true; try { if (!still && item.duration > 0 && this.startTime + item.duration * Math.abs(this.stretch) / 100 < out) this.outPoint = this.startTime + item.duration * Math.abs(this.stretch) / 100; } finally { h.undoing = false; }
+    // the clip is After Effects' own, not a write to record; a call made during a (fake) Undo stays inside it
+    const wasUndoing = h.undoing;
+    h.undoing = true; try { if (!still && item.duration > 0 && this.startTime + item.duration * Math.abs(this.stretch) / 100 < out) this.outPoint = this.startTime + item.duration * Math.abs(this.stretch) / 100; } finally { h.undoing = wasUndoing; }
     const pulled = this.outPoint;
     if (h.hooks.afterReplace) h.hooks.afterReplace(this, item);
     h.mutate(() => { this._source = old; if (this.outPoint === pulled) this.outPoint = out; });

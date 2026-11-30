@@ -345,6 +345,17 @@ describe('m1 capture', () => {
     try { capture.frame(c, 0, new h.File(path.join(h.tmp, 'c.png')), 60000, () => 500); assert.fail(); } catch (e) { assert.equal(e.scnDetails.cut, true); }
     assert.equal(c.saved.length, n, 'no render is started with no time left');
   });
+  test('a frame wait never goes past the time it was given, and counts the time the render call takes', () => {
+    const h = host(); const { capture } = h.SCN; const c = h.addComp({}); h.frameNever = true;
+    let t0 = h.now;
+    try { capture.frame(c, 0, new h.File(path.join(h.tmp, 'a.png')), 60000, () => 1001); assert.fail(); } catch (e) { assert.equal(e.scnDetails.cut, true); }
+    assert.ok(h.now - t0 <= 1001, 'waited ' + (h.now - t0) + ' ms of 1001');
+    // a render call that takes 900 ms of a 1,000 ms limit leaves 100 ms: the frame, written 300 ms after it, is not taken
+    h.frameNever = false; const save = c.saveFrameToPng.bind(c); c.saveFrameToPng = (t, file) => { h.now += 900; save(t, file); };
+    t0 = h.now;
+    try { capture.frame(c, 0, new h.File(path.join(h.tmp, 'b.png')), 1000); assert.fail(); } catch (e) { assert.equal(e.scnType, 'FrameTimeout'); }
+    assert.ok(h.now - t0 <= 1000, 'waited ' + (h.now - t0) + ' ms of 1000');
+  });
   test('info() says how to read the files', () => {
     const h = host(); const { capture } = h.SCN;
     const inner = h.addComp({ name: 'inner', renderer: 'ADBE Calder' }); const c = h.addComp({ layers: [{ source: inner }] });

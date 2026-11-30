@@ -5,23 +5,27 @@
         // for it, then for its size to hold. An existing file is never replaced. f is a frame number, 0 to N-1. left() is the
         // time the call still has for renders: a wait cut by it raises FrameTimeout with details.cut, which a capture reports
         // as incomplete, not as a failed frame.
+        // The limit is one deadline on the clock, from before the render starts: the time the call itself and the file reads
+        // take counts, no sleep goes past it, and a size is taken as held only after a full 150 ms that ends before it.
         function frame(c, f, file, limitMs, left) {
-            var waited = 0, size = -1, limit = limitMs || 180000, room, cut = false, held = false, x;
+            var size = -1, limit = limitMs || 180000, room, cut = false, held = false, x, t0, end;
+            function rest() { return end - SCN.now(); }
             if (file.exists) { SCN.fail("FileExists", "The target already exists: " + file.name); }
             if (left) { room = left(); if (room < limit) { limit = Math.max(0, room); cut = true; } }
             if (cut && limit < 1000) { SCN.fail("FrameTimeout", "The call has no time left for frame " + f + ".", { cut: true }); }
+            t0 = SCN.now(); end = t0 + limit;
             // a quarter frame inside the frame: a time computed as f / rate can fall just under the frame on fractional rates
             c.saveFrameToPng((f + 0.25) / c.frameRate, file);
-            while (!file.exists && waited < limit) { $.sleep(100); waited += 100; }
+            while (!file.exists && rest() > 0) { $.sleep(Math.min(100, rest())); }
             // a large PNG can exist before it is complete: wait until its size holds for 150 ms
-            while (file.exists && waited < limit) {
-                $.sleep(150); waited += 150;
+            while (file.exists && rest() >= 150) {
+                $.sleep(150);
                 x = new File(file.fsName);
                 if (x.length > 0 && x.length === size) { held = true; break; }
                 size = x.length;
             }
             if (!held) { SCN.fail("FrameTimeout", "Frame " + f + " was not written after " + Math.round(limit / 1000) + " s.", cut ? { cut: true } : null); }
-            return { path: file.fsName, frame: f, display_frame: f + Math.round(c.displayStartTime * c.frameRate), time: f / c.frameRate, wait_ms: waited };
+            return { path: file.fsName, frame: f, display_frame: f + Math.round(c.displayStartTime * c.frameRate), time: f / c.frameRate, wait_ms: SCN.now() - t0 };
         }
         // project(): what a reader needs to interpret the PNG files. At 32 bpc the PNG holds one tenth of the values; in a
         // linearized project it holds linear values.
