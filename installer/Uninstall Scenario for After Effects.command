@@ -68,6 +68,26 @@ field() {
 
 recorded() { /usr/bin/grep -qxF "$1" "$RECORD" 2>/dev/null; }
 
+linked_on_way() { # linked_on_way <folder under $HOME>: the first folder from $HOME down to it that is a link, if any
+  local p="$HOME" part IFS=/
+  for part in ${1#"$HOME"/}; do
+    p="$p/$part"
+    if [ -L "$p" ]; then printf '%s\n' "$p"; return 0; fi
+  done
+  return 1
+}
+
+cli_remove() { # cli_remove <client> <label> <command> <name>: removes the entry; on a failure, says so and how to retry
+  local q="" args=(mcp remove "$4")
+  if [ "$1" = "claude_code" ]; then args=(mcp remove --scope user "$4"); fi
+  if "$3" "${args[@]}" >/dev/null 2>&1; then
+    say "  $2: removed $4."
+  else
+    q="'$(printf '%s' "$3" | /usr/bin/sed "s/'/'\\\\''/g")'"
+    say "  $2: $4 could not be removed. To remove it later, run in Terminal: $q ${args[*]}"
+  fi
+}
+
 backup_note() { # backup_note <label> <one line of JSON from the helper>: a backup of a file with headers or env values
   local b=""
   b="$(field backup "$2")"
@@ -95,9 +115,7 @@ done
 [ "$(/usr/bin/id -u)" != "0" ] || die "Run this uninstaller as yourself, without sudo."
 [ -n "${HOME:-}" ] && [ -d "$HOME" ] || die "No home folder."
 # the installer refuses this layout; the uninstaller does not remove through it either (Security round 4, 2)
-for d in "$SUPPORT/Scenario" "$DATA"; do
-  if [ -L "$d" ]; then die "$d is a link. This uninstaller does not remove through a link. Nothing was removed."; fi
-done
+if linked="$(linked_on_way "$DATA")"; then die "$linked is a link. This uninstaller does not remove through a link. Nothing was removed."; fi
 
 while /usr/bin/pgrep -f "MacOS/After Effects" >/dev/null 2>&1; do
   if [ "$YES" = "1" ]; then die "After Effects is running. Quit it, then run this uninstaller again."; fi
@@ -143,10 +161,7 @@ remove_with_cli() { # remove_with_cli <client> <label> <command name>
   if recorded "$client local"; then
     shown="$("$bin" mcp get "$LOCAL_NAME" 2>/dev/null || true)"
     case "$shown" in
-      *"$PY"*)
-        if [ "$client" = "claude_code" ]; then "$bin" mcp remove --scope user "$LOCAL_NAME" >/dev/null 2>&1 || true; else "$bin" mcp remove "$LOCAL_NAME" >/dev/null 2>&1 || true; fi
-        say "  $label: removed $LOCAL_NAME."
-        ;;
+      *"$PY"*) cli_remove "$client" "$label" "$bin" "$LOCAL_NAME" ;;
       "") say "  $label: no server named $LOCAL_NAME. Nothing to remove." ;;
       *) say "  $label: the server named $LOCAL_NAME is not the one this plugin added. It was left as it is." ;;
     esac
@@ -163,8 +178,7 @@ remove_with_cli() { # remove_with_cli <client> <label> <command name>
         if ! printf '%s\n' "$shown" | /usr/bin/grep -qxE "[[:space:]]*([A-Za-z_]+:[[:space:]]+)?$HOSTED_URL_RE[[:space:]]*"; then
           say "  $label: $HOSTED_NAME is not the entry this plugin added, or is gone. Nothing was changed."
         elif ask "  $label: also remove hosted Scenario MCP ($HOSTED_NAME)? Other tools of yours may use it."; then
-          if [ "$client" = "claude_code" ]; then "$bin" mcp remove --scope user "$HOSTED_NAME" >/dev/null 2>&1 || true; else "$bin" mcp remove "$HOSTED_NAME" >/dev/null 2>&1 || true; fi
-          say "  $label: removed $HOSTED_NAME."
+          cli_remove "$client" "$label" "$bin" "$HOSTED_NAME"
         else
           say "  $label: $HOSTED_NAME was kept."
         fi
@@ -220,13 +234,17 @@ fi
 
 # ---- the bridge, the panel, the server
 
-if [ -L "$STARTUP/$BRIDGE_FILE" ]; then
+if { [ -e "$STARTUP/$BRIDGE_FILE" ] || [ -L "$STARTUP/$BRIDGE_FILE" ]; } && linked="$(linked_on_way "$STARTUP")"; then
+  say "  The bridge was left as it is: $linked is a link. This uninstaller does not remove through a link."
+elif [ -L "$STARTUP/$BRIDGE_FILE" ]; then
   say "  The bridge at $STARTUP/$BRIDGE_FILE is a link (a development install). It was left as it is."
 elif [ -f "$STARTUP/$BRIDGE_FILE" ]; then
   /bin/rm -f "$STARTUP/$BRIDGE_FILE"
   say "  Removed the bridge."
 fi
-if [ -L "$CEP/$PANEL_ID" ]; then
+if { [ -e "$CEP/$PANEL_ID" ] || [ -L "$CEP/$PANEL_ID" ]; } && linked="$(linked_on_way "$CEP")"; then
+  say "  The panel was left as it is: $linked is a link. This uninstaller does not remove through a link."
+elif [ -L "$CEP/$PANEL_ID" ]; then
   say "  The panel at $CEP/$PANEL_ID is a link (a development install). It was left as it is."
 elif [ -d "$CEP/$PANEL_ID" ]; then
   /bin/rm -rf "${CEP:?}/$PANEL_ID"

@@ -275,6 +275,61 @@ def test_an_unknown_option_or_client_stops_before_writing(release, tmp_path):
         assert tree(home) == before
 
 
+def test_a_client_list_with_spaces_after_its_commas_picks_every_client_it_names(release, tmp_path):
+    rel, _box = staged(release, tmp_path)
+    home = ready_home(tmp_path)
+    (home / ".cursor").mkdir()
+    codex = fake_cli(home, "codex", {})
+    r = run(rel / INSTALL.name, home, "--yes", "--clients", "cursor, codex")
+    assert r.returncode == 0, r.stderr
+    assert "scenario-after-effects" in json.loads((home / ".cursor/mcp.json").read_text())["mcpServers"]
+    assert "mcp add scenario-after-effects -- %s -I -m scenario_after_effects" % (home / PY_REL) in codex.read_text().splitlines()
+    assert "  Codex: added scenario-after-effects." in r.stdout.splitlines()
+
+
+@pytest.mark.parametrize("linked", ["Library/Preferences/Adobe/After Effects/27.0", "Library/Application Support/Adobe/CEP"])
+def test_a_link_on_the_way_to_the_bridge_or_the_panel_stops_the_installer_before_it_writes(release, tmp_path, linked):
+    rel, box = staged(release, tmp_path)
+    home = ready_home(tmp_path)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    place = home / linked
+    if place.is_dir():
+        place.rename(elsewhere / "moved")
+        place.symlink_to(elsewhere / "moved")
+    else:
+        place.parent.mkdir(parents=True, exist_ok=True)
+        place.symlink_to(elsewhere)
+    before, outside = tree(home), tree(elsewhere)
+    r = run(rel / INSTALL.name, home, "--yes")
+    assert r.returncode == 1, r.stdout
+    assert "%s is a link. This installer does not write through a link. Nothing was written." % place in r.stderr, r.stderr
+    assert tree(home) == before and tree(elsewhere) == outside
+    assert (box / "curl.log").read_text() == ""
+
+
+def test_the_uninstaller_does_not_remove_the_panel_or_the_bridge_through_a_linked_folder(tmp_path):
+    home = tmp_path / "home"
+    elsewhere = tmp_path / "elsewhere"
+    (elsewhere / "extensions" / "com.scenario.aftereffects.panel").mkdir(parents=True)
+    (elsewhere / "extensions" / "com.scenario.aftereffects.panel" / "index.html").write_text("theirs")
+    (elsewhere / "27.0" / "Scripts" / "Startup").mkdir(parents=True)
+    (elsewhere / "27.0" / "Scripts" / "Startup" / "scenario_after_effects.jsx").write_text("theirs")
+    cep = home / "Library/Application Support/Adobe/CEP"
+    cep.mkdir(parents=True)
+    (cep / "extensions").symlink_to(elsewhere / "extensions")
+    prefs = home / "Library/Preferences/Adobe/After Effects"
+    prefs.mkdir(parents=True)
+    (prefs / "27.0").symlink_to(elsewhere / "27.0")
+    before = tree(elsewhere)
+    r = run(no_keychain(tmp_path)[0], home, "--yes", "--all")
+    assert r.returncode == 0, r.stderr
+    assert tree(elsewhere) == before
+    lines = r.stdout.splitlines()
+    assert "  The panel was left as it is: %s is a link. This uninstaller does not remove through a link." % (cep / "extensions") in lines
+    assert "  The bridge was left as it is: %s is a link. This uninstaller does not remove through a link." % (prefs / "27.0") in lines
+
+
 def test_no_is_the_default_answer_and_writes_nothing(release, tmp_path):
     rel, box = staged(release, tmp_path)
     home = ready_home(tmp_path)
@@ -541,6 +596,30 @@ def test_the_uninstaller_keeps_a_hosted_cli_entry_that_has_headers(tmp_path):
     assert r.returncode == 0, r.stderr
     assert "  Claude Code: scenario has headers, so it is not the entry this plugin added. It was left as it is." in r.stdout.splitlines()
     assert claude.read_text().splitlines() == ["mcp get scenario"]
+
+
+def test_a_cli_entry_the_client_fails_to_remove_is_not_said_removed_and_the_command_to_retry_is_given(tmp_path):
+    home = tmp_path / "home"
+    app = home / DATA / "app"
+    app.mkdir(parents=True)
+    (app / "clients-installed.txt").write_text("claude_code local\ncodex local\ncodex hosted\n")
+    py = str(home / PY_REL)
+    logs = {}
+    for name in ("claude", "codex"):
+        logs[name] = fake_cli(home, name, {"scenario-after-effects": "scenario-after-effects\n  command: %s" % py, "scenario": "scenario\n  url: https://mcp.scenario.com/mcp"})
+        cli = home / ".local" / "bin" / name
+        head, _sep, _tail = cli.read_text().rpartition("exit 0\n")
+        cli.write_text(head + '[ "$1 $2" = "mcp remove" ] && exit 1\nexit 0\n')
+    script, _asked = no_keychain(tmp_path)
+    r = run(script, home, "--yes", "--all")
+    assert r.returncode == 0, r.stderr
+    lines = r.stdout.splitlines()
+    bindir = home / ".local" / "bin"
+    assert "  Claude Code: scenario-after-effects could not be removed. To remove it later, run in Terminal: '%s' mcp remove --scope user scenario-after-effects" % (bindir / "claude") in lines
+    assert "  Codex: scenario-after-effects could not be removed. To remove it later, run in Terminal: '%s' mcp remove scenario-after-effects" % (bindir / "codex") in lines
+    assert "  Codex: scenario could not be removed. To remove it later, run in Terminal: '%s' mcp remove scenario" % (bindir / "codex") in lines
+    assert not [l for l in lines if ": removed scenario" in l], r.stdout
+    assert "mcp remove --scope user scenario-after-effects" in logs["claude"].read_text().splitlines()
 
 
 # ---- the packaged release
@@ -1190,3 +1269,18 @@ def test_the_windows_scripts_carry_the_round_4_changes_of_the_macos_ones():
     assert "neighbours" not in un and "the folders inbox, running, outbox, done, failed, work and clients, and the file status.json" in un
     assert re.search(r"if \(\$n -gt 0\) \{\n\s+Say '  Removed.'\n\s+\} else \{\n\s+Say \"  The key was not removed: it is still saved", un)
     assert "(Test-ReparsePoint $ScenarioDir) -or (Test-ReparsePoint $Data)" in un
+
+
+def test_the_windows_scripts_say_a_failed_cli_removal_and_never_go_through_a_linked_adobe_folder():
+    """Read as text, never run: the same rules as the macOS scripts for a failed `mcp remove` and a link on the way."""
+    ps = "\n".join(code_lines(PS_INSTALL))
+    un = "\n".join(code_lines(PS_UNINSTALL))
+    # a failed `mcp remove` is said, with the command to run later; "removed" only on exit code 0
+    fn = un[un.index("function Remove-CliEntry"):un.index("function Remove-WithCli")]
+    assert "(Invoke-Native $Bin $cliArgs).Code -eq 0" in fn and "could not be removed. To remove it later" in fn
+    assert "[void](Invoke-Native $bin @('mcp', 'remove'" not in un
+    assert un.count("Remove-CliEntry $Client $Label $bin") == 2
+    # every folder from the roaming profile down to the bridge and the panel, checked before anything is written
+    checked = "foreach ($d in @((Join-Path $AppData 'Adobe'), $AeBase, $AeUser, (Join-Path $AeUser 'Scripts'), $Startup, (Join-Path $AppData 'Adobe\\CEP'), $Cep))"
+    assert checked in ps and ps.index(checked) < ps.index("Own-Dir $Data")
+    assert "The bridge was left as it is: $bridgeLinked is a link." in un and "The panel was left as it is: $panelLinked is a link." in un

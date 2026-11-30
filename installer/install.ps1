@@ -287,6 +287,11 @@ foreach ($rel in @($listed.Keys)) {
   if ((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant() -ne $listed[$rel]) { Die $Differs }
 }
 if (-not (Test-Path -LiteralPath $AeUser -PathType Container)) { Die "After Effects $AeVersion has not been started on this account yet. Start it once, quit it, then run this installer again." }
+# the bridge's and the panel's folders are never reached through a link (a symbolic link or a junction), from the
+# roaming profile down
+foreach ($d in @((Join-Path $AppData 'Adobe'), $AeBase, $AeUser, (Join-Path $AeUser 'Scripts'), $Startup, (Join-Path $AppData 'Adobe\CEP'), $Cep)) {
+  if (Test-ReparsePoint $d) { Die "$d is a link. This installer does not write through a link. Nothing was written." }
+}
 # the panel is signed when its download holds the signature file (checked above with the rest of the payload)
 $PanelSigned = (Test-Path -LiteralPath (Join-Path $Payload 'panel\META-INF\signatures.xml') -PathType Leaf)
 

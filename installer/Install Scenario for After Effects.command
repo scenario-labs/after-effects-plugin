@@ -88,6 +88,15 @@ no_link() { # before a write into app/: a file (or folder) there that is a link 
 
 picked() { case ",$CLIENTS," in *",$1,"*) return 0 ;; *) return 1 ;; esac; }
 
+linked_on_way() { # linked_on_way <folder under $HOME>: the first folder from $HOME down to it that is a link, if any
+  local p="$HOME" part IFS=/
+  for part in ${1#"$HOME"/}; do
+    p="$p/$part"
+    if [ -L "$p" ]; then printf '%s\n' "$p"; return 0; fi
+  done
+  return 1
+}
+
 find_cli() { # the client's own command, in PATH or in the usual places (a .command started from Finder has a short PATH)
   local name="$1" d
   if command -v "$name" >/dev/null 2>&1; then command -v "$name"; return 0; fi
@@ -129,6 +138,8 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
+# one list for the check and for the choice: "cursor, codex" is cursor,codex
+CLIENTS="$(printf '%s' "$CLIENTS" | /usr/bin/tr -d '[:space:]')"
 for c in $(printf '%s' "$CLIENTS" | /usr/bin/tr ',' ' '); do
   case "$c" in claude_code | codex | cursor | claude_desktop) ;; *) die "Unknown client: $c (claude_code, codex, cursor, claude_desktop)" ;; esac
 done
@@ -168,6 +179,10 @@ present="$(cd "$HERE" && /usr/bin/find payload -type f ! -name .DS_Store -print 
   die "This download is not the one this installer was made for: a file differs from its list. Nothing was changed. Download it again."
 [ -d "$AE_USER" ] || die "After Effects $AE_VERSION has not been started on this account yet. Start it once, quit it, then run this installer again."
 [ -d "$HOME/Library/Application Support" ] && [ ! -L "$HOME/Library/Application Support" ] || die "This account has no Library/Application Support folder (or it is a link). Nothing was written."
+# the bridge's and the panel's folders are never reached through a link, from the home folder down
+for d in "$STARTUP" "$CEP"; do
+  if linked="$(linked_on_way "$d")"; then die "$linked is a link. This installer does not write through a link. Nothing was written."; fi
+done
 # the panel is signed when its download holds the signature file (checked above with the rest of the payload)
 PANEL_SIGNED="0"
 if [ -f "$PAYLOAD/panel/META-INF/signatures.xml" ] && [ ! -L "$PAYLOAD/panel/META-INF/signatures.xml" ]; then PANEL_SIGNED="1"; fi

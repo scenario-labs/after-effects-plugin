@@ -202,6 +202,16 @@ try {
 
   # ---- client entries, while the plugin's Python is still there (every helper call comes before app\ is removed)
 
+  function Remove-CliEntry([string]$Client, [string]$Label, [string]$Bin, [string]$Name) {
+    # removes the entry; on a failure, says so and gives the command to run later
+    if ($Client -eq 'claude_code') { $cliArgs = @('mcp', 'remove', '--scope', 'user', $Name) } else { $cliArgs = @('mcp', 'remove', $Name) }
+    if ((Invoke-Native $Bin $cliArgs).Code -eq 0) {
+      Say "  ${Label}: removed $Name."
+    } else {
+      Say ("  ${Label}: $Name could not be removed. To remove it later, run in a Command Prompt: `"$Bin`" " + ($cliArgs -join ' '))
+    }
+  }
+
   function Remove-WithCli([string]$Client, [string]$Label, [string]$Name) {
     $bin = Find-Cli $Name
     if ($null -eq $bin) {
@@ -213,8 +223,7 @@ try {
       if ($shown -eq '') {
         Say "  ${Label}: no server named $LocalName. Nothing to remove."
       } elseif (Contains-Text $shown $Py) {
-        if ($Client -eq 'claude_code') { [void](Invoke-Native $bin @('mcp', 'remove', '--scope', 'user', $LocalName)) } else { [void](Invoke-Native $bin @('mcp', 'remove', $LocalName)) }
-        Say "  ${Label}: removed $LocalName."
+        Remove-CliEntry $Client $Label $bin $LocalName
       } else {
         Say "  ${Label}: the server named $LocalName is not the one this plugin added. It was left as it is."
       }
@@ -227,8 +236,7 @@ try {
       } elseif (@($shown -split "`n" | Where-Object { $_ -cmatch ('^\s*([A-Za-z_]+:\s+)?' + [regex]::Escape($HostedUrl) + '\s*$') }).Count -gt 0) {
         # the address must be a line of its own, after an optional label ("URL: ", "url: "), with nothing else on it
         if (Ask "  ${Label}: also remove hosted Scenario MCP ($HostedName)? Other tools of yours may use it.") {
-          if ($Client -eq 'claude_code') { [void](Invoke-Native $bin @('mcp', 'remove', '--scope', 'user', $HostedName)) } else { [void](Invoke-Native $bin @('mcp', 'remove', $HostedName)) }
-          Say "  ${Label}: removed $HostedName."
+          Remove-CliEntry $Client $Label $bin $HostedName
         } else {
           Say "  ${Label}: $HostedName was kept."
         }
@@ -286,13 +294,21 @@ try {
 
   # ---- the bridge, the panel, the server
 
-  if (Test-ReparsePoint $bridge) {
+  # the folders on the way, from the roaming profile down: the installer never writes through a link in them
+  $bridgeLinked = @((Join-Path $AppData 'Adobe'), (Join-Path $AppData 'Adobe\After Effects'), (Join-Path $AppData "Adobe\After Effects\$AeVersion"),
+    (Join-Path $AppData "Adobe\After Effects\$AeVersion\Scripts"), $Startup) | Where-Object { Test-ReparsePoint $_ } | Select-Object -First 1
+  $panelLinked = @((Join-Path $AppData 'Adobe'), (Join-Path $AppData 'Adobe\CEP'), $Cep) | Where-Object { Test-ReparsePoint $_ } | Select-Object -First 1
+  if ($null -ne $bridgeLinked -and ((Test-Path -LiteralPath $bridge) -or (Test-ReparsePoint $bridge))) {
+    Say "  The bridge was left as it is: $bridgeLinked is a link. This uninstaller does not remove through a link."
+  } elseif (Test-ReparsePoint $bridge) {
     Say "  The bridge at $bridge is a link (a development install). It was left as it is."
   } elseif (Test-Path -LiteralPath $bridge -PathType Leaf) {
     Remove-Item -LiteralPath $bridge -Force
     Say '  Removed the bridge.'
   }
-  if (Test-ReparsePoint $panelDir) {
+  if ($null -ne $panelLinked -and ((Test-Path -LiteralPath $panelDir) -or (Test-ReparsePoint $panelDir))) {
+    Say "  The panel was left as it is: $panelLinked is a link. This uninstaller does not remove through a link."
+  } elseif (Test-ReparsePoint $panelDir) {
     Say "  The panel at $panelDir is a link (a development install). It was left as it is."
   } elseif (Test-Path -LiteralPath $panelDir -PathType Container) {
     Remove-OwnedTree $panelDir $Cep
