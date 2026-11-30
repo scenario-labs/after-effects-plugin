@@ -101,6 +101,13 @@ describe('m2 tag_layer', () => {
     assert.equal(r.outcome, 'partial'); assert.equal(r.changed, true); assert.equal(r.undo_name, null, 'a group that holds only comments is not named as a step');
     assert.deepEqual(r.stayed, ["the comment of layer 'PH_hero'"]);
   });
+  test('a comment written back with no error that did not take is reported as partial, by name', () => {
+    const h = host(); const c = scene(h); const l = c.layers[0], it = l.source; fault(h, 'tag_layer', 'item');
+    h.ignoreWrite = (o, n, v) => o === l && n === 'comment' && v === 'keep this note';
+    const r = h.call('tag_layer', { layer_id: l.id, item_id: it.id, provenance: PROV });
+    assert.equal(r.outcome, 'partial'); assert.equal(r.changed, true); assert.deepEqual(r.stayed, ["the comment of layer 'PH_hero'"]);
+    assert.notEqual(l.comment, 'keep this note'); assert.equal(it.comment, '');
+  });
   test('an unlock that lands and then raises is locked again: the lock is the tool\'s to put back on every path', () => {
     const h = host(); const c = scene(h); const l = c.layers[0]; let v = true, once = true;
     Object.defineProperty(l, 'locked', { configurable: true, enumerable: true, get() { return v; },

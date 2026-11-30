@@ -122,8 +122,10 @@ describe('m1 jobs', () => {
     assert.equal(h.project.dirty, false); assert.equal(h.history.length, 0); assert.deepEqual(h.ls('running'), []);
     const body = '{"v":1,"id":'; const id = h.jobId(); h.drop(body, id + '.json'); h.run(2);
     assert.equal(h.result(id).error.type, 'BadJson');
-    const mismatch = h.job('scenario_status'); h.drop(mismatch, h.jobId() + '.json'); h.run(2);
-    assert.equal(h.ls('outbox').filter((n) => n.startsWith(mismatch.id)).length, 0, 'the id inside must be the file name');
+    const mismatch = h.job('scenario_status'), named = h.jobId(); h.drop(mismatch, named + '.json'); h.run(2);
+    const m = h.result(named);
+    assert.equal(m.error.type, 'BadJson', 'the id inside must be the file name'); assert.equal(m.outcome, 'not_started'); assert.equal(m.id, named);
+    assert.equal(h.ls('outbox').filter((n) => n.startsWith(mismatch.id)).length, 0, 'nothing is answered under the id inside');
   });
   test('a job whose id is more than 24 hours old is refused', () => {
     const h = host(); withComp(h); h.run(1);
@@ -156,6 +158,16 @@ describe('m1 jobs', () => {
     assert.equal(runs, 1); assert.deepEqual(h.json('failed/' + j.id + '.duplicate.json').reason, 'duplicate'); assert.deepEqual(h.ls('inbox'), []);
     fs.unlinkSync(path.join(h.dir('outbox'), j.id + '.json'));                 // the server read and removed the result
     h.drop(j); h.run(2); assert.equal(runs, 1, 'the done record still stops it'); assert.ok(c);
+  });
+  test('an id that failed is not run twice either: a failed change may have left some of its edits', () => {
+    const h = host(); withComp(h); h.run(1); h.switchOn(); let runs = 0;
+    tool(h, 'x_fail', 'change', (args, ctx) => { runs++; ctx.begin('Fail'); h.SCN.fail('ImportFailed', 'no'); });
+    const j = h.job('x_fail'); h.drop(j); h.run(2);
+    assert.equal(runs, 1); assert.equal(h.json('failed/' + j.id + '.json').error_type, 'ImportFailed');
+    fs.unlinkSync(path.join(h.dir('outbox'), j.id + '.json'));                 // the server read and removed the result
+    h.drop(j); h.run(2);
+    assert.equal(runs, 1, 'the failed record stops it'); assert.equal(h.json('failed/' + j.id + '.duplicate.json').reason, 'duplicate');
+    const again = h.job('x_fail'); h.drop(again); h.run(2); assert.equal(runs, 2, 'a new attempt under a new id runs');
   });
   test('a job withdrawn between the copy and the removal is not run', () => {
     for (const lies of [false, true]) {
@@ -241,8 +253,32 @@ describe('m1 start after a stop', () => {
     assert.equal(r.error.type, 'JobInterrupted'); assert.equal(r.outcome, 'not_started'); assert.equal(r.changed, false);
     assert.equal(c.error.type, 'JobInterrupted'); assert.equal(c.outcome, 'unknown'); assert.equal(c.changed, null);
     assert.deepEqual(h.result(filed.id), { id: filed.id, ok: true }, 'a result already written is left as it is');
+    assert.deepEqual(h.ls('failed').filter((n) => n.includes(filed.id)), [], 'a result that says ok is filed in done/ only');
     assert.equal(h.json('done/' + filed.id + '.json').ok, true); assert.deepEqual(h.ls('running'), []);
     for (const n of h.ls('failed').concat(h.ls('done'))) assert.ok(!fs.readFileSync(path.join(h.root, n.includes(filed.id) ? 'done' : 'failed', n), 'utf8').includes('secret words'));
+  });
+});
+
+describe('m1 start after a stop (a result written, not filed)', () => {
+  test('the record is filed from what the result says: a failure stays a failure, a change keeps its outcome, an unreadable result is not a success', () => {
+    const h = host({ load: false });
+    for (const d of ['running', 'outbox', 'done', 'failed', 'inbox']) fs.mkdirSync(h.dir(d), { recursive: true });
+    const put = (tool, result) => {
+      const j = h.job(tool, {}); fs.writeFileSync(path.join(h.dir('running'), j.id + '.json'), JSON.stringify(j));
+      fs.writeFileSync(path.join(h.dir('outbox'), j.id + '.json'), typeof result === 'string' ? result : JSON.stringify(Object.assign({ id: j.id }, result)));
+      return j;
+    };
+    const bad = put('import_result', { ok: false, error: { type: 'ImportFailed', message: 'no' }, outcome: 'partial', changed: true });
+    const good = put('import_result', { ok: true, outcome: 'committed', changed: true, started: 5, finished: 6 });
+    const torn = put('import_result', '{"id":');
+    h.load('test'); h.run(2);
+    const b = h.json('failed/' + bad.id + '.json');
+    assert.deepEqual([b.ok, b.error_type, b.outcome, b.changed], [false, 'ImportFailed', 'partial', true]); assert.equal(h.json('done/' + bad.id + '.json'), null);
+    const g = h.json('done/' + good.id + '.json');
+    assert.deepEqual([g.ok, g.outcome, g.changed, g.started, g.finished], [true, 'committed', true, 5, 6]);
+    const t = h.json('failed/' + torn.id + '.json');
+    assert.deepEqual([t.ok, t.outcome, t.changed], [false, 'unknown', null]); assert.equal(h.json('done/' + torn.id + '.json'), null);
+    assert.deepEqual(h.ls('running'), []);
   });
 });
 
@@ -330,7 +366,7 @@ describe('m1 undo wrapper', () => {
     c.renderer = was; order = [];
     const p = h.call('x_mixed', {});
     assert.deepEqual([p.outcome, p.changed, p.undo_name], ['partial', true, null]);
-    assert.deepEqual(p.stayed, ['the renderer of comp Main; nothing else of the call is left in the project', 'the comment of layer a']); assert.deepEqual(order, []);
+    assert.deepEqual(p.stayed, ['the renderer of comp Main', 'the comment of layer a'], 'the renderer is not said to be all that is left'); assert.deepEqual(order, []);
     // the step of its own, seen: Undo did not take the comment back, and After Effects records the write that puts it back
     c.renderer = was; order = []; h.noUndo.delete('renderer'); h.hooks.beforeUndo = () => { h.noUndo.delete('comment'); };
     const own = h.call('x_mixed', { way: true }); h.hooks.beforeUndo = null;

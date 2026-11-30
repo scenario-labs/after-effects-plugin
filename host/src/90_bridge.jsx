@@ -3,7 +3,7 @@
     // names a tool of SCN.tools and its arguments pass that tool's host schema.
     SCN.bridge = (function () {
         var JOB_FILE = /^([0-9]{13}-[0-9a-f]{8})\.json$/, CALL_ID = /^[0-9]{13}-[0-9a-f]{8}$/, AE_PROCESS = /\/MacOS\/After Effects\s*$/;
-        var MAX_BYTES = 262144, POLL_MS = 300, BEAT_MS = 2000, OWNER_MS = 10000, STALE_MS = 6000, GRACE_MS = 60000, DAY_MS = 86400000;
+        var MAX_BYTES = 262144, MAX_RESULT = 8388608, POLL_MS = 300, BEAT_MS = 2000, OWNER_MS = 10000, STALE_MS = 6000, GRACE_MS = 60000, DAY_MS = 86400000;
         var KEEP = 200, BATCH = 50;
         var FOLDERS = ["inbox", "running", "outbox", "done", "failed", "work", "imports", "panel", "clients"];
         var JOB_KEYS = ["v", "id", "call", "tool", "args", "client", "created", "expires", "stop_at"];
@@ -146,13 +146,14 @@
                 created: job && typeof job.created === "number" ? job.created : null, started: env.started, finished: env.finished, ok: env.ok,
                 error_type: env.ok ? null : env.error.type, outcome: env.outcome, changed: env.changed };
         }
-        // byHand(list, stays): each change written back by its own function, last first; what cannot be is listed
+        // byHand(list, stays): each change written back by its own function, last first; what cannot be is listed. A restore
+        // that returns is followed by the change's look: a write that raised nothing and did not take is listed too.
         function byHand(list, stays) {
             var j, x;
             for (j = list.length - 1; j >= 0; j--) {
                 x = list[j];
                 if (SELF[x.kind]) { continue; }
-                if (x.restore) { try { x.restore(); continue; } catch (e) {} }
+                if (x.restore) { try { x.restore(); if (!x.still || !present(x)) { continue; } } catch (e) {} }
                 stays.push(SCN.cap(x.what, 200));
             }
         }
@@ -181,7 +182,7 @@
         // revert(group, prefix, real, stays, flagged): take back the changes of a group that is still open (see the rules
         // above). Returns the name of the step this leaves on top of the history, or null when it leaves none it can name.
         function revert(group, prefix, real, stays, flagged) {
-            var hard = [], soft = [], left = [], j, any = false, before;
+            var hard = [], soft = [], left = [], j, any = false, before, kept = 0;
             for (j = 0; j < real.length; j++) { if (UNDOABLE[real[j].kind]) { hard.push(real[j]); } else { soft.push(real[j]); } }
             for (j = 0; j < hard.length; j++) { if (present(hard[j])) { any = true; } }
             if (!any) {
@@ -196,7 +197,7 @@
             }
             for (j = 0; j < soft.length; j++) {
                 if (!present(soft[j])) { continue; }
-                if (AFTER_UNDO_STAYS[soft[j].kind]) { stays.push(SCN.cap(soft[j].what + "; nothing else of the call is left in the project", 200)); }
+                if (AFTER_UNDO_STAYS[soft[j].kind]) { stays.push(SCN.cap(soft[j].what, 200)); kept++; }
                 else { left.push(soft[j]); }
             }
             if (left.length) {
@@ -204,8 +205,12 @@
                 try { app.beginUndoGroup(prefix + "Restore"); } catch (e2) {}
                 byHand(left, stays);
                 try { app.endUndoGroup(); } catch (e3) {}
-                if (SCN.locks > before) { return prefix + "Restore"; }
             }
+            // the renderer is said to be all that is left only when nothing else of the call stayed
+            if (kept > 0 && stays.length === kept) {
+                for (j = 0; j < kept; j++) { stays[j] = SCN.cap(stays[j] + "; nothing else of the call is left in the project", 200); }
+            }
+            if (left.length && SCN.locks > before) { return prefix + "Restore"; }
             return null;
         }
         function clientName(s) {
@@ -364,7 +369,8 @@
                 id = m[1];
                 if (f.alias) { reject(f, n, "link"); continue; }
                 if (f.length === 0) { reject(f, n, "empty"); continue; }
-                if (has("running", id) || has("outbox", id) || has("done", id)) {
+                // an id with a record in done/ or failed/ has run: a failed job may have left changes, and is not run again
+                if (has("running", id) || has("outbox", id) || has("done", id) || has("failed", id)) {
                     try { write(dir("failed") + "/" + id + ".duplicate.json", SCN.json.stringify({ id: id, reason: "duplicate", at: SCN.now() })); } catch (e0) {}
                     if (!f.remove()) { reject(f, n, "duplicate"); }
                     continue;
@@ -397,6 +403,21 @@
                 return;
             }
         }
+        // filed(env, id): env takes what the result in outbox/ says (ok, error type, outcome, changed, times)
+        function filed(env, id) {
+            var f = new File(dir("outbox") + "/" + id + ".json"), r = null;
+            try { if (!f.alias && f.length > 0 && f.length <= MAX_RESULT) { r = SCN.json.parseObject(read(f), MAX_RESULT); } } catch (e) { r = null; }
+            env.finished = SCN.now();
+            if (!r || r.id !== id || typeof r.ok !== "boolean" || (!r.ok && !(SCN.plain(r.error) && typeof r.error.type === "string"))) {
+                env.ok = false; env.error = { type: "Internal" }; env.outcome = "unknown"; env.changed = null;
+                return;
+            }
+            env.ok = r.ok; env.outcome = typeof r.outcome === "string" ? SCN.cap(r.outcome, 32) : null;
+            env.changed = typeof r.changed === "boolean" ? r.changed : null;
+            if (!r.ok) { env.error = { type: SCN.cap(r.error.type, 64) }; }
+            if (typeof r.started === "number") { env.started = r.started; }
+            if (typeof r.finished === "number") { env.finished = r.finished; }
+        }
         // sweep(): once, when this instance takes the mailbox. A job left in running/ did not finish: its result was
         // written (then it only needs filing) or After Effects stopped during it.
         function sweep() {
@@ -411,8 +432,9 @@
                 tool = job && typeof job.tool === "string" ? SCN.cap(job.tool, 64) : null;
                 env = envelope(id, tool, null);
                 if (has("outbox", id)) {
-                    env.ok = true; env.outcome = null; env.finished = SCN.now();
-                    try { write(dir("done") + "/" + n, SCN.json.stringify(record(job, env))); } catch (e1) {}
+                    // the result is filed as finish() files it, from what it says; one that cannot be read is not a success
+                    filed(env, id);
+                    try { write(dir(env.ok ? "done" : "failed") + "/" + n, SCN.json.stringify(record(job, env))); } catch (e1) {}
                 } else {
                     cls = tool && SCN.own(SCN.host, tool) ? SCN.host[tool]["class"] : null;
                     refuse(env, "JobInterrupted", SCN.msg.JobInterrupted);
