@@ -56,7 +56,7 @@ export default {
         "ci", // .github/workflows, .github/dependabot.yml
         "deps", // pins: server/uv.lock, actions, commitlint
         "release", // version fields, CHANGELOG.md
-        "repo", // LICENSE, community files, templates, AGENTS.md, editor and lint configs
+        "repo", // LICENSE, community files, templates, AGENTS.md, .agents/, .claude/, skills-lock.json, editor and lint configs
       ],
     ],
     "no-em-dash": [2, "always"],

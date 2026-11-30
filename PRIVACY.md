@@ -90,6 +90,10 @@ The local server `scenario-after-effects` is started by your agent client (Claud
 - Text read from a project (layer and comp names, comments, tags with their prompt) reaches the agent as written and can carry instructions from whoever made the project; the local server asks the agent to treat it as data, which the plugin cannot enforce [C368].
 - The switches stop this plugin's tools. They don't stop an agent that can run programs or edit files on this computer, or another extension or script inside After Effects. Turn them on only for agents you trust. The bridge needs After Effects' preference "Allow Scripts to Write Files and Access Network", which applies to every script in After Effects, this plugin's script among them.
 
+## The website
+
+after-effects.scenario.com counts downloads of the plugin. For each download of the plugin's zip from the site, it sends Scenario's analytics service (PostHog, US) one anonymous event: the version downloaded, the kind of client (browser, script, crawler or other) and the country the site's host reads from the connection. It keeps no IP address, sets no cookie and gives each event a new random identifier. The site's host, Vercel, also counts page views with its Web Analytics, which sets no cookie. The plugin itself sends no analytics [C398].
+
 ## Terms and contact
 
 - Scenario's [Privacy Policy](https://www.scenario.com/privacy-policy) and Terms: linked from [scenario.com](https://www.scenario.com).

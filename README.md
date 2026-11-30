@@ -23,20 +23,21 @@ Unzip the download, compare `shasum -a 256 "Scenario for After Effects 0.1.0.zip
 | `installer/` | macOS `.command` and Windows `.ps1` installers and uninstallers, `lib/`, tests |
 | `tools/` | `sign_panel.py` (panel signature), `package.py` (release folder), `claims.py` (claims check), `release/README.md` (the first page of a download) |
 | `docs/` | User guide, MCP reference, claims, known limitations |
+| `site/` | The page for after-effects.scenario.com, with its media; the handbook is built from the docs when the site is published (`tools/handbook/`), and `tools/site_check.py` and `tests/site/` check it |
 | `dist/` | The packaged release, built by `tools/package.py` |
 
 ## Tests
 
     python3 host/build.py --check && python3 host/build.py && python3 host/build.py --test && node --test host/test/*.test.js
-    cd server && UV_NATIVE_TLS=1 uv run pytest -q
+    cd server && uv run --locked pytest -q
     cd panel && python3 build.py --check && node --test test/*.test.js
-    cd server && UV_NATIVE_TLS=1 uv run pytest ../installer/tests -q -p no:cacheprovider
+    cd server && uv run --locked pytest ../installer/tests -q -p no:cacheprovider
 
-On 2026-11-26: bridge 231, server 431, panel 634, installer 145.
+On 2026-11-30: bridge 253, server 448 (15 skipped), panel 654, installer 158 (1 skipped).
 
 ## Release and claims
 
-The release steps, in order:
+A release is built, signed and attached to its draft by the release workflow once a maintainer approves it: [RELEASING.md](RELEASING.md). The same steps by hand, in order:
 
     python3 host/build.py               build the bridge
     python3 panel/build.py              copy the shared data into panel/shared/

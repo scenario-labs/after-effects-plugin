@@ -1,0 +1,244 @@
+# Release automation, after photoshop-plugin's. On each push to main,
+# release-please keeps the release PR up to date: CHANGELOG.md from the
+# Conventional Commit titles, and the version in .release-please-manifest.json.
+# It edits no version in the sources: the version lives in several files the
+# suites, the generator and the panel's signature depend on, so a maintainer
+# sets it with the repository's own steps before merging the release PR, and
+# CI fails that PR while the sources disagree with it (ci.yml).
+#
+# Merging the release PR is the maintainers' word for a release. release-please
+# then creates a draft release and its after-effects-plugin-vX.Y.Z tag; "check"
+# checks the draft, and "build" signs the panel, builds the release and attaches
+# it to the draft. The signing certificate is a secret of the "release"
+# environment, which asks a maintainer to approve the job: the sources never
+# hold a signature. A maintainer then publishes the draft; publish-changelog.yml
+# runs on that. RELEASING.md has the steps.
+name: release-please
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    # Forks have neither the App credentials nor anything to release.
+    if: github.repository == 'scenario-labs/after-effects-plugin'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: {}
+    outputs:
+      release_created: ${{ steps.release-please.outputs.release_created }}
+      tag_name: ${{ steps.release-please.outputs.tag_name }}
+      sha: ${{ steps.release-please.outputs.sha }}
+    steps:
+      # The release PR, tag and release are created with a GitHub App token,
+      # not GITHUB_TOKEN: GitHub never starts a workflow from an event created
+      # by GITHUB_TOKEN, and the release PR must run the same checks as any
+      # other PR.
+      - name: Retrieve GitHub App token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        with:
+          client-id: ${{ secrets.GH_ACTIONS_TOKEN_RETRIEVER_PUBLIC_REPO_CLIENT_ID }}
+          private-key: ${{ secrets.GH_ACTIONS_TOKEN_RETRIEVER_PUBLIC_REPO_PRIVATE_KEY }}
+
+      # The release is a draft, and force-tag-creation (release-please-config.json)
+      # creates its tag at once: release-please finds the previous release by its
+      # tag, which a draft would otherwise not have until it is published.
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        id: release-please
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+
+  # The draft must hold the version its tag names before a maintainer builds
+  # and publishes it. A failure here means: do not publish this draft.
+  check:
+    name: check the draft release
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ needs.release-please.outputs.tag_name }}
+      RELEASE_SHA: ${{ needs.release-please.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.sha }}
+          persist-credentials: false
+
+      - name: The sources hold the tag's version
+        run: |
+          set -euo pipefail
+          [ "$(git rev-parse HEAD)" = "$RELEASE_SHA" ] || { echo "::error::Checkout does not match the release commit"; exit 1; }
+          python3 - "${TAG#after-effects-plugin-v}" <<'PY'
+          import re, sys
+          want = sys.argv[1]
+          sources = {
+              "server/pyproject.toml": r'^version = "([^"]+)"$',
+              "server/src/scenario_after_effects/__init__.py": r'^__version__ = "([^"]+)"$',
+              "server/src/scenario_after_effects/catalog.py": r'^VERSION = "([^"]+)"$',
+              "panel/build.py": r'^VERSION = "([^"]+)"$',
+              "installer/Install Scenario for After Effects.command": r'^VERSION="([^"]+)"$',
+              "installer/install.ps1": r"^\$Version = '([^']+)'$",
+          }
+          bad = 0
+          for path, pattern in sources.items():
+              with open(path, encoding="utf-8") as f:
+                  found = re.findall(pattern, f.read(), re.M)
+              if found != [want]:
+                  print("::error file=%s::version %s, expected %s: do not publish this draft" % (path, found or "missing", want))
+                  bad += 1
+          sys.exit(1 if bad else 0)
+          PY
+
+      # A draft is listed only to a token with push access: the App's, rather
+      # than GITHUB_TOKEN with contents: write.
+      - name: Retrieve GitHub App token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        with:
+          client-id: ${{ secrets.GH_ACTIONS_TOKEN_RETRIEVER_PUBLIC_REPO_CLIENT_ID }}
+          private-key: ${{ secrets.GH_ACTIONS_TOKEN_RETRIEVER_PUBLIC_REPO_PRIVATE_KEY }}
+
+      - name: The release is a draft of the release commit
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" --json isDraft,targetCommitish \
+            | jq -e --arg sha "$RELEASE_SHA" '.isDraft and .targetCommitish == $sha' > /dev/null \
+            || { echo "::error::$TAG is not a draft of $RELEASE_SHA"; exit 1; }
+          {
+            echo "### $TAG is a draft"
+            echo
+            echo "The job \"sign and build the release\" attaches the signed zip and its .zip.sha256"
+            echo "once a maintainer approves it; then a maintainer publishes the draft (RELEASING.md)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # Sign, build and attach. macOS: Adobe says to sign on the platform the panel
+  # runs on, and ZXPSignCmd 4.1.3 is fetched for macOS (its SHA-256 is pinned in
+  # tools/sign_panel.py). The certificate lives only in this job's temporary
+  # folder, readable by the runner's account only, on a runner that is thrown
+  # away afterwards.
+  build:
+    name: sign and build the release
+    needs: [release-please, check]
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 30
+    environment: release
+    # id-token and attestations: the build attestation of the zip and the
+    # handbook, which .github/workflows/pages.yml verifies before it serves
+    # the zip from after-effects.scenario.com.
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    env:
+      TAG: ${{ needs.release-please.outputs.tag_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.sha }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.9"
+          python-version: "3.11"
+          enable-cache: false
+
+      # ZXPSignCmd 4.1.3 for macOS is an x86_64 binary; macos-latest is Apple
+      # silicon, where it runs only under Rosetta.
+      - name: Rosetta, for ZXPSignCmd
+        run: arch -x86_64 /usr/bin/true 2>/dev/null || sudo softwareupdate --install-rosetta --agree-to-license
+
+      - name: Fetch Adobe's ZXPSignCmd (pinned SHA-256)
+        run: python3 tools/sign_panel.py --fetch
+
+      - name: Put the certificate in place, readable by this account only
+        env:
+          PANEL_CERT_P12_BASE64: ${{ secrets.PANEL_CERT_P12_BASE64 }}
+          PANEL_CERT_PASSWORD: ${{ secrets.PANEL_CERT_PASSWORD }}
+        run: |
+          set -euo pipefail
+          [ -n "$PANEL_CERT_P12_BASE64" ] && [ -n "$PANEL_CERT_PASSWORD" ] \
+            || { echo "::error::The release environment has no PANEL_CERT_P12_BASE64 or PANEL_CERT_PASSWORD (RELEASING.md)"; exit 1; }
+          SCENARIO_AE_SIGNING_DIR="$RUNNER_TEMP/signing"
+          echo "SCENARIO_AE_SIGNING_DIR=$SCENARIO_AE_SIGNING_DIR" >> "$GITHUB_ENV"
+          umask 077
+          mkdir -p "$SCENARIO_AE_SIGNING_DIR"
+          printf '%s' "$PANEL_CERT_P12_BASE64" | base64 -D > "$SCENARIO_AE_SIGNING_DIR/panel-selfsigned.p12"
+          printf '%s' "$PANEL_CERT_PASSWORD" > "$SCENARIO_AE_SIGNING_DIR/password.txt"
+
+      - name: Build, sign and package
+        run: |
+          set -euo pipefail
+          python3 host/build.py
+          python3 host/build.py --test
+          python3 panel/build.py
+          python3 tools/sign_panel.py
+          python3 tools/sign_panel.py --verify
+          python3 tools/package.py | tee "$RUNNER_TEMP/package.log"
+          grep -qF "package: panel is signed" "$RUNNER_TEMP/package.log" \
+            || { echo "::error::The release's panel is not signed"; exit 1; }
+
+      - name: The installer suite on the release's sources
+        working-directory: server
+        run: uv run --locked pytest ../installer/tests -q -p no:cacheprovider
+
+      # The handbook as one HTML file that works offline, as photoshop-plugin
+      # attaches it. Its links open the release's tag, which exists once
+      # release-please has created the draft.
+      - name: The handbook, one file
+        env:
+          HANDBOOK_GITHUB_REF: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          set -euo pipefail
+          version="${TAG#after-effects-plugin-v}"
+          node tools/handbook/build.js --no-pdf --quiet --out "$RUNNER_TEMP/handbook"
+          cp "$RUNNER_TEMP/handbook/scenario-after-effects-handbook-$version.html" dist/
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/Scenario for After Effects ${{ env.VERSION }}.zip
+            dist/scenario-after-effects-handbook-${{ env.VERSION }}.html
+
+      # Uploading to a draft needs push access: the App's token, as in "check".
+      - name: Retrieve GitHub App token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        with:
+          client-id: ${{ secrets.GH_ACTIONS_TOKEN_RETRIEVER_PUBLIC_REPO_CLIENT_ID }}
+          private-key: ${{ secrets.GH_ACTIONS_TOKEN_RETRIEVER_PUBLIC_REPO_PRIVATE_KEY }}
+
+      - name: Attach the zip and its SHA-256 to the draft
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          version="${TAG#after-effects-plugin-v}"
+          zip="dist/Scenario for After Effects $version.zip"
+          gh release upload "$TAG" "$zip" "$zip.sha256" "dist/scenario-after-effects-handbook-$version.html" --clobber
+          {
+            echo "### $TAG: signed release and handbook attached to the draft"
+            echo
+            echo "Publish this SHA-256 beside the download link, then publish the draft (RELEASING.md):"
+            echo
+            echo '```'
+            cat "$zip.sha256"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

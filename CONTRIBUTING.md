@@ -35,6 +35,7 @@ Two things CI cannot do for you:
 ## Commits and pull requests
 
 - Branch from `main`. Pull requests are squash-merged: the PR title becomes the commit header, so it follows Conventional Commits with a scope from `tools/commitlint/commitlint.config.mjs`, for example `fix(panel): keep the button in view on short panels`. CI checks every commit message with that config, and the title with the same rules and no exception for "Merge ..." or "Revert ..." headers (`tools/commitlint/pr-title.config.mjs`): to revert, title it `revert: <the reverted title>`.
+- Write the pull request title as a Conventional Commit people can read: release-please turns the titles into the changelog. Do not edit version fields or the generated part of `CHANGELOG.md` ([RELEASING.md](RELEASING.md)).
 - Keep one concern per pull request and fill the template briefly: the checks you ran with their counts, any action needed after merge and any known gap. Tick only what you ran.
 - Say how each claim was checked, as the docs do (*verified live*, *tested offline* or *not tested*), and add or update its row in `docs/CLAIMS.md`.
 - Never edit `docs/MCP.md` or `shared/catalog.json` by hand: they are generated from `server/src/scenario_after_effects/catalog.py`.

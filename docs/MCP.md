@@ -1,6 +1,6 @@
 # Scenario for After Effects: tool reference
 
-Generated from `aftereffects-plugin/server/src/scenario_after_effects/catalog.py` (the one source of the tool contract) and `aftereffects-plugin/shared/errors.json` (version 0.1.0, mailbox protocol 1). Do not edit: change the catalog and run `python -m scenario_after_effects.gen`.
+Generated from `after-effects-plugin/server/src/scenario_after_effects/catalog.py` (the one source of the tool contract) and `after-effects-plugin/shared/errors.json` (version 0.1.0, mailbox protocol 1). Do not edit: change the catalog and run `python -m scenario_after_effects.gen`.
 
 Rules shared by all tools are in `SPEC.md` 3.1 (names, argument groups, targets, times, results, errors), 2.3 (calls, the 50 s answer, time limits, call states) and 2.5 (the switches and the three classes). `null` means omitted: every optional input accepts it. An argument that does not apply is refused, unless its value equals its default (it then changes nothing). No output field is required.
 
