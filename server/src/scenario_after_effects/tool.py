@@ -44,8 +44,7 @@ def _encode(opts, src, out):
     if not target.lower().endswith(".png"):
         raise refused("InvalidParameter", "The encoded frame is written as a .png file.")
     try:
-        info = media.png_info(real)
-        rgba = media.read_rgba(real)
+        rgba, info = media.read_png(real)       # pixels, size and depth from one read of the file
     except media.MediaError:
         raise refused("KindMismatch", "The frame is not a PNG file of 8 or 16 bits.") from None
     state = {"linearized": opts["linear"], "color_engine": opts["engine"], "working_space": opts["working_space"],

@@ -146,6 +146,8 @@ async def _bounded(call, limit_s, fn, *args):
             if stop["now"]:
                 raise TimeoutError()
         try:
+            if stop["now"]:
+                raise TimeoutError()        # stopped while it waited, then got the lock: the work is not started
             return fn(*args, lambda: stop["now"])
         finally:
             _PIXEL_WORK.release()
@@ -305,9 +307,15 @@ async def import_result(srv, args, client):
             out["uncovered_fraction"] = round(uncovered, 4)        # the warning below reads the value before rounding
             if uncovered > 0.0005 and not back:
                 _warn(out, "uncovered_area", "%.1f %% of the frame is covered by no layer; back_plate closes it." % (uncovered * 100))
-        if any(f.get("alpha_not_read") for f in facts) or (kind == "layer_split" and uncovered is None):
+        from .probe import ALPHA_MAX_PIXELS
+        big = any(isinstance(f.get("width"), int) and isinstance(f.get("height"), int)
+                  and f["width"] * f["height"] > ALPHA_MAX_PIXELS for f in facts)
+        if any(f.get("alpha_not_read") for f in facts) or (kind == "layer_split" and uncovered is None and big):
             _warn(out, "alpha_not_read", "The image is over %d million pixels: its alpha was not read, so its top alpha and the "
                   "uncovered area are not known and no alpha lift was applied." % (ALPHA_MAX_MPX))
+        elif kind == "layer_split" and uncovered is None:
+            _warn(out, "alpha_not_read", "A layer is a PSD whose alpha the server does not read (deeper than 8 bits): the "
+                  "uncovered area is not known; check that the layers cover the frame, or give back_plate.")
         if kind == "audio" and isinstance(facts[0].get("true_peak_db"), (int, float)):
             peak = round(facts[0]["true_peak_db"] + args.get("gain_db", 0), 2)
             out["probe"]["true_peak_after_gain_db"] = peak
@@ -466,13 +474,18 @@ class _MapPlace:
         """A new file of that name in the folder, never one that exists, never through a link."""
         with self.lock:
             if self.dead:
+                self._discard_held()        # a discard that found the lock taken left the clean-up to its holder
                 raise TimeoutError()
             flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
             path = os.path.join(self.folder, name)
             fd = os.open(name, flags, 0o644, dir_fd=self.fd) if self.fd is not None else os.open(path, flags, 0o644)
             self.path, self.name = path, name
-            with os.fdopen(fd, "wb") as f:
-                f.write(data)
+            try:
+                with os.fdopen(fd, "wb") as f:
+                    f.write(data)
+            finally:
+                if self.dead:
+                    self._discard_held()    # discarded while this wrote, by a discard that did not wait: the file goes here
 
     def _close_all(self):
         for fd in self.fds:
@@ -486,27 +499,38 @@ class _MapPlace:
         with self.lock:
             self._close_all()
 
-    def discard(self):
+    def discard(self, wait=True):
         """Take back what the call wrote: the map, then each folder the call itself made, when empty, through the held
-        descriptors. Safe to call twice."""
-        with self.lock:
-            self.dead = True
-            if self.name:
+        descriptors. Safe to call twice. With wait false (on the event loop) it never waits for a write in progress: the
+        place is marked dead, and the worker that holds the lock takes its file back itself once its write ends
+        (_build_map looks at `dead` after the write)."""
+        self.dead = True
+        if not self.lock.acquire(blocking=wait):
+            return
+        try:
+            self._discard_held()
+        finally:
+            self.lock.release()
+
+    def _discard_held(self):
+        """discard, with the lock held."""
+        self.dead = True
+        if self.name:
+            try:
+                if self.fd is not None:
+                    os.unlink(self.name, dir_fd=self.fd)
+                elif not self.made:
+                    os.unlink(self.path)        # the plugin's own imports folder, held by nothing
+            except OSError:
+                pass        # already gone: nothing to remove
+            self.name = None
+        if self.fds:
+            for parent, name in reversed(self.made):
                 try:
-                    if self.fd is not None:
-                        os.unlink(self.name, dir_fd=self.fd)
-                    elif not self.made:
-                        os.unlink(self.path)        # the plugin's own imports folder, held by nothing
+                    os.rmdir(name, dir_fd=self.fds[parent])
                 except OSError:
-                    pass        # already gone: nothing to remove
-                self.name = None
-            if self.fds:
-                for parent, name in reversed(self.made):
-                    try:
-                        os.rmdir(name, dir_fd=self.fds[parent])
-                    except OSError:
-                        break
-            self._close_all()
+                    break
+        self._close_all()
 
 
 def _beside_project(parent, day):
@@ -683,7 +707,9 @@ async def add_environment_light(srv, args, client):
                 raise
         finally:
             if not _keeps_map(call, ended):
-                place.discard()         # nothing of the call is in the project: nothing of it stays on disk
+                # nothing of the call is in the project: nothing of it stays on disk. Never waited for on the event loop: a
+                # map worker still writing takes its own file back when its write ends
+                place.discard(wait=False)
             elif call.pending_job is not None:
                 # the end is not known and the job may still answer: the folder stays held until it does, and an answer
                 # that says nothing of the call is in the project takes the map back (build review round 3)

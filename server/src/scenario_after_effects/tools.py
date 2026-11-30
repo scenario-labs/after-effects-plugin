@@ -191,9 +191,12 @@ async def export_frames(srv, args, client):
                                  kind="capture" if isolate else "read", capture_stop=True)
         env = call.last or {}
         # only files the job lists, and only inside the folder made for this call
-        frames = []
+        frames, missing = [], False
         for f in result.get("frames") or []:
             if isinstance(f, dict) and isinstance(f.get("path"), str) and paths.inside(f["path"], folder) and not paths.is_link(f["path"]):
+                if not os.path.isfile(f["path"]):
+                    missing = True          # listed by the job, gone since: never answered as a frame
+                    continue
                 frames.append({k: f[k] for k in ("path", "frame", "display_frame", "time", "layer_id", "wait_ms") if k in f})
         bpc = result.get("bpc")
         depth = None
@@ -203,7 +206,7 @@ async def export_frames(srv, args, client):
                 break
             except media.MediaError:
                 continue
-        out = {"frames": frames, "comp_id": result.get("comp_id"), "incomplete": result.get("incomplete") is True, "bpc": bpc,
+        out = {"frames": frames, "comp_id": result.get("comp_id"), "incomplete": result.get("incomplete") is True or missing, "bpc": bpc,
                "png_bit_depth": depth, "linear": result.get("linearized") is True, "gain_applied": 10 if bpc == 32 else 1,
                "sheet": None, "dir": folder, "undo_name": env.get("undo_name") if isolate else None,
                "warnings": _warnings(result, depth)}
@@ -212,19 +215,25 @@ async def export_frames(srv, args, client):
         if want_sheet and frames:
             call.step("sheet", after_last_job=True)
             limit = min(float(catalog.SHEET_LIMIT_S), call.left_s())
-            made = await _sheet(frames, os.path.join(folder, "sheet.png"), max_px, result, out["warnings"], limit) if limit > 1 else False
-            if made:
+            why = await _sheet(frames, os.path.join(folder, "sheet.png"), max_px, result, out["warnings"], limit) if limit > 1 else "time"
+            if why is None:
                 out["sheet"] = os.path.join(folder, "sheet.png")
             else:
                 out["incomplete"] = True
-                out["warnings"].append({"code": "sheet_skipped", "message": "No time was left for the contact sheet; the frames are in dir."})
+                out["warnings"].append({"code": "sheet_skipped", "message": SHEET_SKIPPED[why]})
         return out
 
     return await eng.answer(eng.start("export_frames", client, steps))
 
 
+SHEET_SKIPPED = {"time": "No time was left for the contact sheet; the frames are in dir.",
+                 "failed": "The contact sheet could not be made (a frame could not be read, or the sheet could not be "
+                           "written: the disk may be full); the frames are in dir."}
+
+
 async def _sheet(frames, out_path, max_px, info, warnings, limit_s):
-    """The contact sheet, in a worker thread, bounded. False when it was not made in time."""
+    """The contact sheet, in a worker thread, bounded. None when it was made; "time" when it was not made in time, "failed"
+    when it could not be made (a frame not read, the sheet not written)."""
     stop = {"now": False}
     rows = []
     for f in frames:
@@ -254,10 +263,13 @@ async def _sheet(frames, out_path, max_px, info, warnings, limit_s):
             media.PIXEL_WORK.release()
     try:
         await asyncio.wait_for(asyncio.to_thread(work), timeout=limit_s)
-        return True
-    except (asyncio.TimeoutError, media.MediaError, OSError, Warning):
+        return None
+    except asyncio.TimeoutError:
         stop["now"] = True
-        return False
+        return "time"
+    except (media.MediaError, OSError, Warning):
+        stop["now"] = True
+        return "failed"
     except asyncio.CancelledError:
         stop["now"] = True
         raise

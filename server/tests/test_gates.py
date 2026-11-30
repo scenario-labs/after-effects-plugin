@@ -3,6 +3,7 @@ import argparse
 import contextlib
 import io
 import json
+import math
 import os
 import types
 from pathlib import Path
@@ -312,6 +313,8 @@ def _compare(orig, port):
         if og["value"] is None:
             assert pg[name]["value"] is None
         else:
+            # a value that is not finite on either side is a mismatch: max() with NaN would keep the previous worst
+            assert pg[name]["value"] is not None and math.isfinite(og["value"]), (name, og, pg[name])
             worst = max(worst, abs(pg[name]["value"] - og["value"]))
     assert port["verdict"] == ("fail" if orig["failed"] else "pass")
     return worst
@@ -400,3 +403,26 @@ def test_pure_black_ground_box_in_a_rendered_finish_is_judged():
                 {"plate_shadow": [0, 0, 20, 20], "plate_lit": [0, 180, 20, 20], "rendered": True, "only": ["finish"]})
     check_shape(res, only=["finish"])
     assert [g["name"] for g in res["gates"]] == ["finish"]
+
+
+def test_a_shadow_wholly_under_the_element_skips_density_and_hue():
+    # a given shadow matte of more than 50 px, every one of them under the element: no core is left outside it
+    views, opts = scene()
+    m = views["element"][..., 3]
+    views["shadow"] = np.concatenate([np.repeat(m[..., None], 3, -1), np.ones(m.shape + (1,), np.float32)], -1)
+    res = judge(views, dict(opts, only=["density", "hue"]))
+    check_shape(res, only=["density", "hue"])
+    assert res["gates"] == [] and res["verdict"] == "incomplete"
+    assert {s["name"] for s in res["skipped"]} == {"density", "hue"}
+    assert all("no core outside the element" in s["reason"] for s in res["skipped"])
+
+
+def test_a_view_one_pixel_high_or_wide_is_refused():
+    for shape in ((1, 128, 4), (128, 1, 4)):
+        v = np.zeros(shape, np.float32)
+        v[..., 3] = 1
+        elem = np.zeros(shape, np.float32)
+        elem.reshape(-1, 4)[40:80] = [0.6, 0.6, 0.6, 1.0]        # an opaque strip, lit as its neutral is
+        with pytest.raises(GateError) as e:
+            judge({"composite": v, "plate": v, "element": elem, "neutral": elem}, {"only": ["light"]})
+        assert e.value.type == "InvalidParameter" and "2 x 2" in e.value.message

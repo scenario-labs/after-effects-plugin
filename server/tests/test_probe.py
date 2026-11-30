@@ -2,6 +2,7 @@
 the bundled ffmpeg (run as an argument list)."""
 import json
 import os
+import re
 import struct
 import subprocess
 import zlib
@@ -18,10 +19,20 @@ FFMPEG = media.ffmpeg_path()
 needs_ffmpeg = pytest.mark.skipif(FFMPEG is None, reason="the bundled ffmpeg is not installed")
 
 
+MISSING_IN_BUILD = re.compile(r"Unknown encoder|Encoder .*not found|Unknown input format|No such filter")
+
+
 def ff(*args):
+    """True when ffmpeg wrote the fixture. False only when this ffmpeg build lacks an encoder, an input format or a filter
+    the fixture needs (the tests that need it are then skipped); any other failure, a full disk among them, fails."""
     run = subprocess.run([FFMPEG, "-hide_banner", "-nostdin", "-loglevel", "error", "-y"] + list(args),
                          stdin=subprocess.DEVNULL, capture_output=True, timeout=60, check=False)
-    return run.returncode == 0
+    if run.returncode == 0:
+        return True
+    err = run.stderr.decode("utf-8", "replace")
+    if MISSING_IN_BUILD.search(err):
+        return False
+    pytest.fail("ffmpeg could not write a fixture: %s" % err[-500:])
 
 
 def refused_with(type, fn, *a, **kw):
@@ -91,6 +102,14 @@ def media_dir(tmp_path_factory):
     if ff("-f", "lavfi", "-i", "sine=frequency=440:duration=1", "-c:a", "aac", str(d / "a.m4a")):
         out["m4a"] = str(d / "a.m4a")
     return out
+
+
+@needs_ffmpeg
+def test_a_fixture_ffmpeg_cannot_write_fails_and_a_missing_encoder_skips(tmp_path):
+    src = ["-f", "lavfi", "-i", "testsrc=size=64x48:rate=24:duration=1"]
+    assert ff(*src, "-c:v", "no_such_encoder", str(tmp_path / "x.mp4")) is False
+    with pytest.raises(pytest.fail.Exception):
+        ff(*src, "-c:v", "png", str(tmp_path / "no-such-folder" / "x.mov"))
 
 
 def need(media_dir, key):
@@ -410,6 +429,24 @@ def test_frame_count_of_a_run_that_exits_non_zero_is_none(media_dir, monkeypatch
     assert out["frames"] is None and out["width"] and out["fps"]
 
 
+def test_frames_are_counted_on_the_stream_that_gave_the_size_not_on_cover_art(media_dir, monkeypatch):
+    # cover art listed before the motion stream: the count maps the motion stream by its number, never 0:v:0
+    report = ("Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'file:x':\n  Duration: 00:00:01.00, start: 0.0, bitrate: 1 kb/s\n"
+              "  Stream #0:0[0x0]: Video: png, rgb24(pc), 32x32 [SAR 1:1 DAR 1:1], 90k tbr, 90k tbn (attached pic)\n"
+              "  Stream #0:1[0x2](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 64x48, 17 kb/s, 24 fps, "
+              "24 tbr, 12288 tbn (default)\n")
+    maps = []
+
+    def run(fmt, path, tail_args):
+        if not tail_args:
+            return report, report, 1
+        maps.append(tail_args[tail_args.index("-map") + 1])
+        return "", "frame=   24 fps=0.0 q=-1.0 Lsize=N/A time=00:00:01.00", 0
+    monkeypatch.setattr(probe, "_run_ffmpeg", run)
+    out = probe.probe(need(media_dir, "mp4"), "video")
+    assert maps == ["0:1"] and (out["width"], out["height"], out["frames"]) == (64, 48, 24)
+
+
 # ---------------------------------------------------------------- GLB
 
 def test_glb_counts(tmp_path):
@@ -440,12 +477,18 @@ def test_glb_bad_lengths(tmp_path):
 
 
 def test_glb_misaligned_bin_chunk(tmp_path):
+    def glb(name, js, bin_len):
+        body = struct.pack("<II", len(js), 0x4E4F534A) + js + struct.pack("<II", bin_len, 0x004E4942) + b"\x00" * bin_len
+        (tmp_path / name).write_bytes(b"glTF" + struct.pack("<II", 2, 12 + len(body)) + body)
+        return str(tmp_path / name)
     js = json.dumps(GLB_DOC).encode()
-    if len(js) % 4 == 0:
-        js += b" "
-    body = struct.pack("<II", len(js), 0x4E4F534A) + js + struct.pack("<II", 8, 0x004E4942) + b"\x00" * 8
-    (tmp_path / "m.glb").write_bytes(b"glTF" + struct.pack("<II", 2, 12 + len(body)) + body)
-    e = refused_with("NotAModel", probe.probe, str(tmp_path / "m.glb"), "model3d")
+    js += b" " * (-len(js) % 4)
+    # the JSON chunk aligned, the BIN chunk last and 7 bytes long: only its own end is off a 4-byte boundary
+    e = refused_with("NotAModel", probe.probe, glb("m.glb", js, 7), "model3d")
+    assert "aligned" in e.message
+    assert probe.probe(glb("ok.glb", js, 8), "model3d")["bin_bytes"] == 8
+    # a JSON chunk whose length is off a 4-byte boundary
+    e = refused_with("NotAModel", probe.probe, glb("j.glb", js + b" ", 8), "model3d")
     assert "aligned" in e.message
 
 
@@ -489,6 +532,16 @@ def test_hdri_exr_and_hdr_by_signature_only(tmp_path, monkeypatch):
     assert (out["format"], out["width"], out["height"], out["eight_bit"]) == ("hdr", 32, 16, False)
     assert probe.sniff(str(tmp_path / "h.hdr")) == "hdri"
     refused_with("KindMismatch", probe.probe, str(tmp_path / "e.exr"), "image")
+
+
+def test_hdri_header_over_the_pixel_cap_is_refused(tmp_path):
+    (tmp_path / "big.hdr").write_bytes(b"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 12000 +X 24000\n" + b"\x00" * 64)
+    e = refused_with("TooLarge", probe.probe, str(tmp_path / "big.hdr"), "hdri")
+    assert "24000 x 12000" in e.message
+    refused_with("TooLarge", probe.probe, _exr(tmp_path / "big.exr", 24000, 12000), "hdri")
+    (tmp_path / "zero.hdr").write_bytes(b"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 0 +X 32\n" + b"\x00" * 64)
+    refused_with("KindMismatch", probe.probe, str(tmp_path / "zero.hdr"), "hdri")
+    assert probe.probe(_exr(tmp_path / "ok.exr", 16384, 8192), "hdri")["width"] == 16384        # a 16K map is under the cap
 
 
 def test_hdri_eight_bit_images(tmp_path):
@@ -586,6 +639,24 @@ def test_uncovered_fraction(tmp_path):
     assert probe.uncovered_fraction([a, b, c]) == 0.0
     cv2.imwrite(str(tmp_path / "opaque.png"), np.zeros((4, 8, 3), np.uint8))
     assert probe.uncovered_fraction([a, str(tmp_path / "opaque.png")]) == 0.0
+
+
+def psd16(path, w, h):
+    """A 16-bit RGB PSD header with a fourth channel (alpha), and nothing the probe reads after it."""
+    path.write_bytes(b"8BPS" + struct.pack(">H6xHIIHH", 1, 4, h, w, 16, 3) + b"\x00" * 64)
+    return str(path)
+
+
+def test_uncovered_fraction_with_a_psd_alpha_not_read_is_not_known(tmp_path):
+    deep = psd16(tmp_path / "deep.psd", 8, 4)
+    a = _layer(tmp_path / "a.png", 8, 4, (0, 0, 2, 4))
+    assert probe.probe(deep, "image")["top_alpha"] is None
+    # the PSD's alpha is not read: it is not taken as opaque, whatever its place in the list
+    assert probe.uncovered_fraction([deep, a]) is None
+    assert probe.uncovered_fraction([a, deep]) is None
+    # another layer that covers the whole frame settles it
+    full = _layer(tmp_path / "full.png", 8, 4, (0, 0, 8, 4))
+    assert probe.uncovered_fraction([deep, full]) == 0.0
 
 
 def test_uncovered_fraction_size_mismatch(tmp_path):

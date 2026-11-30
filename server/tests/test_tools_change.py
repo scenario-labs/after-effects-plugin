@@ -404,6 +404,21 @@ async def test_import_result_layer_split_checks_sizes_and_reports_the_uncovered_
 
 
 @aio
+async def test_a_layer_split_with_a_psd_whose_alpha_is_not_read_claims_no_uncovered_area(world, tmp_path):
+    from pathlib import Path
+    from test_probe import psd16
+    srv, b = on(world)
+    b.handlers["import_result"] = imported
+    b.env_extra["import_result"] = DONE
+    real = os.path.realpath(str(tmp_path))
+    deep = psd16(Path(real) / "deep.psd", 96, 54)
+    front = png(os.path.join(real, "front.png"), frame(96, 54, (0, 0, 48, 54)))
+    out = await ok(srv, "import_result", {"kind": "layer_split", "paths": [deep, front]})
+    assert "uncovered_fraction" not in out and [w["code"] for w in out["warnings"]] == ["alpha_not_read"]
+    assert "PSD" in out["warnings"][0]["message"] and "million pixels" not in out["warnings"][0]["message"]
+
+
+@aio
 async def test_import_result_video_audio_model_and_hdri(world, tmp_path, monkeypatch):
     from scenario_after_effects import probe
     from test_probe import GLB_DOC, make_glb
@@ -918,6 +933,18 @@ def test_one_shot_probe_and_encode(tmp_path):
     code, out, err = one_shot(home, "probe", f, isolated=False)
     assert code == 3 and "isolated" in err
     assert not os.path.exists(os.path.join(home, "Library", "Application Support", "Scenario", "After Effects", "inbox")), "no mailbox"
+
+
+def test_encode_reports_the_size_and_depth_of_the_pixels_it_read(tmp_path, monkeypatch):
+    from scenario_after_effects import media, tool
+    real = os.path.realpath(str(tmp_path))
+    src = png(os.path.join(real, "f.png"), frame(64, 32, (0, 0, 64, 32)))
+    # a file replaced between two reads would give the header of one file and the pixels of the other
+    monkeypatch.setattr(media, "png_info", lambda *a, **k: {"width": 1920, "height": 1080, "bit_depth": 16, "color_type": 6, "bytes": 1})
+    opts = {"bpc": 8, "linear": True, "engine": "adobe", "working_space": "sRGB IEC61966-2.1", "quantized": False, "max_side": None}
+    out = tool._encode(opts, src, os.path.join(real, "out.png"))
+    assert (out["width"], out["height"]) == (64, 32) and cv2.imread(out["out"]).shape[:2] == (32, 64)
+    assert [w["code"] for w in out["warnings"]] == ["linear_8bit_capture"], "the depth of the file that was read: 8 bits"
 
 
 # ---- the error lists against the raise sites

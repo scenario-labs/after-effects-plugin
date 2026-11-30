@@ -13,9 +13,11 @@ from scenario_after_effects import envmap
 from scenario_after_effects.envmap import EnvError, box_mean, build, read_hdr, sky_from_shadow, srgb_to_linear, write_hdr
 from scenario_after_effects.media import srgb_encode
 
-# a checkout of the Scenario skills for After Effects (its skills/ folder), for the comparison with the skill's own script
-ORIGINAL = os.path.join(os.environ.get("SCENARIO_AE_SKILLS_DIR") or "no-skills-checkout", "scenario-after-effects-3d",
-                        "scripts", "env_from_plate.py")
+# a checkout of the Scenario skills for After Effects (its skills/ folder), for the comparison with the skill's own script.
+# Made absolute here, so a relative SCENARIO_AE_SKILLS_DIR names the same file for the skip check and for the script run
+# in tmp_path
+ORIGINAL = os.path.abspath(os.path.join(os.environ.get("SCENARIO_AE_SKILLS_DIR") or "no-skills-checkout",
+                                        "scenario-after-effects-3d", "scripts", "env_from_plate.py"))
 # the example of the script's own usage line (procedure 17, terrace plate)
 LIT, SHADOW, TARGET = [0.316, 0.205, 0.147], [0.147, 0.134, 0.133], [0.234, 0.214, 0.212]
 SUN = {"az": -17.0, "el": 4.0}

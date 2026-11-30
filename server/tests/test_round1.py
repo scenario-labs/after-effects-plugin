@@ -247,13 +247,19 @@ def test_a_glb_whose_json_repeats_a_key_is_not_a_model(tmp_path):
     another."""
     from test_probe import GLB_DOC
     import struct
-    text = json.dumps(GLB_DOC)[:-1] + ', "buffers": [{"byteLength": 8, "uri": "../../elsewhere.bin"}]}'
-    body = text.encode() + b" " * (-len(text.encode()) % 4)
-    data = struct.pack("<4sII", b"glTF", 2, 12 + 8 + len(body) + 8 + 8) + struct.pack("<I4s", len(body), b"JSON") + body \
-        + struct.pack("<I4s", 8, b"BIN\x00") + b"\x00" * 8
-    p = tmp_path / "twice.glb"
-    p.write_bytes(data)
-    refused_with("NotAModel", probe.probe, str(p), "model3d")
+
+    def glb(name, text):
+        body = text.encode() + b" " * (-len(text.encode()) % 4)
+        data = struct.pack("<4sII", b"glTF", 2, 12 + 8 + len(body) + 8 + 8) + struct.pack("<I4s", len(body), b"JSON") + body \
+            + struct.pack("<I4s", 8, b"BIN\x00") + b"\x00" * 8
+        p = tmp_path / name
+        p.write_bytes(data)
+        return str(p)
+    # two values of "buffers", each one valid alone (no uri): only the repeated key can refuse it
+    text = json.dumps(GLB_DOC)[:-1] + ', "buffers": [{"byteLength": 16}]}'
+    e = refused_with("NotAModel", probe.probe, glb("twice.glb", text), "model3d")
+    assert "same key twice" in e.message
+    assert probe.probe(glb("once.glb", json.dumps(GLB_DOC)), "model3d")["meshes"] == 2
 
 
 def _movie(path, moov_children):

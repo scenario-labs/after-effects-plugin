@@ -136,15 +136,19 @@ async def test_a_map_written_after_its_step_stopped_is_removed(world, tmp_path, 
     monkeypatch.setattr(tools_change._MapPlace, "write", late)
     e = await no(srv, "add_environment_light", dict(LIGHT_ARGS, plate_path=plate), "Timeout")
     assert e.content()["outcome"] == "not_started"
-    await asyncio.to_thread(done.wait, 5)
+    assert await asyncio.to_thread(done.wait, 5), "the late write was reached and ended"
     await asyncio.sleep(0.2)
     assert _maps(world) == [] and b.ran == []
 
+    wrote = threading.Event()
+
     def after(self, name, data):
         write(self, name, data)
+        wrote.set()                             # the map is on disk
         time.sleep(0.8)                         # stopped right after the file was written
     monkeypatch.setattr(tools_change._MapPlace, "write", after)
     await no(srv, "add_environment_light", dict(LIGHT_ARGS, plate_path=plate), "Timeout")
+    assert await asyncio.to_thread(wrote.wait, 5), "the map was written before its step was stopped"
     await asyncio.sleep(1.0)
     assert _maps(world) == []
 
@@ -176,6 +180,55 @@ async def test_two_pixel_steps_never_run_side_by_side(world):
 
 
 @aio
+async def test_a_pixel_step_stopped_while_it_waits_for_the_lock_never_starts(world):
+    ran = []
+    media.PIXEL_WORK.acquire()                  # another pixel job holds the lock past this step's limit
+    try:
+        with pytest.raises(ToolError) as e:
+            await tools_change._bounded(_Call(), 0.3, lambda cancelled: ran.append(1))
+        assert e.value.type == "Timeout"
+    finally:
+        media.PIXEL_WORK.release()              # let go while the stopped worker still waits for it
+    await asyncio.sleep(0.5)
+    assert ran == [], "a worker that gets the lock after its step was stopped does no work"
+
+
+def test_a_discard_on_the_event_loop_never_waits_for_a_map_being_written(tmp_path, monkeypatch):
+    d = real(tmp_path)
+    place = tools_change._MapPlace(d)
+    writing, finish = threading.Event(), threading.Event()
+    real_fdopen = os.fdopen
+
+    def slow_fdopen(fd, *a, **k):
+        f = real_fdopen(fd, *a, **k)
+
+        class Slow:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                f.close()
+
+            def write(self, data):
+                writing.set()
+                finish.wait(5)                  # a disk that takes its time
+                return f.write(data)
+        return Slow()
+    monkeypatch.setattr(tools_change.os, "fdopen", slow_fdopen)
+    worker = threading.Thread(target=place.write, args=("environment_x.hdr", b"map"))
+    worker.start()
+    assert writing.wait(5)
+    monkeypatch.undo()
+    t0 = time.monotonic()
+    place.discard(wait=False)                   # what the call's end does on the event loop
+    assert time.monotonic() - t0 < 0.5 and place.dead
+    assert os.path.exists(os.path.join(d, "environment_x.hdr")), "the write is still going on"
+    finish.set()
+    worker.join(5)
+    assert not worker.is_alive() and os.listdir(d) == [], "the writer took its own file back once its write ended"
+
+
+@aio
 async def test_the_gates_of_a_capture_and_the_contact_sheet_hold_the_pixel_lock(world, tmp_path, monkeypatch):
     srv, b = on(world)
     srv.engine.t.answer_s = 60
@@ -201,7 +254,7 @@ async def test_the_gates_of_a_capture_and_the_contact_sheet_hold_the_pixel_lock(
     made = media.contact_sheet
     monkeypatch.setattr(media, "contact_sheet", lambda *a, **k: sheet.append(media.PIXEL_WORK.locked()) or made(*a, **k))
     src = png(os.path.join(real(tmp_path), "f.png"), frame(96, 54, (0, 0, 96, 54)))
-    assert await tools._sheet([{"path": src, "frame": 0}], os.path.join(real(tmp_path), "sheet.png"), 200, {}, [], 5) is True
+    assert await tools._sheet([{"path": src, "frame": 0}], os.path.join(real(tmp_path), "sheet.png"), 200, {}, [], 5) is None
     assert sheet == [True]
 
 
@@ -541,7 +594,8 @@ def test_a_glb_whose_first_copy_of_a_key_holds_the_uri_is_not_a_model(tmp_path):
     """A reader that keeps the first of two equal keys would open the other file; Python keeps the last, clean one."""
     text = '{"buffers": [{"byteLength": 8, "uri": "../../elsewhere.bin"}], ' + json.dumps(GLB_DOC)[1:]
     assert json.loads(text)["buffers"] == [{"byteLength": 8}]
-    refused_with("NotAModel", probe.probe, _glb_text(tmp_path / "first.glb", text), "model3d")
+    e = refused_with("NotAModel", probe.probe, _glb_text(tmp_path / "first.glb", text), "model3d")
+    assert "same key twice" in e.message, "refused for the repeated key, whichever copy a check would read first"
 
 
 # ---- Security 8: what is made through a held folder is removed through it ----------------------------------------------

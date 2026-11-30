@@ -2,6 +2,8 @@
 import asyncio
 import json
 import os
+import threading
+import time
 
 import cv2
 import numpy as np
@@ -330,14 +332,57 @@ async def test_a_capture_short_of_time_is_done_incomplete_with_a_sheet(world):
 
 
 @aio
-async def test_the_deadline_during_the_sheet_ends_done_without_it(world):
-    srv, b = world.server(limits={"export_frames": 1.2}, answer_s=5), world.bridge()
+async def test_the_deadline_during_the_sheet_ends_done_without_it(world, monkeypatch):
+    srv, b = world.server(limits={"export_frames": 2.5}, answer_s=5), world.bridge()
     b.delay["export_frames"] = 0.4
     b.handlers["export_frames"] = capture()
+    entered, stopped = threading.Event(), threading.Event()
+
+    def outlasting(rows, out_path, max_px, gain, linear, background, notes, cancelled):
+        # a sheet that would outlast the call: it runs until its step is stopped (bounded, so a failure cannot hang)
+        entered.set()
+        end = time.monotonic() + 10
+        while not cancelled() and time.monotonic() < end:
+            time.sleep(0.02)
+        if cancelled():
+            stopped.set()
+        raise media.MediaError("stopped")
+    monkeypatch.setattr(media, "contact_sheet", outlasting)
+    out = await ok(srv, "export_frames", {})
+    assert entered.is_set(), "the sheet step started with time left"
+    assert out["incomplete"] is True and out["sheet"] is None and len(out["frames"]) == 2
+    assert [w["code"] for w in out["warnings"]] == ["sheet_skipped"] and out["warnings"][0]["message"] == tools.SHEET_SKIPPED["time"]
+    assert await asyncio.to_thread(stopped.wait, 5), "the worker saw its step stopped"
+    assert world.record(b.ran[0]["id"])["state"] == "done"
+
+
+@aio
+async def test_a_sheet_that_cannot_be_written_is_not_said_to_be_short_of_time(world, monkeypatch):
+    import errno
+    srv, b = world.server(answer_s=5), world.bridge()
+    b.handlers["export_frames"] = capture()
+
+    def full(*a, **k):
+        raise OSError(errno.ENOSPC, "No space left on device")
+    monkeypatch.setattr(media, "contact_sheet", full)
     out = await ok(srv, "export_frames", {})
     assert out["incomplete"] is True and out["sheet"] is None and len(out["frames"]) == 2
-    assert [w["code"] for w in out["warnings"]] == ["sheet_skipped"]
-    assert world.record(b.ran[0]["id"])["state"] == "done"
+    assert [w["code"] for w in out["warnings"]] == ["sheet_skipped"] and out["warnings"][0]["message"] == tools.SHEET_SKIPPED["failed"]
+
+
+@aio
+async def test_a_frame_the_job_lists_that_is_not_on_disk_is_left_out_and_said_incomplete(world):
+    srv, b = world.server(answer_s=5), world.bridge()
+
+    def one_gone(a, j):
+        out = capture()(a, j)
+        out["frames"].append({"path": os.path.join(a["dir"], "frame_00099.png"), "frame": 99})      # never written
+        return out
+    b.handlers["export_frames"] = one_gone
+    out = await ok(srv, "export_frames", {"sheet": False})
+    assert [f["frame"] for f in out["frames"]] == [0, 12] and out["incomplete"] is True
+    b.handlers["export_frames"] = capture()
+    assert (await ok(srv, "export_frames", {"sheet": False}))["incomplete"] is False
 
 
 @aio

@@ -232,6 +232,9 @@ def _views(views):
         v = np.asarray(v)
         if v.ndim != 3 or v.shape[2] not in (3, 4) or v.shape[0] < 1 or v.shape[1] < 1:
             raise GateError("InvalidParameter", "the %s view must be H x W x 4 (or 3)" % k)
+        if v.shape[0] < 2 or v.shape[1] < 2:
+            # the gates that read gradients (light, rim, finish) need two pixels along each side
+            raise GateError("InvalidParameter", "the %s view must be at least 2 x 2 pixels" % k)
         if size is None:
             size = v.shape[:2]
         elif v.shape[:2] != size:
@@ -474,17 +477,25 @@ def _measure(v, a, cancelled):
         sy_, sx_ = np.nonzero(sn > 0.25)
         wts = sn[sy_, sx_]
         fc = fp.mean(0)
-        u = np.array([(sx_ * wts).sum() / wts.sum() - fc[1], (sy_ * wts).sum() / wts.sum() - fc[0]])
-        u = u / (np.linalg.norm(u) + 1e-9)
+        # no pixel over 0.25 (a shadow wholly under the element) gives NaN here: length and contact read u only through
+        # such pixels, so it is never used then
+        with np.errstate(invalid="ignore", divide="ignore"):
+            u = np.array([(sx_ * wts).sum() / wts.sum() - fc[1], (sy_ * wts).sum() / wts.sum() - fc[0]])
+            u = u / (np.linalg.norm(u) + 1e-9)
 
     # 4, 5: density and hue
     if only is None or "density" in only or "hue" in only:
-        if sn is None or not (a["plate_shadow"] and a["plate_lit"]):
-            g["density"] = g["hue"] = _skip("needs a shadow (given or derived) and the plate_shadow and plate_lit boxes")
-        else:
+        sc = None
+        if sn is not None:
             sc = sn > 0.8
             if sc.sum() < 20:
                 sc = sn > 0.5
+        if sn is None or not (a["plate_shadow"] and a["plate_lit"]):
+            g["density"] = g["hue"] = _skip("needs a shadow (given or derived) and the plate_shadow and plate_lit boxes")
+        elif not sc.any():
+            # a shadow that lies wholly under the element leaves no core outside it: no density or hue to read
+            g["density"] = g["hue"] = _skip("the shadow has no core outside the element")
+        else:
             lc, lpl = luma(comp)[sc], luma(plate)[sc]
             dens = np.median(lc / np.maximum(lpl, 1e-3))
             ps, pl = _boxmean(plate, a["plate_shadow"]), _boxmean(plate, a["plate_lit"])

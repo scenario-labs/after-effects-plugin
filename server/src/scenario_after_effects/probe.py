@@ -519,6 +519,15 @@ def _hdri(path, st, fmt, head):
         out.update(width=info["width"], height=info["height"], eight_bit=fmt == "jpeg" or info["bit_depth"] <= 8)
     else:
         raise _mismatch(fmt, "an HDRI (EXR, HDR, or a PNG, JPEG or TIFF image)")
+    w, h = out["width"], out["height"]
+    if w is not None and h is not None:
+        # the size an EXR or HDR header gives: the import cap holds for it as for any image After Effects imports. A
+        # header the bounded readers above cannot find a size in is left to After Effects, as before
+        if w < 1 or h < 1:
+            raise refused("KindMismatch", "The HDRI's header gives no size.")
+        if w * h > MAX_PIXELS:
+            raise refused("TooLarge", "The HDRI's header claims %d x %d pixels, over the %d million pixel limit."
+                          % (w, h, MAX_PIXELS // 1_000_000))
     return out
 
 
@@ -662,8 +671,9 @@ def _split_top(text):
 
 
 def _parse_streams(report):
-    """Streams of input #0 from ffmpeg's report: [{type, codec, pix_fmt, width, height, fps, sample_rate, channels,
-    attached_pic, alpha_mode}]. Defensive: a line that does not parse gives None fields, never an exception."""
+    """Streams of input #0 from ffmpeg's report: [{index, type, codec, pix_fmt, width, height, fps, sample_rate, channels,
+    attached_pic, alpha_mode}], index being the stream's number in the file (what `-map 0:<index>` names). Defensive: a
+    line that does not parse gives None fields, never an exception."""
     streams, cur = [], None
     in_input = False
     for line in report.splitlines():
@@ -677,8 +687,8 @@ def _parse_streams(report):
         m = STREAM_LINE.match(line)
         if m:
             parts = _split_top(m.group(3))
-            s = {"type": m.group(2).lower(), "codec": None, "pix_fmt": None, "width": None, "height": None, "fps": None,
-                 "sample_rate": None, "channels": None, "attached_pic": "(attached pic)" in line, "alpha_mode": False}
+            s = {"index": int(m.group(1)), "type": m.group(2).lower(), "codec": None, "pix_fmt": None, "width": None,
+                 "height": None, "fps": None, "sample_rate": None, "channels": None, "attached_pic": "(attached pic)" in line, "alpha_mode": False}
             first = parts[0].split()
             s["codec"] = first[0][:32] if first else None
             if s["type"] == "video":
@@ -757,7 +767,7 @@ def _video(path, st, fmt, cancelled):
         raise refused("UnsupportedType", "After Effects does not import WebM with alpha; convert it to a ProRes 4444 MOV "
                                          "or a PNG sequence.")
     _cancel_check(cancelled)
-    count = _run_ffmpeg(fmt, path, ["-map", "0:v:0", "-c", "copy", "-f", "null", "-"])
+    count = _run_ffmpeg(fmt, path, ["-map", "0:%d" % v["index"], "-c", "copy", "-f", "null", "-"])
     frames = _frame_count(count[1]) if count is not None and count[2] == 0 else None
     return {"kind": "video", "format": fmt, "bytes": st.st_size, "width": v["width"], "height": v["height"],
             "fps": float(v["fps"]) if v["fps"] else None, "frames": frames, "duration": _duration(info[0]),
@@ -881,6 +891,11 @@ def _glb(path, st):
             clen, ctype = struct.unpack("<II", f.read(8))
             if pos + 8 + clen > length:
                 raise refused("NotAModel", "A GLB chunk's length runs past the end of the file.")
+            if clen % 4:
+                # both ends of every chunk sit on a 4-byte boundary (glTF 2.0, GLB); the last chunk has no next one to
+                # show a misaligned end, so its length is checked here
+                raise refused("NotAModel", "A GLB chunk's length is not a multiple of 4 bytes, so it is not aligned; the "
+                                           "model would fail to import.")
             if chunks == 1:
                 if ctype != 0x4E4F534A:
                     raise refused("NotAModel", "The GLB's first chunk is not its JSON chunk.")
@@ -900,7 +915,6 @@ def _glb(path, st):
             elif ctype == 0x4E4F534A:
                 raise refused("NotAModel", "The GLB holds a second JSON chunk.")
             pos += 8 + clen
-            # a chunk that ends off a 4-byte boundary leaves the next one misaligned: the loop refuses it above
     if doc is None:
         raise refused("NotAModel", "The GLB has no JSON chunk.")
     meshes, anims = doc.get("meshes"), doc.get("animations")
@@ -1027,8 +1041,8 @@ def _probe_held(path, kind, sequence, cancelled, st):
 
 def uncovered_fraction(paths, cancelled=None):
     """layer_split: the share of the frame (0..1) where every layer's alpha is 0, or None when the layers are over
-    ALPHA_MAX_PIXELS (not measured). Each layer is checked as an image first; sizes that differ are refused before any
-    decode."""
+    ALPHA_MAX_PIXELS, or when a layer's alpha is not read (a PSD deeper than 8 bits) and the other layers do not cover the
+    whole frame (not measured). Each layer is checked as an image first; sizes that differ are refused before any decode."""
     paths = list(paths)
     if not paths:
         raise refused("InvalidParameter", "No layer was given.")
@@ -1057,9 +1071,13 @@ def _uncovered_held(paths, stats, cancelled):
     if w * h > ALPHA_MAX_PIXELS:
         return None             # over the size the server decodes: not measured
     uncovered = np.ones((h, w), dtype=bool)
+    unread = False
     for p, fmt, info in headers:
         _cancel_check(cancelled)
         alpha = _alpha_plane(p, fmt, info, cancelled)
+        if alpha is None and fmt == "psd" and info["has_alpha"]:
+            unread = True       # a PSD whose alpha is not read (deeper than 8 bits): not known to cover anything
+            continue
         if alpha is None:
             return 0.0          # an opaque layer covers the whole frame
         a, full = alpha
@@ -1069,4 +1087,4 @@ def _uncovered_held(paths, stats, cancelled):
         del a, alpha
         if not uncovered.any():
             return 0.0
-    return float(uncovered.mean())
+    return None if unread else float(uncovered.mean())
