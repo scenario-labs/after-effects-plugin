@@ -51,12 +51,12 @@ Instructions for anyone, person or AI agent, who changes this code. Read [README
 
 ## The four suites
 
-Run all four before calling a change done, and say the counts.
+Run all four before calling a change done, and say the counts. Each line starts from the repository root; the first one builds the bridge, which the installer suite needs.
 
     python3 host/build.py --check && python3 host/build.py && python3 host/build.py --test && node --test host/test/*.test.js
-    cd server && UV_NATIVE_TLS=1 uv run pytest -q
-    cd panel && python3 build.py --check && node --test test/*.test.js
-    cd server && UV_NATIVE_TLS=1 uv run pytest ../installer/tests -q -p no:cacheprovider
+    (cd server && UV_NATIVE_TLS=1 uv run pytest -q)
+    (cd panel && python3 build.py --check && node --test test/*.test.js)
+    (cd server && UV_NATIVE_TLS=1 uv run pytest ../installer/tests -q -p no:cacheprovider)
 
 Counts on 2026-11-26: bridge 231, server 431, panel 634, installer 145. The installer suite's `test_the_table_of_this_build_passes` runs the claims check. The server suite takes about a minute; each server test has a limit of 120 s (`server/tests/conftest.py`), past which that test fails and the run goes on.
 
