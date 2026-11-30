@@ -7,12 +7,12 @@
 # CI fails that PR while the sources disagree with it (ci.yml).
 #
 # Merging the release PR is the maintainers' word for a release. release-please
-# then creates a draft release and its after-effects-plugin-vX.Y.Z tag. Nothing
-# is built here: the panel is signed with a certificate kept on the
-# maintainers' build machine, and tools/package.py refuses a panel whose
-# signature does not match. A maintainer builds the release there, attaches it
-# to the draft and publishes the draft; publish-changelog.yml runs on that.
-# RELEASING.md has the steps.
+# then creates a draft release and its after-effects-plugin-vX.Y.Z tag; "check"
+# checks the draft, and "build" signs the panel, builds the release and attaches
+# it to the draft. The signing certificate is a secret of the "release"
+# environment, which asks a maintainer to approve the job: the sources never
+# hold a signature. A maintainer then publishes the draft; publish-changelog.yml
+# runs on that. RELEASING.md has the steps.
 name: release-please
 
 on:
@@ -122,6 +122,99 @@ jobs:
           {
             echo "### $TAG is a draft"
             echo
-            echo "A maintainer builds and signs the release on the build machine from this tag,"
-            echo "attaches the zip and its .zip.sha256, then publishes the draft (RELEASING.md)."
+            echo "The job \"sign and build the release\" attaches the signed zip and its .zip.sha256"
+            echo "once a maintainer approves it; then a maintainer publishes the draft (RELEASING.md)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # Sign, build and attach. macOS: Adobe says to sign on the platform the panel
+  # runs on, and ZXPSignCmd 4.1.3 is fetched for macOS (its SHA-256 is pinned in
+  # tools/sign_panel.py). The certificate lives only in this job's temporary
+  # folder, readable by the runner's account only, on a runner that is thrown
+  # away afterwards.
+  build:
+    name: sign and build the release
+    needs: [release-please, check]
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 30
+    environment: release
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ needs.release-please.outputs.tag_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.sha }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.9"
+          python-version: "3.11"
+          enable-cache: false
+
+      # ZXPSignCmd 4.1.3 for macOS is an x86_64 binary; macos-latest is Apple
+      # silicon, where it runs only under Rosetta.
+      - name: Rosetta, for ZXPSignCmd
+        run: arch -x86_64 /usr/bin/true 2>/dev/null || sudo softwareupdate --install-rosetta --agree-to-license
+
+      - name: Fetch Adobe's ZXPSignCmd (pinned SHA-256)
+        run: python3 tools/sign_panel.py --fetch
+
+      - name: Put the certificate in place, readable by this account only
+        env:
+          PANEL_CERT_P12_BASE64: ${{ secrets.PANEL_CERT_P12_BASE64 }}
+          PANEL_CERT_PASSWORD: ${{ secrets.PANEL_CERT_PASSWORD }}
+        run: |
+          set -euo pipefail
+          [ -n "$PANEL_CERT_P12_BASE64" ] && [ -n "$PANEL_CERT_PASSWORD" ] \
+            || { echo "::error::The release environment has no PANEL_CERT_P12_BASE64 or PANEL_CERT_PASSWORD (RELEASING.md)"; exit 1; }
+          SCENARIO_AE_SIGNING_DIR="$RUNNER_TEMP/signing"
+          echo "SCENARIO_AE_SIGNING_DIR=$SCENARIO_AE_SIGNING_DIR" >> "$GITHUB_ENV"
+          umask 077
+          mkdir -p "$SCENARIO_AE_SIGNING_DIR"
+          printf '%s' "$PANEL_CERT_P12_BASE64" | base64 -D > "$SCENARIO_AE_SIGNING_DIR/panel-selfsigned.p12"
+          printf '%s' "$PANEL_CERT_PASSWORD" > "$SCENARIO_AE_SIGNING_DIR/password.txt"
+
+      - name: Build, sign and package
+        run: |
+          set -euo pipefail
+          python3 host/build.py
+          python3 host/build.py --test
+          python3 panel/build.py
+          python3 tools/sign_panel.py
+          python3 tools/sign_panel.py --verify
+          python3 tools/package.py | tee "$RUNNER_TEMP/package.log"
+          grep -qF "package: panel is signed" "$RUNNER_TEMP/package.log" \
+            || { echo "::error::The release's panel is not signed"; exit 1; }
+
+      - name: The installer suite on the release's sources
+        working-directory: server
+        run: uv run --locked pytest ../installer/tests -q -p no:cacheprovider
+
+      # Uploading to a draft needs push access: the App's token, as in "check".
+      - name: Retrieve GitHub App token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        id: app-token
+        with:
+          client-id: ${{ secrets.GH_ACTIONS_TOKEN_RETRIEVER_PUBLIC_REPO_CLIENT_ID }}
+          private-key: ${{ secrets.GH_ACTIONS_TOKEN_RETRIEVER_PUBLIC_REPO_PRIVATE_KEY }}
+
+      - name: Attach the zip and its SHA-256 to the draft
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          version="${TAG#after-effects-plugin-v}"
+          zip="dist/Scenario for After Effects $version.zip"
+          gh release upload "$TAG" "$zip" "$zip.sha256" --clobber
+          {
+            echo "### $TAG: signed release attached to the draft"
+            echo
+            echo "Publish this SHA-256 beside the download link, then publish the draft (RELEASING.md):"
+            echo
+            echo '```'
+            cat "$zip.sha256"
+            echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
