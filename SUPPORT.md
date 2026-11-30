@@ -11,13 +11,13 @@ Scenario for After Effects is an open-source After Effects plugin (a docked pane
 
 ## Bugs, change requests and questions
 
-Use the [issue chooser](https://github.com/scenario-labs/aftereffects-plugin/issues/new/choose). Search the [existing issues](https://github.com/scenario-labs/aftereffects-plugin/issues) first. For a question, open a blank issue with a title starting with "Question:".
+Use the [issue chooser](https://github.com/scenario-labs/after-effects-plugin/issues/new/choose). Search the [existing issues](https://github.com/scenario-labs/after-effects-plugin/issues) first. For a question, open a blank issue with a title starting with "Question:".
 
 Before filing a bug, collect:
 
 - The After Effects version (After Effects > About After Effects on macOS) and your operating system.
 - The plugin version from Settings > About in the panel.
-- For an agent problem, the local server's version (`scenario-after-effects --version`), the agent client, and what `scenario_status` answers.
+- For an agent problem, the local server's version (in Terminal: `"$HOME/Library/Application Support/Scenario/After Effects/app/server/.venv/bin/python" -I -m scenario_after_effects --version`), the agent client, and what `scenario_status` answers.
 - The action, model and steps to reproduce, what you expected and what happened.
 - The text of **Copy diagnostics** (Settings): versions, switch states, job counts and recent error types, without keys, secrets or prompts. The panel shows the text before copying it.
 

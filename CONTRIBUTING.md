@@ -4,7 +4,7 @@ Thanks for helping. This guide covers what a pull request needs; the commands, r
 
 ## Before you start
 
-- For anything larger than a small fix, open a change request first ([issue chooser](https://github.com/scenario-labs/aftereffects-plugin/issues/new/choose)) so the approach can be agreed before you write it.
+- For anything larger than a small fix, open a change request first ([issue chooser](https://github.com/scenario-labs/after-effects-plugin/issues/new/choose)) so the approach can be agreed before you write it.
 - Read the rules in `AGENTS.md`. Every change keeps them, above all: one Edit > Undo step per action; no tool saves, closes or opens a project; an agent's change needs the person's switch in the panel; a Scenario key or secret is never printed, logged or committed; no code from the Scenario Blender plugin (GPL-3.0) or from third-party projects.
 
 ## Set up
@@ -19,9 +19,9 @@ The four suites (bridge, server, panel, installer) and the three checks, from th
 
     python3 host/build.py --check && python3 host/build.py && python3 host/build.py --test && node --test host/test/*.test.js
     (cd panel && python3 build.py --check && node --test test/*.test.js)
-    (cd server && uv run pytest -q)
-    (cd server && uv run pytest ../installer/tests -q -p no:cacheprovider)
-    (cd server && uv run python -m scenario_after_effects.gen --check)
+    (cd server && uv run --locked pytest -q)
+    (cd server && uv run --locked pytest ../installer/tests -q -p no:cacheprovider)
+    (cd server && uv run --locked python -m scenario_after_effects.gen --check)
     python3 tools/claims.py --check
     python3 tools/public_check.py
 
@@ -35,7 +35,7 @@ Three things CI cannot do for you:
 
 ## Commits and pull requests
 
-- Branch from `main`. Pull requests are squash-merged: the PR title becomes the commit header, so it follows Conventional Commits with a scope from `tools/commitlint/commitlint.config.mjs`, for example `fix(panel): keep the button in view on short panels`. CI checks the title and every commit message with that config.
+- Branch from `main`. Pull requests are squash-merged: the PR title becomes the commit header, so it follows Conventional Commits with a scope from `tools/commitlint/commitlint.config.mjs`, for example `fix(panel): keep the button in view on short panels`. CI checks every commit message with that config, and the title with the same rules and no exception for "Merge ..." or "Revert ..." headers (`tools/commitlint/pr-title.config.mjs`): to revert, title it `revert: <the reverted title>`.
 - Keep one concern per pull request and fill the template briefly: the checks you ran with their counts, any action needed after merge and any known gap. Tick only what you ran.
 - Say how each claim was checked, as the docs do (*verified live*, *tested offline* or *not tested*), and add or update its row in `docs/CLAIMS.md`.
 - Never edit `docs/MCP.md` or `shared/catalog.json` by hand: they are generated from `server/src/scenario_after_effects/catalog.py`.
