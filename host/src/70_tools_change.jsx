@@ -594,7 +594,9 @@
         SCN.tools.fit_model = function (args, ctx) {
             var c = SCN.core.findComp(args), l = modelLayer(c, args), v = fitValues(l, c, args), dx = 0, dy = 0, out = fitOut(c, l, v), state, cid = c.id, lid = l.id;
             if (SCN.has(args, "fingerprint") && args.fingerprint !== fingerprint(l)) { SCN.fail("TargetChanged", SCN.msg.TargetChanged); }
-            if (SCN.has(args, "offset")) { dx = args.offset[0]; dy = args.offset[1]; }
+            // the offset is a screen offset measured without a camera: a camera enabled since the probe makes it no position
+            // offset, so it is not applied (recentered false), as with a camera at the probe
+            if (SCN.has(args, "offset") && !hasCamera(c)) { dx = args.offset[0]; dy = args.offset[1]; }
             state = SCN.session.state(c);
             ctx.begin("Fit model");
             try {

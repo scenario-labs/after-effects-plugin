@@ -403,6 +403,14 @@ describe('m2 fit_probe and fit_model', () => {
     assert.equal(h.history.length, 1); undo(h); assert.equal(snap(h), before);
     const turn = h.call('fit_model', { layer_id: l.id, rotate_y: 90 }); assert.equal(tg(l, 'ADBE Rotate Y')._v, 90); assert.equal(turn.result.recentered, false);
   });
+  test('a camera enabled since the probe: the fit is applied, the measured offset is not', () => {
+    const h = host(); const c = stage(h); const l = c.layers[0]; const cam = c.add({ type: 'camera', name: 'Cam', enabled: false });
+    const probe = withDir(h, 'fit_probe', { layer_id: l.id }); assert.equal(probe.result.has_camera, false);
+    cam.enabled = true;
+    const r = h.call('fit_model', { layer_id: l.id, fingerprint: probe.result.fingerprint, offset: [-12, 3] });
+    assert.equal(r.ok, true, JSON.stringify(r.error)); assert.equal(r.result.recentered, false);
+    assert.deepEqual(tg(l, 'ADBE Position')._v, [960, 810, 0]);
+  });
   test('a layer that changed since the probe is not touched', () => {
     const h = host(); const c = stage(h); const l = c.layers[0];
     const probe = withDir(h, 'fit_probe', { layer_id: l.id }); tg(l, 'ADBE Position')._v = [10, 10, 0]; const before = snap(h);
