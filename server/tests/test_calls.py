@@ -641,6 +641,22 @@ async def test_an_owner_whose_start_time_cannot_be_read_is_not_taken_for_gone(wo
     call.task.cancel()
 
 
+@aio
+async def test_an_owner_whose_start_time_could_not_be_read_at_its_start_is_not_taken_for_gone_once_it_can(world):
+    world.sys.alive.add(7001)
+    world.sys.lives[7001] = "pid"                       # ps failed when this server started: its record says "pid"
+    b, killed, live = world.bridge(), world.engine(limits={"read_tags": 5}, owner=7001), world.engine(owner=7002)
+    assert killed.owner["started"] == "pid"
+    b.delay["read_tags"] = 5
+    call = killed.start("read_tags", "pytest", one())
+    await until(lambda: taken(call))
+    world.sys.lives[7001] = "Mon Nov 30 12:00:00 2026"  # ps works again and gives the real start time of the same process
+    with pytest.raises(ToolError) as e:
+        await live.wait(call.id, 0)
+    assert e.value.type == "JobNotFound" and world.record(call.id)["state"] != "interrupted"
+    call.task.cancel()
+
+
 # ---- the table itself
 def test_every_row_of_the_call_ends_table_has_its_fields():
     for row in catalog.CALL_ENDS:

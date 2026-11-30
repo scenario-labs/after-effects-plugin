@@ -534,8 +534,8 @@ class Engine:
             return False
         started = self.sys.proc_started(owner.get("pid"))
         # "pid": the process id lives and its start time could not be read. Not known to be another process: it counts as
-        # the owner, so a call of a live server is never taken over on a probe that failed
-        return started is not None and (owner.get("started") is None or started == "pid" or started == owner.get("started"))
+        # the owner, so a call of a live server is never taken over on a probe that failed, now or when the owner started
+        return started is not None and (owner.get("started") in (None, "pid") or started == "pid" or started == owner.get("started"))
 
     def adopt(self, call_id, rec):
         """A record read from the folder. When the server that owned it is gone: a call not finished becomes interrupted,
