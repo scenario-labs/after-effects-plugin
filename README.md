@@ -33,7 +33,7 @@ Download the zip from [after-effects.scenario.com/download/latest](https://after
     cd panel && python3 build.py --check && node --test test/*.test.js
     cd server && uv run --locked pytest ../installer/tests -q -p no:cacheprovider
 
-On 2026-11-30: bridge 253, server 448 (15 skipped), panel 654, installer 158 (1 skipped).
+On 2026-11-30: bridge 254, server 451 (15 skipped), panel 654, installer 168 (1 skipped).
 
 ## Release and claims
 

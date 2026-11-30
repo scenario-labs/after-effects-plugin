@@ -407,7 +407,7 @@ async def test_export_frames_answers_still_running_then_wait_for_call(world):
 async def test_the_server_entry(world):
     srv = world.server()
     assert [t.name for t in srv.list_tools()] == [t["name"] for t in catalog.TOOLS]
-    assert all(t.title and t.outputSchema and t.annotations for t in srv.list_tools())
+    assert all(t.title and t.output_schema and t.annotations for t in srv.list_tools())
     e = await no(srv, "no_such_tool", {}, "InvalidParameter")
     assert e.content() == {"error": {"type": "InvalidParameter", "message": "This server has no tool named no_such_tool."},
                            "outcome": "not_started", "changed": False, "started": False}

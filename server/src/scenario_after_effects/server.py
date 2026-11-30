@@ -21,12 +21,13 @@ def client_name(text):
 class AfterEffectsServer:
     def __init__(self, mailbox=None, engine=None):
         self.engine = engine or Engine(mailbox or Mailbox())
-        self.mcp = Server(catalog.SERVER_NAME, version=catalog.VERSION, instructions=catalog.INSTRUCTIONS)
-        self._register()
+        self.mcp = Server(catalog.SERVER_NAME, version=catalog.VERSION, instructions=catalog.INSTRUCTIONS,
+                          on_list_tools=self._on_list_tools, on_call_tool=self._on_call_tool)
+        self.mcp.middleware.clear()             # the library's tracing step (OpenTelemetry): this server traces nothing
 
     def list_tools(self):
-        return [types.Tool(name=t["name"], title=t["title"], description=t["description"], inputSchema=t["inputSchema"],
-                           outputSchema=t["outputSchema"], annotations=types.ToolAnnotations(**t["annotations"]))
+        return [types.Tool(name=t["name"], title=t["title"], description=t["description"], input_schema=t["inputSchema"],
+                           output_schema=t["outputSchema"], annotations=types.ToolAnnotations(**t["annotations"]))
                 for t in catalog.TOOLS]
 
     async def call(self, name, arguments, client="unknown"):
@@ -46,25 +47,25 @@ class AfterEffectsServer:
         except Exception as e:                  # a fault of the server: its type only, never its text
             return None, refused("Internal", "The server raised an error it did not expect (%s)." % type(e).__name__)
 
-    def _client(self):
+    @staticmethod
+    def _client(ctx):
+        """The name the client gave: at the handshake, or with each request where the protocol has no handshake."""
         try:
-            return self.mcp.request_context.session.client_params.clientInfo.name
+            return ctx.session.client_params.client_info.name
         except Exception:
             return "unknown"
 
-    def _register(self):
-        @self.mcp.list_tools()
-        async def _list():
-            return self.list_tools()
+    async def _on_list_tools(self, ctx, params):
+        return types.ListToolsResult(tools=self.list_tools())
 
-        @self.mcp.call_tool(validate_input=False)
-        async def _call(name, arguments):
-            result, error = await self.call(name, arguments, self._client())
-            if error is not None:
-                return types.CallToolResult(content=[types.TextContent(type="text", text=error.text())],
-                                            structuredContent=error.content(), isError=True)
-            return types.CallToolResult(content=[types.TextContent(type="text", text=json.dumps(result, ensure_ascii=False))],
-                                        structuredContent=result, isError=False)
+    async def _on_call_tool(self, ctx, params):
+        # the arguments are checked by validate.clean, against the catalog: the library checks neither side
+        result, error = await self.call(params.name, params.arguments, self._client(ctx))
+        if error is not None:
+            return types.CallToolResult(content=[types.TextContent(type="text", text=error.text())],
+                                        structured_content=error.content(), is_error=True)
+        return types.CallToolResult(content=[types.TextContent(type="text", text=json.dumps(result, ensure_ascii=False))],
+                                    structured_content=result, is_error=False)
 
     async def run_stdio(self):
         from mcp.server.stdio import stdio_server
