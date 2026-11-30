@@ -300,6 +300,15 @@ describe('adapter: the network', () => {
     await rejects(ports.net.fetch(API + '/moved', {}), 'Offline');
     assert.equal(seen.filter((s) => s.url.indexOf('evil') >= 0).length, 0);
   });
+  test('fetch reaches the identity provider of scenario-api.json too, over https, and no host that only starts like it', async () => {
+    const ISSUER = 'https://clerk.scenario.com';
+    const routes = {}; routes[ISSUER + '/oauth/device_authorization'] = { status: 200, body: '{"device_code":"d"}' };
+    const { ports, seen } = setup({ routes });
+    const res = await ports.net.fetch(ISSUER + '/oauth/device_authorization', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'client_id=x' });
+    assert.equal(res.status, 200); assert.equal(seen[0].body, 'client_id=x'); assert.equal(seen[0].rejectUnauthorized, true);
+    for (const url of ['http://clerk.scenario.com/oauth/token', 'https://clerk.scenario.com.evil.example/oauth/token', 'https://user:pw@clerk.scenario.com/oauth/token', 'https://accounts.scenario.com/device']) await rejects(ports.net.fetch(url, {}), 'Internal');
+    assert.equal(seen.length, 1, 'no request left for a refused address');
+  });
   test('a network failure is "offline" and carries no host name or address', async () => {
     const { ports } = setup({ routes: {} });
     await assert.rejects(ports.net.fetch(API + '/models', {}), (e) => { assert.equal(e.type, 'Offline'); assert.doesNotMatch(e.message, /secret-host|10\.1\.2\.3|ENOTFOUND/); return true; });
@@ -488,6 +497,13 @@ describe('adapter: programs it starts', () => {
     assert.equal(ran.length, 0);
     assert.equal(await ports.open('https://help.scenario.com/articles/x'), true); assert.deepEqual([ran[0].file, ran[0].args], ['/usr/bin/open', ['https://help.scenario.com/articles/x']]);
     assert.equal(await ports.copy('npx skills add "x"; rm -rf ~'), true); assert.equal(ran[1].file, '/usr/bin/pbcopy'); assert.deepEqual(ran[1].args, []); assert.equal(ran[1].input, 'npx skills add "x"; rm -rf ~');
+  });
+  test('the sign-in page opens for an https address only, with no user name or password in it', { skip: process.platform === 'win32' }, async () => {
+    const { ports, ran } = setup();
+    for (const url of ['http://accounts.scenario.com/device', 'https://user@accounts.scenario.com/device', 'https://u:p@accounts.scenario.com/device', 'javascript:alert(1)', 'file:///etc/passwd', 'not a url']) assert.equal(await ports.openPage(url), false, url);
+    assert.equal(ran.length, 0);
+    assert.equal(await ports.openPage('https://accounts.scenario.com/device?user_code=ABCD-EFGH'), true);
+    assert.deepEqual([ran[0].file, ran[0].args], ['/usr/bin/open', ['https://accounts.scenario.com/device?user_code=ABCD-EFGH']]);
   });
   test('the clients the local server saw are read as two fields each; anything else in the folder is passed over', async () => {
     const { ports, data, root } = setup();

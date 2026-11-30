@@ -783,7 +783,7 @@ test("one name per thing in what the person reads: the Scenario script in After 
 
 test("next steps: After Effects busy, no key saved, and a sign-out with jobs running each say what to do (Product 7)", () => {
   assert.equal(T.host_busy, "After Effects is busy: close any open dialog or stop the preview.");
-  assert.equal(T.state.not_signed_in, "No key is saved. Add one on the main screen: click Scenario at the top.");
+  assert.equal(T.state.not_signed_in, "No account is saved. Sign in on the main screen: click Scenario at the top.");
   assert.equal(T.sign_out_jobs, "Jobs still running are followed again after a sign-in with the same key.");
 });
 

@@ -26,6 +26,7 @@ var runnerMod = require("./jobs/runner.js");
 var downloadMod = require("./download.js");
 var accountMod = require("./auth/account.js");
 var authMod = require("./auth/auth.js");
+var oauthMod = require("./auth/oauth.js");
 var split = require("./auth/split.js");
 var redactMod = require("./util/redact.js");
 var sha = require("./util/sha256.js");
@@ -108,11 +109,29 @@ function create(ports) {
   var prompts = {}; // row id -> prompt, this session only
   var last = null; // the last placement of this session
   var signIn = null; // the last sign-in outcome
+  // The browser sign-in on screen: { phase: "starting" | "code" | "reading" | "choose", code, page, teams, current }
+  var browserView = null;
   var debounce = null;
   var started = false;
   var clients = [];
 
-  var account = accountMod.createAccount({ store: ports.store, files: ports.files, redactor: redactor });
+  var oauth = oauthMod.createOAuth({
+    fetch: ports.net.fetch,
+    AbortController: ports.net.AbortController || null,
+    timers: { setTimeout: setT, clearTimeout: clearT, now: now },
+    redactor: redactor,
+    target: ports.oauthTarget || null,
+    sleep: ports.oauthSleep
+  });
+  var account = accountMod.createAccount({
+    store: ports.store,
+    files: ports.files,
+    redactor: redactor,
+    oauth: oauth,
+    makeSession: function (s) {
+      return oauthMod.createSession({ oauth: oauth, refresh_token: s.refresh_token, access_token: s.access_token, expires_at: s.expires_at, now: now, save: s.save, onEnd: s.onEnd });
+    }
+  });
   var client = clientMod.createClient({
     fetch: ports.net.fetch,
     AbortController: ports.net.AbortController || null,
@@ -123,7 +142,18 @@ function create(ports) {
     },
     sleep: ports.sleep
   });
-  var auth = authMod.createAuth({ client: client, account: account, redactor: redactor, log: log, recordError: recordError });
+  var auth = authMod.createAuth({
+    client: client,
+    account: account,
+    redactor: redactor,
+    log: log,
+    recordError: recordError,
+    oauth: oauth,
+    openPage: function (url) {
+      return ports.openPage ? ports.openPage(url) : Promise.resolve(false);
+    },
+    now: now
+  });
   var ledger = ledgerMod.createLedger({ host: ports.files, random: ports.random, now: now, log: log, importsDir: ports.importsDir });
   var quotes = quotesMod.createQuotes({
     client: client,
@@ -184,6 +214,16 @@ function create(ports) {
   });
   account.onChange(function () {
     tellBridge();
+  });
+  // The identity provider refused the refresh token: the sign-in is gone here too, as after Sign out.
+  account.onEnd(function () {
+    log("browser sign-in: ended by Scenario's sign-in");
+    recordError("NotSignedIn");
+    signIn = { ok: false, state: "session_ended" };
+    afterSignOut().then(function () {
+      formChanged();
+      changed();
+    });
   });
 
   function changed() {
@@ -933,6 +973,106 @@ function create(ports) {
     return { ok: !!out.ok };
   }
 
+  // ---- Sign in with Scenario
+
+  // After a browser sign-in or a project change was saved: as after Save and test.
+  async function afterSaved(before) {
+    var after = account.current();
+    if (before && after && before.key_hash !== after.key_hash) await afterSignOut();
+    if (account.leftBehindOnce()) {
+      recordError("KeyNotRemoved");
+      signIn = { ok: true, note: "old_key_kept" };
+    }
+    runner.resume();
+    formChanged();
+  }
+
+  async function signInWithBrowser() {
+    if (busy.signing || browserView) return { ok: false };
+    signIn = null;
+    browserView = { phase: "starting" };
+    changed();
+    var before = account.current();
+    var me = browserView;
+    var out = await auth.signInWithBrowser({
+      onCode: function (c) {
+        if (browserView !== me) return;
+        me.phase = "code";
+        me.code = c.user_code;
+        me.page = c.page;
+        changed();
+      },
+      onStep: function () {
+        if (browserView !== me) return;
+        me.phase = "reading";
+        changed();
+      }
+    });
+    if (browserView !== me) return { ok: false };
+    if (out.ok && out.choose) {
+      browserView = { phase: "choose", teams: out.teams, current: null };
+      changed();
+      return { ok: true };
+    }
+    browserView = null;
+    signIn = out.state === "cancelled" ? null : out;
+    if (out.ok) await afterSaved(before);
+    changed();
+    return { ok: !!out.ok };
+  }
+
+  // Cancel, or leaving the sign-in: nothing is saved, and a sign-in waiting for its project is revoked.
+  function cancelBrowser() {
+    auth.cancelBrowser();
+    browserView = null;
+    changed();
+  }
+
+  // Choose another project, for the saved browser sign-in: the chooser opens on its projects.
+  async function chooseAnotherProject() {
+    var c = account.current();
+    if (!c || c.kind !== "browser" || busy.signing || browserView) return { ok: false };
+    signIn = null;
+    browserView = { phase: "reading" };
+    changed();
+    var me = browserView;
+    var out = await auth.listChoices();
+    if (browserView !== me) return { ok: false };
+    if (!out.ok) {
+      browserView = null;
+      signIn = out;
+      changed();
+      return { ok: false };
+    }
+    browserView = { phase: "choose", teams: out.teams, current: c.project_id };
+    changed();
+    return { ok: true };
+  }
+
+  async function chooseProject(projectId) {
+    if (!browserView || browserView.phase !== "choose" || browserView.saving) return { ok: false };
+    var me = browserView;
+    me.saving = true;
+    changed();
+    var before = account.current();
+    var out = await auth.chooseProject(String(projectId));
+    me.saving = false;
+    if (browserView === me) browserView = null;
+    signIn = out;
+    if (out.ok) await afterSaved(before);
+    changed();
+    return { ok: !!out.ok };
+  }
+
+  // The sign-in page again, for a browser that did not open or a tab that was closed.
+  function openSignInPage() {
+    return browserView && browserView.page && ports.openPage ? ports.openPage(browserView.page) : Promise.resolve(false);
+  }
+
+  function copySignInCode() {
+    return browserView && browserView.code ? ports.copy(browserView.code) : Promise.resolve(false);
+  }
+
   async function testConnection() {
     busy.signing = { n: 1, of: 2 };
     changed();
@@ -955,12 +1095,14 @@ function create(ports) {
   async function signOut() {
     runner.stop();
     signIn = null;
+    if (browserView) cancelBrowser();
+    var wasBrowser = !!(account.current() && account.current().kind === "browser");
     changed();
     try {
       await auth.signOut();
     } catch (e) {
       recordError(e && e.keyKept ? "KeyNotRemoved" : "Internal");
-      if (e && e.keyKept) signIn = { ok: false, state: "key_kept" };
+      if (e && e.keyKept) signIn = { ok: false, state: wasBrowser ? "sign_in_kept" : "key_kept" };
       runner.resume();
       changed();
       return;
@@ -1026,7 +1168,7 @@ function create(ports) {
       "Scenario script in After Effects: " + (link.version || "not loaded") + " (" + link.state + ")",
       "System: " + texts.plain((ports.platform && ports.platform.os) || "unknown", 80),
       "After Effects: " + texts.plain((ports.platform && ports.platform.host) || "unknown", 40),
-      "Signed in: " + (account.current() ? "yes" : "no") + " (key stored in: " + (ports.store.kind || "keychain") + ")",
+      "Signed in: " + (account.current() ? (account.current().kind === "browser" ? "yes, with Scenario in the browser" : "yes, with a key") : "no") + " (stored in: " + (ports.store.kind || "keychain") + ")",
       "Agents may modify the project: " + (bridge.agents_may_modify ? "on" : "off"),
       "Agents may switch a comp to Advanced 3D: " + (bridge.agents_may_switch_renderer ? "on" : "off"),
       "Leave prompts out: " + (bridge.leave_prompts ? "on" : "off") + ", leave prices out: " + (bridge.leave_prices ? "on" : "off"),
@@ -1199,7 +1341,7 @@ function create(ports) {
     return {
       version: VERSION,
       header: {
-        title: T.product + (acc ? " · " + (acc.project_name || "key …" + acc.key_last4) : ""),
+        title: T.product + (acc ? " · " + (acc.project_name || (acc.kind === "browser" ? T.scenario_project : "key …" + acc.key_last4)) : ""),
         dot: link.state === "ok" ? (acc ? "ok" : "idle") : "off",
         agents_can_edit: !!bridge.agents_may_modify,
         attention: all.filter(needsPerson).length
@@ -1207,11 +1349,16 @@ function create(ports) {
       link: { state: link.state, text: linkText, version: link.version, busy: !!link.busy },
       account: {
         signed_in: !!acc,
+        kind: acc ? acc.kind || "key" : null,
         project_name: acc ? acc.project_name : null,
         key_last4: acc ? acc.key_last4 : null,
-        stored: ports.store.kind === "file" ? T.stored_file : T.stored_keychain,
+        // a browser sign-in: "Team / Project" and who signed in
+        project_line: acc && acc.kind === "browser" ? texts.fill(T.project_line, { project: (acc.team_name ? acc.team_name + " / " : "") + (acc.project_name || T.scenario_project) }) : null,
+        signed_in_as: acc && acc.kind === "browser" ? (acc.email ? texts.fill(T.signed_in_as, { email: acc.email }) : T.signed_in_browser) : null,
+        stored: ports.store.kind === "file" ? T.stored_file : acc && acc.kind === "browser" ? T.stored_keychain_browser : T.stored_keychain,
+        browser: browserView ? browserLines(browserView) : null,
         testing: busy.signing ? texts.fill(T.testing, busy.signing) : null,
-        outcome: signIn ? (signIn.ok ? { ok: true, text: T.connected + (signIn.note && T.state[signIn.note] ? " " + T.state[signIn.note] : "") } : { ok: false, text: (T.state[signIn.state] || T.state.failed) + (signIn.scenario_message && (signIn.state === "cannot_generate" || signIn.state === "failed") ? " " + texts.plain(signIn.scenario_message) : "") }) : null
+        outcome: signIn ? (signIn.ok ? { ok: true, text: T.connected + (signIn.note && T.state[signIn.note] ? " " + T.state[signIn.note] : "") } : { ok: false, text: (T.state[signIn.state] || T.state.failed) + (signIn.scenario_message && ["cannot_generate", "failed", "browser_failed", "browser_check_failed"].indexOf(signIn.state) >= 0 ? " " + texts.plain(signIn.scenario_message) : "") }) : null
       },
       target: { valid: d.valid, line: d.line, sub_line: d.sub_line, modes: d.modes, mode_line: d.mode_line, notes: d.notes },
       form: {
@@ -1243,6 +1390,27 @@ function create(ports) {
         clients: connect.rows(clients, now(), VERSION, ports.platform || {})
       }
     };
+  }
+
+  // What the panel shows of the browser sign-in on screen.
+  function browserLines(b) {
+    var out = { phase: b.phase, code: b.phase === "code" && b.code ? b.code : null, line: null, can_cancel: !b.saving, teams: null, saving: !!b.saving };
+    if (b.phase === "starting") out.line = T.browser_starting;
+    else if (b.phase === "code") out.line = T.browser_code_wait;
+    else if (b.phase === "reading") out.line = T.browser_reading;
+    else if (b.phase === "choose") {
+      out.line = b.saving ? T.browser_saving : T.browser_choose_note;
+      out.teams = (b.teams || []).map(function (t) {
+        return {
+          name: t.name,
+          none: t.projects.length ? null : T.browser_choose_none,
+          projects: t.projects.map(function (p) {
+            return { id: p.id, name: p.name, current: p.id === b.current };
+          })
+        };
+      });
+    }
+    return out;
   }
 
   async function start() {
@@ -1314,6 +1482,12 @@ function create(ports) {
       return split.splitPair(text);
     },
     saveAndTest: saveAndTest,
+    signInWithBrowser: signInWithBrowser,
+    cancelBrowser: cancelBrowser,
+    chooseAnotherProject: chooseAnotherProject,
+    chooseProject: chooseProject,
+    openSignInPage: openSignInPage,
+    copySignInCode: copySignInCode,
     testConnection: testConnection,
     signOut: signOut,
     // settings

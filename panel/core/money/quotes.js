@@ -88,7 +88,7 @@ function createQuotes(o) {
     if (o.stopped && o.stopped()) throw new errorsMod.ScenarioError("DryRunCreatedJob", "A price check created a job on Scenario. Price checks are stopped until After Effects restarts.");
     var acc = o.account();
     if (!acc) {
-      var e = new errorsMod.ScenarioError("NotSignedIn", "No Scenario key is saved in the panel.");
+      var e = new errorsMod.ScenarioError("NotSignedIn", "No Scenario account is saved in the panel.");
       e.beforeSend = true;
       throw e;
     }
