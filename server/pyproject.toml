@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Scenario for After Effects: local MCP server (lands, fits, lights, checks and tags generated media). Holds no credential."
 requires-python = ">=3.11"
 dependencies = [
-    "mcp>=1.9,<2",
+    "mcp>=1.19,<2",
     "jsonschema>=4.20",
     "numpy>=1.26",
     "pillow>=10.3",
