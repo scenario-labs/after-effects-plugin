@@ -33,7 +33,7 @@ Unzip the download, compare `shasum -a 256 "Scenario for After Effects 0.1.0.zip
     cd panel && python3 build.py --check && node --test test/*.test.js
     cd server && uv run --locked pytest ../installer/tests -q -p no:cacheprovider
 
-On 2026-11-30: bridge 253, server 448 (15 skipped), panel 654, installer 158 (1 skipped).
+On 2026-11-30: bridge 253, server 451 (15 skipped), panel 654, installer 158 (1 skipped).
 
 ## Release and claims
 
