@@ -66,7 +66,7 @@ Counts on 2026-11-26: bridge 231, server 431, panel 634, installer 145. The inst
 
 ## Checks, commits and pull requests
 
-Three checks run beside the suites, each from the repository root: `cd server && uv run python -m scenario_after_effects.gen --check` (generated files up to date), `python3 tools/claims.py --check` (the claims table) and `python3 tools/public_check.py` (no machine path, email address, private pointer or long dash in a tracked file). CI (`.github/workflows/ci.yml`) runs the four suites and the three checks on macOS for every push and pull request; it builds the bridge first, since `host/dist/` is not in the repository and the installer suite needs it.
+Three checks run beside the suites, each from the repository root: `cd server && uv run python -m scenario_after_effects.gen --check` (generated files up to date), `python3 tools/claims.py --check` (the claims table) and `python3 tools/public_check.py` (no machine path, email address, private pointer or em dash in a tracked file). CI (`.github/workflows/ci.yml`) runs the four suites and the three checks on macOS for every push and pull request; it builds the bridge first, since `host/dist/` is not in the repository and the installer suite needs it.
 
 The repository is public: no machine paths, personal or customer names, email addresses, internal decision numbers or secrets, in code, documents, commit messages or pull requests. Pull requests are squash-merged, so a pull request title is a Conventional Commit with a scope from `tools/commitlint/commitlint.config.mjs` (for example `fix(panel): keep the button in view on short panels`), and CI checks the title and every commit message. [CONTRIBUTING.md](CONTRIBUTING.md) has the rest.
 

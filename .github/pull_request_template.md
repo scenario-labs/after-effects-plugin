@@ -24,7 +24,6 @@ Show a visible change with screenshots of the panel, before/after for UI.
 
 - [ ] The four suites of `AGENTS.md` pass (bridge, server, panel, installer); commands and counts are listed below.
 - [ ] `python3 tools/claims.py --check`, `python3 tools/public_check.py` and the generator's `--check` pass.
-- [ ] A change to a shipped file under `panel/` was signed again (`python3 tools/sign_panel.py`), or the description says the signature is left to the maintainers.
 - [ ] Panel or After Effects changes were tried in After Effects; After Effects and OS versions are listed, with before/after screenshots of the panel for UI.
 - [ ] Each claim says how it was checked (*verified live*, *tested offline* or *not tested*) and has its row in `docs/CLAIMS.md`; any paid run had prior authorization for its project and budget.
 

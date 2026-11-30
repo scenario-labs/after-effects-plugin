@@ -27,9 +27,8 @@ The four suites (bridge, server, panel, installer) and the three checks, from th
 
 CI runs the same commands on macOS. They have not been run on Linux or Windows.
 
-Three things CI cannot do for you:
+Two things CI cannot do for you:
 
-- **The panel's signature.** A change to a shipped file under `panel/` (other than `panel/test/` and `panel/build.py`) breaks the signature in `panel/META-INF/`, and the signing certificate is kept by the maintainers outside this repository. Say so in the pull request: a maintainer signs the panel again before merge.
 - **Live checks.** `tests/live/` drives a running After Effects and is not part of the suites. A claim labeled *verified live* names a record the maintainers keep outside this repository; a contributor's change is *tested offline* or *not tested* until a maintainer runs it live.
 - **Paid runs.** No suite spends Creative Units. Any paid run needs authorization for its project and budget first.
 
@@ -40,7 +39,7 @@ Three things CI cannot do for you:
 - Say how each claim was checked, as the docs do (*verified live*, *tested offline* or *not tested*), and add or update its row in `docs/CLAIMS.md`.
 - Never edit `docs/MCP.md` or `shared/catalog.json` by hand: they are generated from `server/src/scenario_after_effects/catalog.py`.
 - Show panel changes with before/after screenshots, attached to the pull request rather than committed.
-- The repository is public: no machine paths, personal or customer names, email addresses, secrets or long dashes. `python3 tools/public_check.py` checks what it can.
+- The repository is public: no machine paths, personal or customer names, email addresses, secrets or em dashes. `python3 tools/public_check.py` checks what it can.
 
 ## Coding agents
 

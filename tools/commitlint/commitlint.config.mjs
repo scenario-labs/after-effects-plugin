@@ -9,16 +9,16 @@
 //   printf '%s\n' "fix(panel): keep the button in view" \
 //     | tools/commitlint/node_modules/.bin/commitlint --config tools/commitlint/pr-title.config.mjs
 
-// U+2014 written as a code point so that this file contains no long dash itself.
-const LONG_DASH = String.fromCharCode(0x2014);
+// U+2014 written as a code point so that this file contains no em dash itself.
+const EM_DASH = String.fromCharCode(0x2014);
 
 /** @type {import('@commitlint/types').Plugin} */
 const houseRules = {
   rules: {
-    // House style: no long dash anywhere, commit messages and PR titles included.
+    // House style: no em dashes anywhere, commit messages and PR titles included.
     "no-em-dash": ({ raw }) => [
-      !(raw ?? "").includes(LONG_DASH),
-      "no long dash (U+2014) in commit messages or PR titles (house style)",
+      !(raw ?? "").includes(EM_DASH),
+      "no em dashes in commit messages or PR titles (house style)",
     ],
   },
 };
