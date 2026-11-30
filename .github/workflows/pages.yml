@@ -1,0 +1,230 @@
+# GitHub Pages publish for https://after-effects.scenario.com, as
+# photoshop-plugin publishes photoshop.scenario.com: the page in site/ at the
+# root and the handbook generated from the docs under /handbook/, as one site.
+# Runs when a release is published, after each release-please run, on every
+# push to main that changes either, and by hand. The page, the docs and the version come from the newest published
+# release, so the site never names a version or describes a feature people
+# cannot download yet; the builders stay on main. Before the first release, it
+# publishes main's page with its release switch off: no version, no download.
+# Pages serves it at https://scenario-labs.github.io/after-effects-plugin/; the
+# Vercel project on tools/site_proxy holds after-effects.scenario.com and
+# forwards every path there. Set once:
+#   1. Repository Settings > Pages: Source "GitHub Actions" and no custom
+#      domain: one would make Pages redirect the proxy's requests back to it.
+#   2. Vercel (scenario-labs): project after-effects-plugin-site, Root
+#      Directory tools/site_proxy, framework Other, no build or install
+#      command, production branch main, Ignored Build Step
+#      `git diff --quiet HEAD^ HEAD -- .`, Web Analytics on, and the domain
+#      after-effects.scenario.com. tools/site_proxy holds only vercel.json and
+#      middleware.ts: Vercel would serve any other file there instead of
+#      forwarding its path. The middleware counts downloads in PostHog with
+#      POSTHOG_PROJECT_TOKEN (none: no count), POSTHOG_HOST (US cloud by
+#      default) and SITE_ORIGIN (this Pages address by default) from the
+#      project's environment.
+#   3. DNS for scenario.com: CNAME after-effects to the target Vercel shows
+#      for that domain.
+name: Publish site
+
+on:
+  # A maintainer publishes the draft release by hand (RELEASING.md): that is
+  # when the newest published release changes.
+  release:
+    types: [published]
+  # workflow_run is safe here: the build checks out main, never the
+  # triggering run's head_sha, uses none of its artifacts, keeps no
+  # credentials, and runs only after a successful push run on main.
+  workflow_run:
+    workflows: [release-please]
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "tools/handbook/**"
+      - "tools/release/stamp-site.js"
+      - "tools/site_check.py"
+      - "README.md"
+      - "docs/USER_GUIDE.md"
+      - "docs/MCP.md"
+      - "docs/KNOWN_LIMITATIONS.md"
+      - "PRIVACY.md"
+      - "SECURITY.md"
+      - "CHANGELOG.md"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # Only this repository publishes, and only after a release run that
+    # succeeded on a push to main.
+    if: >-
+      github.repository == 'scenario-labs/after-effects-plugin' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      attestations: read
+    # The attempt that built the artifact: deploy refuses an artifact built in
+    # an earlier attempt of the run (see deploy).
+    outputs:
+      attempt: ${{ steps.attempt.outputs.attempt }}
+    steps:
+      - id: attempt
+        run: echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      # The newest published release: its page and docs replace main's, files
+      # added on main since included (no --overlay), and its version and tag
+      # fill the page's {{version}} and {{ref}} and turn its release switch on
+      # (tools/release/stamp-site.js). A release whose page has no {{version}}
+      # spells its version out, so main's page and docs are published for it,
+      # with the release's version. Before the first release, main's own, with
+      # the switch off. The builders stay on main: a builder that no longer
+      # fits the release's docs fails the publish rather than publish them wrong.
+      - name: Take the page and the docs from the newest published release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version_of() { sed -n 's/^version = "\([^"]*\)"$/\1/p' server/pyproject.toml; }
+          # An empty answer means no release yet; an error from GitHub fails the
+          # step rather than publishing the site without its download.
+          tag="$(gh release list --repo "$GITHUB_REPOSITORY" --json tagName,isLatest --jq '[.[] | select(.isLatest)][0].tagName // ""')"
+          if [ -z "$tag" ]; then
+            echo "::notice::No release yet: main's page and docs, with no download"
+            { echo "tag="; echo "version=$(version_of)"; echo "ref=main"; echo "commit="; echo "tree="; } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          version="${tag#after-effects-plugin-v}"
+          [[ "$tag" == "after-effects-plugin-v$version" && "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Unexpected release tag $tag"; exit 1; }
+          git fetch --no-tags --depth=1 origin "refs/tags/$tag:refs/tags/$tag"
+          commit="$(git rev-parse "refs/tags/$tag^{commit}")"
+          git restore --source="$commit" -- server/pyproject.toml
+          # git grep reads the blob itself: a pipe into grep -q would end
+          # git show with SIGPIPE, which pipefail reads as no match.
+          if git grep -qF '{{version}}' "$commit" -- site/index.html; then
+            git restore --source="$commit" -- site docs README.md PRIVACY.md SECURITY.md CHANGELOG.md
+            ref="$tag"
+            tree="$commit"
+            short="$(git rev-parse --short "$commit")"
+          else
+            echo "::warning::$tag spells its version in its page: publishing main's page and docs with version $version"
+            ref=main
+            tree=""
+            short=""
+          fi
+          [ "$(version_of)" = "$version" ] || { echo "::error::$tag's server/pyproject.toml is not $version"; exit 1; }
+          { echo "tag=$tag"; echo "version=$version"; echo "ref=$ref"; echo "commit=$short"; echo "tree=$tree"; } >> "$GITHUB_OUTPUT"
+      - name: Check the page
+        run: |
+          python3 tools/site_check.py
+          node --test tests/site/*.test.js
+      # pdftotext numbers the PDF's contents; Chrome prints the PDF.
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - name: Put the site and the handbook together
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          # The handbook's links to the repository point to the release, are
+          # checked in the release's tree, and it names the release's commit
+          # (the checkout's, main, when empty).
+          HANDBOOK_GITHUB_REF: ${{ steps.release.outputs.ref }}
+          HANDBOOK_TREE: ${{ steps.release.outputs.tree }}
+          HANDBOOK_COMMIT: ${{ steps.release.outputs.commit }}
+          VERSION: ${{ steps.release.outputs.version }}
+          REF: ${{ steps.release.outputs.ref }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          cp -R site "$RUNNER_TEMP/site"
+          # A release turns the page's switch on; main, before the first
+          # release, leaves it off. The tag is the release's even when main's
+          # page is published for it (a page that spelled its version).
+          node tools/release/stamp-site.js "$RUNNER_TEMP/site/index.html" "$VERSION" "${TAG:-main}"
+          if [ -n "$TAG" ]; then
+            python3 - "$RUNNER_TEMP/site/index.html" <<'PY'
+          import sys
+          html = open(sys.argv[1], encoding="utf-8").read()
+          sys.exit(0 if '<html lang="en" data-released="true">' in html else "the release's page did not turn its switch on")
+          PY
+          fi
+          # A PDF problem (Chrome, Poppler, page numbers) keeps the site and
+          # the handbook web page; a problem in the docs themselves, which the
+          # site tests catch on every pull request, fails the retry too and
+          # stops the publish. The first run's output names the cause.
+          if ! node tools/handbook/build.js --out "$RUNNER_TEMP/site/handbook"; then
+            echo "::warning::The handbook build failed (cause above): retrying without the PDF"
+            rm -rf "$RUNNER_TEMP/site/handbook"
+            node tools/handbook/build.js --no-pdf --out "$RUNNER_TEMP/site/handbook"
+          fi
+      # The latest release's zip, served from the site's own domain at
+      # download/Scenario for After Effects X.Y.Z.zip, where the Vercel
+      # middleware (tools/site_proxy/middleware.ts) counts downloads, with its
+      # .zip.sha256 beside it; download/latest.json names its version and
+      # /download/latest redirects to it. Checked against its .zip.sha256 and
+      # its build attestation first. Before the first release there is
+      # nothing to add.
+      - name: Add the latest release's zip
+        if: steps.release.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          tag: ${{ steps.release.outputs.tag }}
+          version: ${{ steps.release.outputs.version }}
+        run: |
+          set -euo pipefail
+          file="Scenario for After Effects $version.zip"
+          dir="$RUNNER_TEMP/release"
+          mkdir -p "$dir" "$RUNNER_TEMP/site/download"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$dir" --pattern "$file" --pattern "$file.sha256"
+          grep -qxE "[0-9a-f]{64}  $file" "$dir/$file.sha256" || { echo "::error::$file.sha256 does not name $file"; exit 1; }
+          (cd "$dir" && sha256sum -c "$file.sha256")
+          # Built by this repository's release workflow from the tagged commit.
+          gh attestation verify "$dir/$file" --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release-please.yml"
+          cp "$dir/$file" "$dir/$file.sha256" "$RUNNER_TEMP/site/download/"
+          printf '{ "version": "%s" }\n' "$version" > "$RUNNER_TEMP/site/download/latest.json"
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # A full rerun builds again from main and the newest release, so it
+      # publishes what is current. Rerunning only this job would deploy the
+      # artifact an earlier attempt built, which a newer run may have replaced:
+      # refused. Run the whole workflow again, or start it by hand.
+      - name: The artifact was built in this attempt
+        env:
+          BUILT_IN: ${{ needs.build.outputs.attempt }}
+        run: |
+          if [ "$BUILT_IN" != "$GITHUB_RUN_ATTEMPT" ]; then
+            echo "::error::This artifact was built in attempt $BUILT_IN, not in this attempt ($GITHUB_RUN_ATTEMPT): re-run all jobs instead"
+            exit 1
+          fi
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
