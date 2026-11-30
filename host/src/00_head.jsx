@@ -1,5 +1,5 @@
 // Scenario for After Effects: bridge and host kit. ExtendScript (ES3), one file, one function scope.
-// Built from aftereffects-plugin/host/src by host/build.py: edit the sources, not this file.
+// Built from after-effects-plugin/host/src by host/build.py: edit the sources, not this file.
 // It runs named tool functions for job files that are strict JSON. It evaluates no text, and no tool saves, closes,
 // opens or creates a project.
 (function (g) {
