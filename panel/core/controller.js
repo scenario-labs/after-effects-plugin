@@ -166,8 +166,8 @@ function create(ports) {
     stopped: function () {
       return checksStopped;
     },
-    onAlarm: function (jobId, req) {
-      alarm(jobId, req).catch(function () {});
+    onAlarm: function (jobId, req, made) {
+      alarm(jobId, req, made).catch(function () {});
     }
   });
   var resolver = resolveMod.createResolver({ client: client, ledger: ledger, now: now, log: log });
@@ -492,15 +492,17 @@ function create(ports) {
       var planned = models.plan(m, kind(), { width: d.size.width, height: d.size.height, seconds: d.seconds });
       var key = rowKey(d);
       if (rows[m.id] && rows[m.id].key === key) continue;
-      rows[m.id] = { key: key, label: "…", note: null };
+      // this request's own placeholder: only it is taken away when the request is dropped
+      var waiting = { key: key, label: "…", note: null };
+      rows[m.id] = waiting;
       changed();
       // A price that comes back after a sign-out, another key or another project is not this account's: it is dropped,
       // also when the same account or project is back by then (the rows were cleared at the change).
       var rev = accountRev;
       var stale = function () {
         if (accountRev === rev && account.current()) return false;
-        // its own "…" goes with it, so the row is priced again; a newer price for the row is left alone
-        if (rows[m.id] && rows[m.id].key === key && rows[m.id].label === "…") delete rows[m.id];
+        // its own "…" goes with it, so the row is priced again; a newer price or a newer request's "…" is left alone
+        if (rows[m.id] === waiting) delete rows[m.id];
         return true;
       };
       try {
@@ -524,11 +526,13 @@ function create(ports) {
 
   // A price check that came back with a job: price checks stop until After
   // Effects restarts, and the job is kept as an Unknown row the person sees.
-  async function alarm(jobId, req) {
+  // made: the account the price check was sent with. The job was created in its project, so the row records that
+  // account, also when another project or account was saved while the check was on its way.
+  async function alarm(jobId, req, made) {
     checksStopped = true;
     recordError("DryRunCreatedJob");
     call("panel_state", { price_checks_stopped: true }).catch(function () {});
-    var acc = account.current();
+    var acc = made || account.current();
     var m = models.get("image", req.model_id) || models.get("video", req.model_id);
     try {
       await ledger.create({

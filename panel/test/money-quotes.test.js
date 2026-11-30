@@ -27,8 +27,8 @@ function setup(opts = {}) {
     random: createRandom(),
     now: clock.now,
     stopped: () => stopped,
-    onAlarm: (jobId, req) => {
-      alarms.push({ jobId, req });
+    onAlarm: (jobId, req, account) => {
+      alarms.push({ jobId, req, account });
       stopped = true;
     },
     ...opts
@@ -273,6 +273,16 @@ test("Scenario refusing a price check (400, 404 model) gives the refusal and no 
   await assert.rejects(s.quotes.check(s.req()), (e) => e.type === "InvalidParameter");
   s.scenario.prices.splice(0, 1, scenarioError(404, "Model model_x not found"));
   await assert.rejects(s.quotes.check(s.req()), (e) => e.type === "ModelUnavailable");
+});
+
+test("the alarm names the account the price check was sent with, also when another one is saved before the answer", async () => {
+  const s = setup();
+  s.scenario.prices.push(() => {
+    s.acc.key_hash = "f".repeat(64); // another key or project is saved while the check is on its way
+    return { status: 200, body: { creativeUnitsCost: 12, job: { jobId: "job_madebymistake" } } };
+  });
+  await assert.rejects(s.quotes.check(s.req()), (e) => e.type === "DryRunCreatedJob");
+  assert.deepEqual(s.alarms[0].account, { key_hash: KEY_HASH });
 });
 
 test("a price check that comes back with a job id raises the alarm with that job id and stops every later price check", async () => {

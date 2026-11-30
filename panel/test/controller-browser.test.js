@@ -449,3 +449,78 @@ test("a price that comes back after a sign-out that failed leaves no placeholder
   await w.settle();
   assert.equal(w.ctl.view().form.models.filter((m) => m.price === "…").length, 0);
 });
+
+test("a job a price check created is recorded in the project the check was sent to, not the one chosen since", async () => {
+  const w = await signedOutWorld({ teams: TWO });
+  await w.ctl.signInWithBrowser();
+  await w.ctl.chooseProject("project_A");
+  w.started = true;
+  // the price check answers with a job, and the answer waits until another project is chosen
+  let release;
+  const gate = new Promise((r) => {
+    release = r;
+  });
+  let waiting = false;
+  const real = w.mock.fetch;
+  w.mock.fetch = async (url, init) => {
+    const res = await real(url, init);
+    if (!waiting && /dryRun=true/.test(url)) {
+      waiting = true;
+      await gate;
+    }
+    return res;
+  };
+  w.scen.prices.push(answers.ok({ creativeUnitsCost: 12, job: { jobId: "job_TESTMISTAKE1" } }));
+  w.ctl.setPrompt("a lighthouse at dusk, TESTPROMPT0003");
+  await w.clock.advance(600);
+  for (let i = 0; i < 20 && !waiting; i++) await w.flush();
+  assert.equal(waiting, true);
+  await w.ctl.chooseAnotherProject();
+  await w.ctl.chooseProject("project_B");
+  release();
+  await w.settle();
+  const row = w.disk().find((r) => r.from_price_check);
+  assert.ok(row, "the job is kept as a row");
+  assert.equal(row.job_id, "job_TESTMISTAKE1");
+  assert.equal(row.scenario_project, "project_A");
+  assert.notEqual(row.key_hash, [...w.store.entries.keys()][0], "not the entry of the project chosen since");
+});
+
+test("a dropped price takes away its own placeholder only, not the one of a newer request for the same row", async () => {
+  const w = await signedOutWorld({ teams: TWO });
+  await w.ctl.signInWithBrowser();
+  await w.ctl.chooseProject("project_A");
+  w.started = true;
+  await w.quoted();
+  // each row price waits for its own gate
+  const gates = [];
+  const real = w.mock.fetch;
+  w.mock.fetch = async (url, init) => {
+    if (/dryRun=true/.test(url)) await new Promise((r) => gates.push(r));
+    return real(url, init);
+  };
+  const pending = () => w.ctl.view().form.models.filter((m) => m.price === "…").map((m) => m.id);
+  const first = w.ctl.priceRows(); // in project A
+  for (let i = 0; i < 20 && gates.length < 1; i++) await w.flush();
+  const [row] = pending(); // the row project A's request waits on
+  assert.ok(row);
+  await w.ctl.chooseAnotherProject();
+  await w.ctl.chooseProject("project_B");
+  const second = w.ctl.priceRows(); // in project B: let it go on until it waits on that same row
+  let next = 1;
+  for (let i = 0; i < 200 && !pending().includes(row); i++) {
+    await w.flush();
+    if (gates[next] && !pending().includes(row)) gates[next++]();
+  }
+  assert.deepEqual(pending(), [row], "project B's request waits on the row project A's request waited on");
+  gates[0](); // project A's answer comes back, and is dropped
+  await first;
+  await w.flush();
+  assert.deepEqual(pending(), [row], "project B's request still shows as pending");
+  for (let i = 0; i < 200 && next < 12; i++) {
+    await w.flush();
+    if (gates[next]) gates[next++]();
+  }
+  await second;
+  assert.deepEqual(pending(), []);
+});
