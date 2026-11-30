@@ -86,14 +86,16 @@ def test_the_environment_is_replaced_by_an_allow_list(home, hostile):
 
 
 def test_one_session_over_stdio(home, hostile):
+    """The handshake of the protocol versions up to 2025-11-25: initialize first, then the calls."""
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
+    from mcp.types import Implementation
     folder, marker, program = hostile
 
     async def session():
         params = StdioServerParameters(command=PY, args=["-I", "-m", "scenario_after_effects"], env=env_for(home, folder, program), cwd=folder)
         async with stdio_client(params) as (read, write):
-            async with ClientSession(read, write) as s:
+            async with ClientSession(read, write, client_info=Implementation(name="handshake agent", version="1")) as s:
                 init = await s.initialize()
                 listed = await s.list_tools()
                 status = await s.call_tool("scenario_status", {})
@@ -102,21 +104,51 @@ def test_one_session_over_stdio(home, hostile):
                 gone = await s.call_tool("wait_for_call", {"call_id": "1700000000000-0000000a", "timeout": 0})
                 return init, listed, status, bad, net, gone
     init, listed, status, bad, net, gone = asyncio.run(asyncio.wait_for(session(), 90))
-    assert init.serverInfo.name == catalog.SERVER_NAME and init.serverInfo.version == catalog.VERSION
+    assert init.protocol_version == "2025-11-25"
+    assert init.server_info.name == catalog.SERVER_NAME and init.server_info.version == catalog.VERSION
     assert init.instructions == catalog.INSTRUCTIONS
+    answers_of_one_session(home, listed, status, bad, net, gone, "handshake agent")
+    assert not os.path.exists(marker)
+
+
+def test_one_session_without_a_handshake_over_stdio(home, hostile):
+    """Protocol 2026-07-28: no initialize, the client names itself with each request, and the answers are the same."""
+    from mcp import Client, StdioServerParameters
+    from mcp.types import Implementation
+    folder, marker, program = hostile
+
+    async def session():
+        params = StdioServerParameters(command=PY, args=["-I", "-m", "scenario_after_effects"], env=env_for(home, folder, program), cwd=folder)
+        async with Client(params, client_info=Implementation(name="envelope agent", version="1")) as c:
+            listed = await c.list_tools()
+            status = await c.call_tool("scenario_status", {})
+            bad = await c.call_tool("export_frames", {"frames": [1], "times": [0.5]})
+            net = await c.call_tool("export_frames", {"out_dir": "/System/Volumes/Data/home/x"})
+            gone = await c.call_tool("wait_for_call", {"call_id": "1700000000000-0000000a", "timeout": 0})
+            return c.protocol_version, c.server_info, c.instructions, listed, status, bad, net, gone
+    version, info, instructions, listed, status, bad, net, gone = asyncio.run(asyncio.wait_for(session(), 90))
+    assert version == "2026-07-28"
+    assert info.name == catalog.SERVER_NAME and info.version == catalog.VERSION and instructions == catalog.INSTRUCTIONS
+    answers_of_one_session(home, listed, status, bad, net, gone, "envelope agent")
+    assert not os.path.exists(marker)
+
+
+def answers_of_one_session(home, listed, status, bad, net, gone, client):
+    """What a session reads is the same with and without a handshake: the catalog's tools, and each answer in both forms."""
     assert [t.name for t in listed.tools] == [t["name"] for t in catalog.TOOLS]
     by = {t.name: t for t in listed.tools}
-    assert by["scenario_status"].annotations.readOnlyHint is True and by["import_result"].annotations.destructiveHint is True
-    assert by["export_frames"].outputSchema == catalog.BY_NAME["export_frames"]["outputSchema"]
+    assert by["scenario_status"].annotations.read_only_hint is True and by["import_result"].annotations.destructive_hint is True
+    assert by["export_frames"].input_schema == catalog.BY_NAME["export_frames"]["inputSchema"]
+    assert by["export_frames"].output_schema == catalog.BY_NAME["export_frames"]["outputSchema"]
     assert by["export_frames"].title == "Export frames"
-    assert status.isError is False and status.structuredContent["connected"] is False
-    assert status.structuredContent["reason"].split(":")[0] in ("NotRunning", "NotConnected", "ScriptingPrefOff")
-    assert json.loads(status.content[0].text) == status.structuredContent
-    assert bad.isError is True and bad.content[0].text.startswith("InvalidParameter: ") and "\n" not in bad.content[0].text
-    assert bad.structuredContent == {"error": {"type": "InvalidParameter", "message": bad.content[0].text.split(": ", 1)[1]},
-                                     "outcome": "not_started", "changed": False, "started": False}
-    assert net.isError is True and net.structuredContent["error"]["type"] == "NetworkPath"
-    assert gone.isError is True and gone.structuredContent["error"]["type"] == "JobNotFound"
+    assert status.is_error is False and status.structured_content["connected"] is False
+    assert status.structured_content["reason"].split(":")[0] in ("NotRunning", "NotConnected", "ScriptingPrefOff")
+    assert json.loads(status.content[0].text) == status.structured_content
+    assert bad.is_error is True and bad.content[0].text.startswith("InvalidParameter: ") and "\n" not in bad.content[0].text
+    assert bad.structured_content == {"error": {"type": "InvalidParameter", "message": bad.content[0].text.split(": ", 1)[1]},
+                                      "outcome": "not_started", "changed": False, "started": False}
+    assert net.is_error is True and net.structured_content["error"]["type"] == "NetworkPath"
+    assert gone.is_error is True and gone.structured_content["error"]["type"] == "JobNotFound"
     root = os.path.join(home, "Library", "Application Support", "Scenario", "After Effects")
     assert stat.S_IMODE(os.lstat(root).st_mode) == 0o700 and os.listdir(os.path.join(root, "inbox")) == []
-    assert not os.path.exists(marker)
+    assert os.listdir(os.path.join(root, "clients")) == [client + ".json"], "the name the client gave is the one the server notes"

@@ -65,40 +65,39 @@ The list is the closure of the server's runtime dependencies in `server/uv.lock`
 | annotated-types | 0.8.0 | MIT |
 | anyio | 4.16.0 | MIT |
 | attrs | 26.1.0 | MIT |
-| certifi | 2026.11.20 | MPL-2.0 |
 | cffi | 2.1.1 | MIT-0 |
 | click | 8.5.1 | BSD-3-Clause |
 | cryptography | 50.0.2 | Apache-2.0 OR BSD-3-Clause |
 | h11 | 0.16.0 | MIT |
-| httpcore | 1.0.9 | BSD-3-Clause |
-| httpx | 0.28.1 | BSD-3-Clause |
-| httpx-sse | 0.4.3 | MIT |
+| httpcore2 | 2.17.0 | BSD-3-Clause |
+| httpx2 | 2.17.0 | BSD-3-Clause |
 | idna | 3.20 | BSD-3-Clause |
 | imageio-ffmpeg | 0.8.1 | BSD-2-Clause (see the open check below) |
 | jsonschema | 4.26.0 | MIT |
 | jsonschema-specifications | 2025.9.1 | MIT |
-| mcp | 1.30.0 | MIT |
+| mcp | 2.3.0 | MIT |
+| mcp-types | 2.3.0 | MIT |
 | numpy | 2.4.6 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 |
 | opencv-python-headless | 5.1.0.95 | Apache 2.0 for OpenCV; MIT for the packaging (see below) |
+| opentelemetry-api | 1.45.2 | Apache-2.0 |
 | pillow | 13.0.0 | MIT-CMU |
 | pycparser | 3.12 | BSD-3-Clause |
 | pydantic | 2.14.4 | MIT |
 | pydantic-core | 2.50.5 | MIT |
-| pydantic-settings | 2.16.3 | MIT |
 | pyjwt | 2.15.1 | MIT |
-| python-dotenv | 1.2.4 | BSD-3-Clause |
 | python-multipart | 0.0.34 | Apache-2.0 |
 | referencing | 0.37.0 | MIT |
 | rpds-py | 2026.9.1 | MIT |
 | sse-starlette | 3.7.1 | BSD-3-Clause |
 | starlette | 1.10.0 | BSD-3-Clause |
+| truststore | 0.10.5 | MIT |
 | typing-extensions | 4.16.0 | PSF-2.0 |
 | typing-inspection | 0.4.5 | MIT |
 | uvicorn | 0.54.0 | BSD-3-Clause |
 
 `cryptography` and `cffi` come in through `pyjwt[crypto]`, a dependency of `mcp`.
 
-The lock file also lists `numpy` 2.5.5 for Python 3.12 and later; the installer uses Python 3.11 and never installs it. On Windows the lock file adds `pywin32` 312, a dependency of `mcp`. Its licence is to confirm: it is not installed on the build machine. The Windows installer was written and never run.
+The lock file also lists `numpy` 2.5.5 for Python 3.12 and later; the installer uses Python 3.11 and never installs it. On Windows the lock file adds `pywin32` 312, a dependency of `mcp`. Its licence is to confirm: it is not installed on the build machine. The Windows installer was written and never run. The lock file also lists `httpx2-jsfetch` 1.0, a dependency of `httpx2` for a Python that runs in a browser (Emscripten): no installer installs it.
 
 ### opencv-python-headless
 
