@@ -10,3 +10,5 @@ tests/live/work/
 # the panel's signature: written by tools/sign_panel.py when a release is built, never committed
 panel/META-INF/
 panel/mimetype
+# Orca's workspaces: worktrees it creates inside the checkout for its agents
+.orca/
