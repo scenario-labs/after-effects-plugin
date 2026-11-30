@@ -18,7 +18,7 @@ permissions:
 jobs:
   analysis:
     name: scorecard
-    if: github.repository == 'scenario-labs/aftereffects-plugin'
+    if: github.repository == 'scenario-labs/after-effects-plugin'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

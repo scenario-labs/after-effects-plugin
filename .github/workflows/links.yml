@@ -25,7 +25,7 @@ concurrency:
 jobs:
   scan:
     name: links
-    if: github.repository == 'scenario-labs/aftereffects-plugin'
+    if: github.repository == 'scenario-labs/after-effects-plugin'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

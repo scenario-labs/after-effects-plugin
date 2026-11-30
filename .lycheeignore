@@ -3,4 +3,4 @@
 # The MCP endpoint answers only authenticated JSON-RPC POSTs.
 ^https://mcp\.scenario\.com/
 # These repository pages redirect to GitHub login when unauthenticated.
-^https://github\.com/scenario-labs/aftereffects-plugin/(issues/new|security/advisories/new)
+^https://github\.com/scenario-labs/after-effects-plugin/(issues/new|security/advisories/new)
