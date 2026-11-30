@@ -514,6 +514,17 @@ print(json.dumps({"base": build.problems(base, True), "bad": [len(build.problems
     assert.deepEqual(out.base, []); assert.ok(out.bad.every((n) => n >= 1), JSON.stringify(out.bad));
     assert.deepEqual(out.ok.map((x) => x.filter((m) => !/callSystem appears/.test(m))), out.ok.map(() => [])); assert.ok(out.test >= 1, 'the test file is refused as a release');
   });
+  test('each source file parses as JavaScript by itself, and the build wraps them in one function scope', () => {
+    const vm = require('node:vm'); const src = path.join(HOST_DIR, 'src');
+    const files = fs.readdirSync(src).filter((f) => f.endsWith('.jsx')).sort();
+    assert.ok(files.length > 2);
+    for (const f of files) assert.doesNotThrow(() => new vm.Script(fs.readFileSync(path.join(src, f), 'utf8'), { filename: f }), f);
+    for (const test of [false, true]) {
+      const code = py(`print(build.build(${test ? 'True' : 'False'}), end="")`).split('\n').filter((l) => !/^\/\//.test(l)).join('\n').trim();
+      assert.ok(code.startsWith('(function (g) {\n'), 'opens the scope'); assert.ok(code.endsWith('})($.global);'), 'closes the scope');
+      assert.equal(code.split('})($.global);').length, 2, 'one scope only');
+    }
+  });
   test('the bridge takes its tool table from the catalog', () => {
     const h = host({ build: 'release' }); const catalog = JSON.parse(fs.readFileSync(path.join(HOST_DIR, '..', 'shared', 'catalog.json'), 'utf8'));
     const j = h.job('scenario_status', {}, { v: catalog.protocol }); h.addComp({}); h.run(1); h.drop(j); h.run(2);

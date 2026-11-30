@@ -23,6 +23,7 @@ SHARED = HOST.parent / "shared"
 RELEASE = "scenario_after_effects.jsx"
 TEST = "scenario_after_effects.test.jsx"
 TEST_ONLY = ("95_test.jsx",)
+OPEN, CLOSE = "(function (g) {\n", "})($.global);\n"
 BRIDGE_MESSAGES = ("SwitchOff", "Expired", "BadJson", "JobInterrupted", "ClassicRenderer", "RendererNotAdvanced", "TargetChanged", "FileChanged", "ProjectChanged")
 
 # What the release file may not hold (SPEC 2.2). Each entry: a name for the report and a pattern over the code with
@@ -118,6 +119,13 @@ def build(test: bool) -> str:
             continue
         parts.append(path.read_text())
     text = "".join(parts)
+    # Each source file parses as JavaScript by itself, so code scanning can read it: the one function scope that holds the
+    # whole bridge, (function (g) { ... })($.global), is written here, after the first file's leading comments, and not
+    # split between 00_head.jsx and 99_tail.jsx; and a value the build fills in outside a string is written in the
+    # sources as /*@NAME@*/null or /*@NAME@*/0, which the next line turns back into @NAME@ before the values go in.
+    lead = re.match(r"(?://[^\n]*\n)*", text).end()
+    text = text[:lead] + OPEN + text[lead:] + CLOSE
+    text = re.sub(r"/\*(@[A-Z_]+@)\*/(?:null|0)\b", r"\1", text)
     values = {
         "@VERSION@": catalog["version"],
         "@PROTOCOL@": str(int(catalog["protocol"])),
