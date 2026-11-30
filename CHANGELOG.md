@@ -2,6 +2,36 @@
 
 All notable changes to Scenario for After Effects are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.1.0 (2026-11-30)
+
+
+### Features
+
+* add Scenario for After Effects 0.1.0 ([#1](https://github.com/scenario-labs/after-effects-plugin/issues/1)) ([75c8253](https://github.com/scenario-labs/after-effects-plugin/commit/75c82531bbda536876428444f428f878358700dc))
+
+
+### Documentation
+
+* **repo:** name the repository's folder after-effects-plugin, as the repository is named ([#21](https://github.com/scenario-labs/after-effects-plugin/issues/21)) ([8d4379b](https://github.com/scenario-labs/after-effects-plugin/commit/8d4379b0fcbea567881fa5a676caf4368c62091c))
+* **site:** add after-effects.scenario.com, published from the newest release with the handbook built from the docs ([#3](https://github.com/scenario-labs/after-effects-plugin/issues/3)) ([e02487d](https://github.com/scenario-labs/after-effects-plugin/commit/e02487d0cd5d04bf1052405bd0117e8580f6ec79))
+
+
+### Miscellaneous Chores
+
+* **repo:** add the community files, the commit checks and CI on macOS ([#2](https://github.com/scenario-labs/after-effects-plugin/issues/2)) ([4d74354](https://github.com/scenario-labs/after-effects-plugin/commit/4d74354b7f13a1b68e88b32f80662668731343eb))
+
+
+### Continuous Integration
+
+* **deps:** Bump the actions group across 1 directory with 3 updates ([#26](https://github.com/scenario-labs/after-effects-plugin/issues/26)) ([1890f39](https://github.com/scenario-labs/after-effects-plugin/commit/1890f390cda6b441d59fff6bd20b72090c665df6))
+* **release:** add release-please, a signed build in CI, the project board and the PR skills ([#4](https://github.com/scenario-labs/after-effects-plugin/issues/4)) ([081d45f](https://github.com/scenario-labs/after-effects-plugin/commit/081d45f2cec2dce9c09fae9667935e26a8d1d4aa))
+* **release:** attest the release zip and attach the offline handbook ([e02487d](https://github.com/scenario-labs/after-effects-plugin/commit/e02487d0cd5d04bf1052405bd0117e8580f6ec79))
+
+
+### Build System
+
+* **bridge:** make each bridge source file parse as JavaScript alone ([#22](https://github.com/scenario-labs/after-effects-plugin/issues/22)) ([f3e36cd](https://github.com/scenario-labs/after-effects-plugin/commit/f3e36cd79ac14910576d3a275f280120065a8d49))
+
 ## [0.1.0] - 2026-11-29, code review (not released)
 
 Found by reading the code against the review remarks made on the Scenario skills for After Effects. Tested offline; nothing here was run in After Effects.
