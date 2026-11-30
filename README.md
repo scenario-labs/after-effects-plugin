@@ -1,6 +1,6 @@
 # Scenario for After Effects
 
-Version 0.1.0, not released. Brings Scenario's generated images, video, audio and 3D models into the After Effects project you have open: for you through a docked panel, for an AI agent through a local MCP server that lands what the agent generated with hosted Scenario MCP [C3]. Every change is one Edit > Undo step, and the plugin never saves, closes or opens a project [C8]. After Effects 27.0, macOS first [C20]. <!-- x-release-please-version -->
+Version 0.1.1, not released. Brings Scenario's generated images, video, audio and 3D models into the After Effects project you have open: for you through a docked panel, for an AI agent through a local MCP server that lands what the agent generated with hosted Scenario MCP [C3]. Every change is one Edit > Undo step, and the plugin never saves, closes or opens a project [C8]. After Effects 27.0, macOS first [C20]. <!-- x-release-please-version -->
 
 ## State
 

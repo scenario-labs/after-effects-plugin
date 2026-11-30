@@ -5,7 +5,7 @@ and docs/MCP.md (the tool reference) from this module.
 """
 import copy
 
-VERSION = "0.1.0"  # x-release-please-version
+VERSION = "0.1.1"  # x-release-please-version
 PROTOCOL = 1
 
 KINDS = ["image", "video", "audio", "layer_split", "depth", "model3d", "hdri"]

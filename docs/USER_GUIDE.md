@@ -1,6 +1,6 @@
 # User Guide
 
-Scenario for After Effects 0.1.0, development build, by [Scenario](https://www.scenario.com). Not released. <!-- x-release-please-version -->
+Scenario for After Effects 0.1.1, development build, by [Scenario](https://www.scenario.com). Not released. <!-- x-release-please-version -->
 
 Scenario for After Effects brings Scenario's generated images, video, audio and 3D models into the After Effects project you have open. You generate from a panel docked in After Effects: select a layer, type a prompt, see the price, click, and the result lands on that layer as one Edit > Undo step. An AI agent (Claude Code, Codex, Cursor or Claude Desktop) can also work in your project through a local server installed with the plugin: it generates with Scenario MCP and then lands, fits, lights, checks and tags the result in your comp. <!-- C3, C4, C6, C7, C8 -->
 
@@ -50,18 +50,18 @@ Scenario for After Effects brings Scenario's generated images, video, audio and 
 
 <!-- x-release-please-start-version -->
 
-1. **Unzip** the download `Scenario for After Effects 0.1.0.zip`.
+1. **Unzip** the download `Scenario for After Effects 0.1.1.zip`.
 2. **Check the download** before you run anything from it. In Terminal, in the folder that holds the zip:
 
    ```sh
-   shasum -a 256 "Scenario for After Effects 0.1.0.zip"
+   shasum -a 256 "Scenario for After Effects 0.1.1.zip"
    ```
 
    Compare the result with the value published beside the download link. If they differ, do not run anything from the download. This is the only check against a download someone changed: the list of files inside the download detects damage only, since whoever can change the files can change the list too. <!-- C245, C246 -->
 3. **Quit After Effects**, then, in Terminal, in the folder that holds the unzipped folder:
 
    ```sh
-   bash "Scenario for After Effects 0.1.0/Install Scenario for After Effects.command"
+   bash "Scenario for After Effects 0.1.1/Install Scenario for After Effects.command"
    ```
    <!-- x-release-please-end -->
 
