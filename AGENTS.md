@@ -36,7 +36,9 @@ Instructions for anyone, person or AI agent, who changes this code. Read [README
     installer/            the macOS .command scripts, the Windows .ps1 scripts (never run), lib/scenario_install.py
     installer/tests/      the installer suite and the claims check's own tests (pytest)
     tools/                package.py, claims.py, sign_panel.py, public_check.py (nothing out of place in a public
-                          repository), commitlint/ (the commit message check, for CI and contributors)
+                          repository), commitlint/ (the commit message check, for CI and contributors), site_check.py,
+                          handbook/ (builds the site's handbook from the docs), release/stamp-site.js (fills the page
+                          with the release), site_proxy/ (the Vercel project in front of the site)
     .github/              issue forms, the pull request template, dependency updates and the workflows
                           (CI, commit and title checks, links, Scorecard, release-please, public changelog,
                           the Plugins project board)
@@ -45,8 +47,8 @@ Instructions for anyone, person or AI agent, who changes this code. Read [README
     tests/live/           the live test driver (live.py and its scripts: dump.jsx, fixture.jsx, undo.jsx, panelcall.jsx); it runs against the real After Effects,
                           so only on the owner's word; its records go to evidence/live/, outside this repository
     docs/                 USER_GUIDE.md, MCP.md (generated), CLAIMS.md, KNOWN_LIMITATIONS.md
-    site/                 the page for after-effects.scenario.com (index.html), its handbook page (handbook/index.html)
-                          and their media; checked by tools/site_check.py
+    site/                 the page for after-effects.scenario.com (index.html) and its media; checked by tools/site_check.py
+    tests/site/           the site's tests (node --test): the page, the stamp, the handbook builder and the proxy
     dist/                 the packaged release; dist/archive/ keeps earlier builds
 
 ## Single sources of truth
@@ -92,12 +94,13 @@ The bridge runs only as the copy in After Effects' Startup scripts folder, polls
 
 ## The site
 
-`site/` is the static page for after-effects.scenario.com: `index.html`, the handbook page under `handbook/` (the chapters of `docs/USER_GUIDE.md`), and `media/` (the three films, the step clips, screenshots, the guide as a PDF with its page pictures, one 3D model and its viewer). Both pages are single files with their styles and script inside; the only requests to another host are the fonts [C395]. It is assembled outside this repository for now, from the finished films and takes, so a change to `docs/USER_GUIDE.md` reaches the handbook page only at the next build of the site by the maintainers.
+after-effects.scenario.com is published as photoshop.scenario.com is. `site/index.html` is the page, a single file with its styles and script inside, and `site/media/` holds what it shows (the three films, the step clips, screenshots, the illustrated guide as a PDF with its page pictures, one 3D model and its viewer). The handbook under `/handbook/` is not in `site/`: `node tools/handbook/build.js` builds it from `README.md`, `docs/USER_GUIDE.md`, `docs/MCP.md`, `PRIVACY.md`, `SECURITY.md`, `docs/KNOWN_LIMITATIONS.md` and `CHANGELOG.md`, as a web page, one HTML file that works offline, and a PDF printed by Chrome (`--no-pdf` skips it). It leaves the claim ids out; a change to those documents reaches the handbook at the next publish. The page's and the handbook's only requests to another host are the fonts [C395].
 
-- **The release switch.** Everything about getting the plugin (the download buttons, the version, the changelog and repository links) carries `data-release` and stays hidden while `<html data-released="false">`, and the page search leaves it out [C396]. The handbook's chapters, copied from the guide, keep the version their examples name. Do not turn it on before a release exists.
-- **No CNAME file.** The maintainers set the domain in the repository's settings.
-- **Before publishing:** `python3 tools/site_check.py` (every file a page names exists, the release switch is off, no leftovers, no file over 50 MB, no long dash, no home folder path). `.github/workflows/pages.yml` runs it, then publishes `site/` to GitHub Pages; it runs by hand only, from `main`, on the maintainers' word, and has not been run yet [C397].
-- The films are drafts: a setup action is sometimes shown as a finished state with a caption, and they will be replaced when new takes are recorded.
+- **Publishing.** `.github/workflows/pages.yml` runs when a release is published, after each release-please run, on a push to `main` that changes the page, the handbook's documents or its builders, and by hand. It takes the page and the documents from the newest published release, fills the page's `{{version}}` with `tools/release/stamp-site.js`, builds the handbook, adds the release's zip and its `.zip.sha256` under `download/` once its SHA-256 and its build attestation check, and publishes to GitHub Pages [C397].
+- **The proxy.** The Vercel project in `tools/site_proxy/` holds the domain and forwards every path to the Pages address, so the repository has no CNAME file and Pages has no custom domain. It answers `/download/latest` with the latest zip and counts downloads ([PRIVACY.md](PRIVACY.md), "The website") [C398]. Vercel serves any other file in that folder instead of forwarding its path: keep it to `vercel.json` and `middleware.ts`.
+- **The release switch.** Everything about getting the plugin (the download buttons, the version, the link to the release) carries `data-release` and stays hidden while `<html data-released="false">`, and the page search leaves it out. The page in the repository keeps it off and names the version only as `{{version}}`; the stamp turns it on when it fills the page with a release, and leaves it off before the first one [C396].
+- **Checks.** `python3 tools/site_check.py` (every file the page names exists, the switch is off, no `href="#"`, no leftovers, no file over 50 MB, no long dash, no home folder path) and `node --test tests/site/*.test.js` (the proxy, the stamp, and the handbook built from the docs with every link resolved). CI runs both.
+- The films are drafts: a setup action is sometimes shown as a finished state with a caption, and they will be replaced when new takes are recorded. The hand-made handbook page this site first had is kept in `docs/archive/site-handbook.html`.
 
 ## Packaging a release
 
@@ -112,7 +115,7 @@ Every checkable fact in README.md, AGENTS.md, PRIVACY.md, SECURITY.md, docs/USER
     python3 tools/claims.py --check     exit 0 when the table and the documents agree
     python3 tools/claims.py --count     claims per label
 
-A "tested offline" row names the test file in backticks and the test title in double quotes, found word for word in that file (a Python test by its function name). A "verified live" row must name a file under `evidence/` or `tests/live/`. The records under `evidence/` are kept by the maintainers outside this repository: in a clone without that folder the check takes such a path as named and reads nothing from it. A "not tested" row says in words what was read or not done. Ids C1 to C199 belong to the guide and are all used; C200 to C299 belong to PRIVACY.md and SECURITY.md; new ids of any document continue after the highest (C397 on 2026-11-30). Reuse an id only for the same claim; never renumber. When a test is renamed, run the check: it names every row that lost its evidence.
+A "tested offline" row names the test file in backticks and the test title in double quotes, found word for word in that file (a Python test by its function name). A "verified live" row must name a file under `evidence/` or `tests/live/`. The records under `evidence/` are kept by the maintainers outside this repository: in a clone without that folder the check takes such a path as named and reads nothing from it. A "not tested" row says in words what was read or not done. Ids C1 to C199 belong to the guide and are all used; C200 to C299 belong to PRIVACY.md and SECURITY.md; new ids of any document continue after the highest (C398 on 2026-11-30). Reuse an id only for the same claim; never renumber. When a test is renamed, run the check: it names every row that lost its evidence.
 
 ## What agents and people read since round 4
 

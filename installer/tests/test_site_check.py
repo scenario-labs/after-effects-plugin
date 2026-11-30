@@ -21,11 +21,10 @@ def load(site):
 
 
 def pages_only(tmp_path):
-    """The two pages and the guide's page pictures, without the other media."""
+    """The page without its media."""
     site = tmp_path / "site"
-    (site / "handbook").mkdir(parents=True)
+    site.mkdir(parents=True)
     shutil.copy(SITE / "index.html", site / "index.html")
-    shutil.copy(SITE / "handbook" / "index.html", site / "handbook" / "index.html")
     return site
 
 
@@ -59,3 +58,36 @@ def test_a_home_folder_path_and_a_long_dash_are_refused(tmp_path):
     found = load(site).problems(False)
     assert any("home folder path /Users/someone" in line for line in found)
     assert any(line.endswith("long dash") for line in found)
+
+
+def with_line(site, html):
+    page = site / "index.html"
+    page.write_text(page.read_text(encoding="utf-8").replace("</body>", html + "\n</body>"), encoding="utf-8")
+    return load(site).problems(False)
+
+
+def test_the_built_handbook_and_the_proxy_paths_are_not_looked_for(tmp_path):
+    found = with_line(pages_only(tmp_path), '<a href="handbook/#jobs">J</a><a href="/download/latest">D</a><script src="/handbook/page.js"></script>')
+    assert not any("handbook/" in line or "/download/latest" in line for line in found), found[:5]
+
+
+def test_another_root_relative_path_is_refused(tmp_path):
+    found = with_line(pages_only(tmp_path), '<a href="/download/other">D</a>')
+    assert any("/download/other points outside the site" in line for line in found), found[:5]
+
+
+def test_an_empty_link_is_refused(tmp_path):
+    found = with_line(pages_only(tmp_path), '<a href="#">Download</a>')
+    assert "index.html: a link to # leads nowhere" in found
+
+
+def test_a_percent_encoded_name_is_decoded(tmp_path):
+    site = pages_only(tmp_path)
+    (site / "a b+c.txt").write_text("x")
+    found = with_line(site, '<a href="a%20b%2Bc.txt">x</a>')
+    assert not any("a%20b%2Bc.txt" in line for line in found), found[:5]
+
+
+def test_a_home_word_inside_an_address_is_not_a_home_folder(tmp_path):
+    found = with_line(pages_only(tmp_path), '<a href="https://example.com/home/page">x</a>')
+    assert not any("home folder path" in line for line in found), found[:5]

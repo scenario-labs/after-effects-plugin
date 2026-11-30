@@ -17,6 +17,7 @@
 <link rel="icon" href="media/scenario-logo.svg">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
 <title>Scenario for After Effects</title>
+<script defer src="/handbook/page.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -611,7 +612,7 @@ html[data-released="false"] [data-release] { display: none !important; }
     <a class="brand" href="#top" aria-label="Scenario for After Effects, top of the page">
       <svg class="wordmark" viewBox="0 0 1024 252" role="img" aria-label="Scenario"><use href="#logo"></use></svg>
       <span class="chip product">After Effects</span>
-      <span class="chip version" title="Version" data-release>0.1.0</span>
+      <span class="chip version" title="Version" data-release>{{version}}</span>
     </a>
     <div class="search" role="search" id="search">
       <label class="visually-hidden" for="q">Search this page</label>
@@ -627,7 +628,7 @@ html[data-released="false"] [data-release] { display: none !important; }
       <a href="#install">Install</a>
       <a class="optional" href="#tide">Agents</a>
       <a href="handbook/">Handbook</a>
-      <a class="optional" data-release href="#">Download</a>
+      <a class="optional" data-release href="/download/latest">Download</a>
       <a class="button" href="https://app.scenario.com">App Login</a>
     </nav>
   </div>
@@ -705,11 +706,11 @@ html[data-released="false"] [data-release] { display: none !important; }
     <!-- ================================================================ OVERVIEW -->
     <div class="hero" id="intro" data-toc="Overview">
       <p class="eyebrow">Scenario for After Effects · Two pieces, two ways in</p>
-      <p class="avail" data-release>Version 0.1.0 · After Effects 27.0 · macOS on Apple silicon</p>
+      <p class="avail" data-release>Version {{version}} · After Effects 27.0 · macOS on Apple silicon</p>
       <h1>Scenario for After Effects: <span class="it">two pieces, two ways in</span></h1>
       <p class="lede">Scenario for After Effects adds a docked panel that runs image and video models on the layer you select. The price is on the button before you click, and the result lands in your comp as one Edit › Undo step. An AI agent such as Claude Code can work in the same project through ten tools of the plugin: it generates with Scenario MCP, then places, fits, lights and checks the result.</p>
       <div class="cta">
-        <a class="btn-go" data-release href="#">Download for macOS</a>
+        <a class="btn-go" data-release href="/download/latest">Download for macOS</a>
         <a class="btn-go" href="#films">Watch the films</a>
         <a class="btn-pill" href="handbook/">Open the handbook</a>
         <a class="btn-pill" href="#guide">Read the guide</a>
@@ -1202,7 +1203,8 @@ html[data-released="false"] [data-release] { display: none !important; }
       <h2>Install and update</h2>
       <p class="what">One installer, run in Terminal with After Effects quit. It needs nothing installed first and writes under your home folder only.</p>
       <div class="cta" data-release>
-        <a class="btn-go" href="#">Download the installer</a>
+        <a class="btn-go" href="/download/latest">Download Scenario for After Effects {{version}}</a>
+        <a class="btn-pill" href="https://github.com/scenario-labs/after-effects-plugin/releases/tag/after-effects-plugin-v{{version}}">Release notes and SHA-256</a>
       </div>
       <h4>You need</h4>
       <ul class="list">
@@ -1342,6 +1344,7 @@ html[data-released="false"] [data-release] { display: none !important; }
             <li><b>Downloaded</b>: results from Scenario's hosts only. A file whose first bytes are not of its kind is not placed.</li>
             <li><b>To an agent</b>: frames, comp and layer names and tags returned by the tools go to that agent's model provider. For work under NDA, leave the local server out of that client.</li>
             <li><b>Your key</b>: this Mac's keychain, never in a command line, never in a client entry.</li>
+            <li><b>This site</b>: each download of the plugin is counted, anonymously: the version, the kind of client and the country. No IP address, no cookie.</li>
           </ul>
         </details>
         <a class="refgo" href="handbook/#privacy">Handbook: Privacy ›</a>
@@ -1393,7 +1396,7 @@ html[data-released="false"] [data-release] { display: none !important; }
     <a href="https://www.scenario.com/terms-and-conditions">Terms</a>
     <a href="https://www.scenario.com">scenario.com</a>
     <span class="addr legal">support@scenario.com</span>
-    <p class="fine"><b>This page</b> shows two pieces made with the plugin, ORVO and HOLLOW TIDE, each with its film and its steps. <b>The <a href="handbook/">handbook</a></b> is the full manual: install, sign-in, every mode, prices, jobs, settings, agents, privacy.</p>
+    <p class="fine"><b>This page</b> shows two pieces made with the plugin, ORVO and HOLLOW TIDE, each with its film and its steps. <b>The <a href="handbook/">handbook</a></b> is the full manual: install, sign-in, every mode, prices, jobs, settings, agents, privacy. This site counts downloads of the plugin anonymously, and page views without cookies (<a href="handbook/#the-website">how</a>).</p>
   </div>
 </footer>
 
