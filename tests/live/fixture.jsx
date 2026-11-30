@@ -53,7 +53,8 @@
         l3 = c3.layers.addSolid([0.8, 0.3, 0.3], "3D solid", 800, 600, 1, 5); l3.threeDLayer = true;
         cam = c3.layers.addCamera("Camera 1", [960, 540]);
         adv = p.items.addComp("Advanced 3D", 1920, 1080, 1, 5, 24);
-        try { adv.renderer = "ADBE Advanced 3d"; } catch (e3) { res.made.adv = "ERR " + String(e3); }
+        // on 27.0 "ADBE Advanced 3d" is Classic 3D; Advanced 3D is "ADBE Calder" (host/src/20_core.jsx, RENDERER)
+        try { adv.renderer = "ADBE Calder"; } catch (e3) { res.made.adv = "ERR " + String(e3); }
         res.made.renderers = [].concat(adv.renderers);
         res.made.advRenderer = adv.renderer;
         flags = p.items.addComp("Flags", 1920, 1080, 1, 3, 24);

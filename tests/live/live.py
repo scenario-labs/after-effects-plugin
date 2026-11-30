@@ -192,7 +192,9 @@ class Server:
                 body = json.loads(res["content"][0]["text"])
             except Exception:  # noqa: BLE001
                 body = res
-        return {"isError": bool(isinstance(res, dict) and res.get("isError")), "seconds": round(time.time() - t, 2), "body": body}
+        # a JSON-RPC error (no result at all) is a failure as much as an MCP result with isError
+        failed = "error" in m or bool(isinstance(res, dict) and res.get("isError"))
+        return {"isError": failed, "seconds": round(time.time() - t, 2), "body": body}
 
     def call_to_end(self, tool, args):
         """Call a tool and follow still_running with wait_for_call, as an agent is told to."""

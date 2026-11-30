@@ -41,8 +41,20 @@ LIVE.val = function (p) {
     if (typeof v === "number" || typeof v === "string" || typeof v === "boolean") { return v; }
     return String(v);
 };
+// LIVE.params(g, depth): the values of a property group's properties by match name, groups inside it included (to
+// depth 4), so that a changed effect parameter shows in a comparison of two dumps
+LIVE.params = function (g, depth) {
+    var o = {}, i, p, k;
+    for (i = 1; i <= g.numProperties; i++) {
+        p = g.property(i);
+        k = o.hasOwnProperty(p.matchName) ? p.matchName + "#" + i : p.matchName;
+        if (p.propertyType === PropertyType.PROPERTY) { o[k] = LIVE.val(p); }
+        else if (depth < 4) { o[k] = LIVE.params(p, depth + 1); }
+    }
+    return o;
+};
 LIVE.layer = function (l) {
-    var o = {}, t, names = [], i, fx, m;
+    var o = {}, t, names = [], params = [], i, fx, m;
     o.id = l.id; o.index = l.index; o.name = l.name; o.match = l.matchName;
     o.enabled = l.enabled; o.locked = l.locked; o.shy = l.shy; o.solo = LIVE.tryGet(function () { return l.solo; });
     o.selected = l.selected; o.comment = l.comment;
@@ -68,8 +80,14 @@ LIVE.layer = function (l) {
         o.posExpr = LIVE.tryGet(function () { return t.property("ADBE Position").expression; });
     }
     fx = LIVE.tryGet(function () { return l.property("ADBE Effect Parade"); });
-    if (fx && typeof fx !== "string") { for (i = 1; i <= fx.numProperties; i++) { names.push(fx.property(i).matchName); } }
+    if (fx && typeof fx !== "string") {
+        for (i = 1; i <= fx.numProperties; i++) {
+            names.push(fx.property(i).matchName);
+            params.push(LIVE.tryGet((function (e) { return function () { return LIVE.params(e, 1); }; })(fx.property(i))));
+        }
+    }
     o.effects = names;
+    o.effectParams = params;
     m = LIVE.tryGet(function () { return l.property("ADBE Mask Parade"); });
     o.masks = (m && typeof m !== "string") ? m.numProperties : 0;
     return o;
