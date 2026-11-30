@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+#
+# CodeRabbit configuration for after-effects-plugin, after photoshop-plugin's. It adds to the
+# organization's central CodeRabbit configuration: with inheritance on, lists are combined and a
+# value set here wins over the central one. Keep here only what is specific to this repository;
+# AGENTS.md holds its rules.
+#
+# Which copy of this file a review reads: for a pull request from a branch of this repository,
+# opened by an organization member or a collaborator with write access, the one on the pull
+# request branch; for any other pull request, forks included, the one on its base commit. A
+# branch created before a change picks it up once it includes that change.
+#
+# To see the settings in force and where each comes from, comment
+# "@coderabbitai configuration" on any pull request.
+
+inheritance: true
+
+reviews:
+  profile: assertive
+  path_instructions:
+    - path: "panel/**/*.{js,html}"
+      instructions: >-
+        CEP panel for After Effects. adapter.js is the only file that touches CEP and Node. Flag an
+        https request without rejectUnauthorized: true, any innerHTML or eval, a Scenario key or
+        token that could reach a log, an error message or the page, and a paid request without a
+        price check first. Sentences a person reads belong in panel/core/texts.js. A change to a
+        shipped file under panel/ (not panel/test/ or panel/build.py) breaks the panel's signature:
+        the pull request must say it was signed again or that the maintainers will sign it.
+    - path: "host/src/**/*.jsx"
+      instructions: >-
+        ExtendScript bridge, joined by host/build.py into one file that runs inside After Effects.
+        Flag syntax or built-ins ExtendScript lacks (let, const, arrow functions, template strings,
+        Array.prototype.map and the like). A changing tool opens exactly one undo group named
+        "Scenario agent: <action>", needs the agent switch when an agent calls, and is taken back
+        by one Edit > Undo on failure. Nothing outside 95_test.jsx may save, close, open or create
+        a project, or quit After Effects.
+    - path: "server/**/*.py"
+      instructions: >-
+        Local MCP server. catalog.py is the single source of the tool contract: shared/catalog.json,
+        docs/MCP.md and the generated lists of shared/errors.json come from it and are never edited
+        by hand. A tool checks paths and files before sending any job and answers within its call
+        limit. Tests use temporary folders, never the real home folder or the real mailbox. The
+        server holds no Scenario credential.
+    - path: "installer/**"
+      instructions: >-
+        Installers and their tests. The installer writes only under the person's home folder,
+        never uses sudo and never touches the keychain. Tests run copies of the scripts in which
+        security, pgrep and curl are stand-ins and the search for agent clients is cut to a
+        scratch home: flag any test that could reach the real keychain, process list, downloads
+        or agent clients.
+    - path: "{README.md,AGENTS.md,PRIVACY.md,SECURITY.md,docs/USER_GUIDE.md,docs/KNOWN_LIMITATIONS.md,docs/CLAIMS.md}"
+      instructions: >-
+        Every checkable fact carries a claim id with its row in docs/CLAIMS.md, labeled "verified
+        live", "tested offline" or "not tested"; flag a claim stronger than its evidence. No long
+        dashes, machine paths, email addresses or personal names.
+    - path: "{RELEASING.md,CHANGELOG.md,release-please-config.json,.release-please-manifest.json,.github/workflows/**}"
+      instructions: >-
+        Release and CI files. release-please edits no version in the sources: flag a file that
+        holds the version and is missing from the version checks of ci.yml and release-please.yml,
+        and release steps that no longer match tools/package.py or AGENTS.md. Every action is
+        pinned to a full commit SHA. The jobs pr-title, commits and ci-ok are required checks and
+        keep their names.

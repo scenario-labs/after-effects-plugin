@@ -38,7 +38,10 @@ Instructions for anyone, person or AI agent, who changes this code. Read [README
     tools/                package.py, claims.py, sign_panel.py, public_check.py (nothing out of place in a public
                           repository), commitlint/ (the commit message check, for CI and contributors)
     .github/              issue forms, the pull request template, dependency updates and the workflows
-                          (CI, commit and title checks, links, Scorecard)
+                          (CI, commit and title checks, links, Scorecard, release-please, public changelog,
+                          the Plugins project board)
+    .agents/skills/       the pull request skills shared by Scenario's repositories (pr-summary, pr-squash-message,
+                          pr-handle-comments), linked from .claude/skills/; copies, kept identical across repositories
     tests/live/           the live test driver (live.py and its scripts: dump.jsx, fixture.jsx, undo.jsx, panelcall.jsx); it runs against the real After Effects,
                           so only on the owner's word; its records go to evidence/live/, outside this repository
     docs/                 USER_GUIDE.md, MCP.md (generated), CLAIMS.md, KNOWN_LIMITATIONS.md
@@ -68,7 +71,7 @@ Counts on 2026-11-26: bridge 231, server 431, panel 634, installer 145. The inst
 
 Three checks run beside the suites, each from the repository root: `cd server && uv run python -m scenario_after_effects.gen --check` (generated files up to date), `python3 tools/claims.py --check` (the claims table) and `python3 tools/public_check.py` (no machine path, email address, private pointer or em dash in a tracked file). CI (`.github/workflows/ci.yml`) runs the four suites and the three checks on macOS for every push and pull request; it builds the bridge first, since `host/dist/` is not in the repository and the installer suite needs it.
 
-The repository is public: no machine paths, personal or customer names, email addresses, internal decision numbers or secrets, in code, documents, commit messages or pull requests. Pull requests are squash-merged, so a pull request title is a Conventional Commit with a scope from `tools/commitlint/commitlint.config.mjs` (for example `fix(panel): keep the button in view on short panels`), and CI checks the title and every commit message. [CONTRIBUTING.md](CONTRIBUTING.md) has the rest.
+The repository is public: no machine paths, personal or customer names, email addresses, internal decision numbers or secrets, in code, documents, commit messages or pull requests. Pull requests are squash-merged, so a pull request title is a Conventional Commit with a scope from `tools/commitlint/commitlint.config.mjs` (for example `fix(panel): keep the button in view on short panels`), and CI checks the title and every commit message. [CONTRIBUTING.md](CONTRIBUTING.md) has the rest. The shared skills under `.agents/skills/` write a pull request's description, its squash message and the answers to its review comments; their commitlint here is `tools/commitlint/node_modules/.bin/commitlint --config tools/commitlint/commitlint.config.mjs`.
 
 ## The bridge and the fault build
 
@@ -88,6 +91,8 @@ The bridge runs only as the copy in After Effects' Startup scripts folder, polls
 ## Packaging a release
 
 `python3 tools/package.py` builds `dist/Scenario for After Effects <version>/`: the installers and uninstallers, the built bridge, the panel without its tests, the server's sources with its project and lock files, the installer's Python helper, and the documents. It writes `SHA256SUMS.txt` (the SHA-256 of every payload file and of both uninstallers), writes the panel's hash and the list's own SHA-256 into the installers, and writes `RELEASE.json` (name, version, the panel's hash, the list's hash, `signed`). It also makes a reproducible `.zip` of the folder and writes its SHA-256 beside it as `<name>.zip.sha256`; it prints that line, to publish apart from the download. A previous build, folder, zip and `.sha256`, goes to `dist/archive/`. `python3 tools/package.py --check` builds in a temporary folder, compares the folder and the zip with `dist/`, checks the release's `SHA256SUMS.txt` against its files, and writes nothing there. The panel's signature is not kept in the sources: `panel/META-INF/` and `panel/mimetype` are ignored by git, so a change to the panel never waits for a signature, and a build from the sources is unsigned (the package step says so and records `"signed": false`) [C54, C305]. A release is signed when it is built, by a maintainer, with `python3 tools/sign_panel.py` (see Rules), which uses Adobe's ZXPSignCmd 4.1.3 and a self-signed certificate; the certificate, its password and the tool are never in the repository [C364]. Once signed, any change to a shipped file under `panel/` (other than `panel/test/` and `panel/build.py`) breaks the signature, and `tools/package.py` refuses to build until the panel is signed again. Order for a signed build: `python3 host/build.py`, `python3 panel/build.py`, `python3 tools/sign_panel.py` (the maintainers' step), `python3 tools/package.py`. A download opens on `tools/release/README.md` and holds no developer README, no AGENTS.md and no `docs/archive/` [C365]. Rebuild after any change to the sources or the documents, then run the installer suite again.
+
+A release starts from the release pull request that release-please keeps open; [RELEASING.md](RELEASING.md) has the steps, from setting the version to publishing the draft.
 
 ## Claims
 
