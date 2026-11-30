@@ -238,7 +238,9 @@ function createClient(opts) {
     var browser = pair && pair.session ? pair : null;
     if (!browser && (!pair || !pair.key || !pair.secret)) throw refuse("NotSignedIn", texts.T.no_account);
     // Only a read may name another project than the chosen one: what is paid or priced goes to the chosen project.
-    if (o.project !== undefined && o.project !== null && (method !== "GET" || o.paid || o.priceCheck || !/^[A-Za-z0-9_-]{1,128}$/.test(String(o.project)))) throw refuse("Internal", "Refused before sending: only a read names its own project.");
+    // An id is what the sign-in keeps for a project (account.js: no white space, 512 characters at most); it is
+    // percent-encoded into the query.
+    if (o.project !== undefined && o.project !== null && (method !== "GET" || o.paid || o.priceCheck || typeof o.project !== "string" || !/^\S{1,512}$/.test(o.project))) throw refuse("Internal", "Refused before sending: only a read names its own project.");
     var projectId = browser ? o.project || browser.project_id : null;
     if (browser && !o.unscoped && !projectId) throw refuse("NotSignedIn", "Choose a Scenario project first.");
     var url;

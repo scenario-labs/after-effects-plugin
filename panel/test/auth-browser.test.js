@@ -789,7 +789,13 @@ describe("Sign in with Scenario: jobs keep their own project", () => {
     await assert.rejects(s.client.request("POST", "/generate/custom/model_x", { body: {}, paid: paidMod.PAID_REQUEST, project: "project_A" }), (e) => e.beforeSend === true);
     await assert.rejects(s.client.request("POST", "/assets", { body: { image: "x" }, project: "project_A" }), (e) => e.beforeSend === true);
     await assert.rejects(s.client.request("GET", "/jobs/job_TEST0001", { project: "a b&c=d" }), (e) => e.beforeSend === true);
+    await assert.rejects(s.client.request("GET", "/jobs/job_TEST0001", { project: 7 }), (e) => e.beforeSend === true);
     assert.equal(s.mock.requests.length, before);
+    // any id the sign-in keeps for a project is one a job read can name, percent-encoded
+    await jobsApi.getJob(jobsApi.forRow(s.client, { scenario_project: "project.eu&x=1" }), "job_TEST0001").catch(() => {});
+    const sent = s.mock.to("/v1/jobs/").pop();
+    assert.equal(sent.query.projectId, "project.eu&x=1");
+    assert.equal(sent.search, "?projectId=project.eu%26x%3D1");
   });
 });
 
