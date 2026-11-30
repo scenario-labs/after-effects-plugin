@@ -94,7 +94,11 @@ def fetch():
 
 def run_tool(args, hide=None):
     """Runs ZXPSignCmd; returns its output. `hide` is a text never printed back (the password)."""
-    r = subprocess.run([TOOL, *args], capture_output=True, text=True, timeout=300)
+    try:
+        r = subprocess.run([TOOL, *args], capture_output=True, text=True, timeout=300)
+    except subprocess.TimeoutExpired:
+        # the exception's text holds the whole command, the password included: it is dropped, not chained
+        raise SystemExit("sign: ZXPSignCmd %s did not finish within 300 s" % args[0]) from None
     out = (r.stdout + r.stderr).strip()
     if hide:
         out = out.replace(hide, "<password>")

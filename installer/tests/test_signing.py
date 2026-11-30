@@ -15,6 +15,7 @@ import importlib.util
 import json
 import shutil
 import sys
+import traceback
 from pathlib import Path
 
 import pytest
@@ -238,6 +239,22 @@ def test_the_signing_tool_refuses_a_tool_that_is_not_the_pinned_file_and_never_r
         mod.new_certificate()
     assert "is never replaced" in str(e.value)
     assert (signing / "panel-selfsigned.p12").read_bytes() == b"kept" and not (signing / "password.txt").exists()
+
+
+def test_a_signing_step_that_runs_out_of_time_never_shows_the_password(monkeypatch):
+    spec = importlib.util.spec_from_file_location("sign_panel", PLUGIN / "tools" / "sign_panel.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    secret = "not-a-real-password-0123456789"
+
+    def slow(cmd, **kw):
+        raise mod.subprocess.TimeoutExpired(cmd, kw.get("timeout"))
+
+    monkeypatch.setattr(mod.subprocess, "run", slow)
+    with pytest.raises(SystemExit) as e:
+        mod.run_tool(["-sign", "tree", "panel.zxp", "cert.p12", secret], hide=secret)
+    shown = "".join(traceback.format_exception(e.type, e.value, e.tb))
+    assert "did not finish within 300 s" in str(e.value) and secret not in shown
 
 
 def test_the_certificate_and_the_tool_are_kept_out_of_the_repository():
