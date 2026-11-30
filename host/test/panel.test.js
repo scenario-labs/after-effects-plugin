@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const { FakeHost, signed, HOST_DIR } = require('./fakehost.js');
+const { FakeHost, signed, HOST_DIR, VERSION } = require('./fakehost.js');
 
 const TAG = { schema: '1', assetId: 'asset_abc123456', jobId: 'job_1', modelId: 'model_x', modelName: 'Flux', kind: 'image', createdAt: '2026-11-26T10:00:00Z',
   cuQuoted: 12, cuCharged: '12', parameters: { seed: 7 }, origin: 'agent:someone', pluginVersion: '9.9.9', prompt: 'a red fox' };
@@ -108,7 +108,7 @@ describe('m3 place', () => {
     assert.deepEqual([x.startTime, x.inPoint, x.outPoint], [1, 1, 3]);
     assert.deepEqual(tg(x, 'ADBE Anchor Point')._v, [960, 540, 0]); assert.deepEqual(tg(x, 'ADBE Scale')._v, [100, 100, 100]); assert.deepEqual(tg(x, 'ADBE Position')._v, [960, 540, 0]);
     assert.deepEqual(tagOf(x.comment), { schema: '1', assetId: 'asset_abc123456', jobId: 'job_1', modelId: 'model_x', modelName: 'Flux', prompt: 'a red fox', parameters: { seed: 7 },
-      cuQuoted: '12', cuCharged: '12', createdAt: '2026-11-26T10:00:00Z', kind: 'image', origin: 'person', pluginVersion: '0.1.0' });
+      cuQuoted: '12', cuCharged: '12', createdAt: '2026-11-26T10:00:00Z', kind: 'image', origin: 'person', pluginVersion: VERSION });
     assert.deepEqual(c.layers.filter((l) => l.selected).map((l) => l.id), [plate.id], 'the selection is the person\'s');
     assert.deepEqual(r.result.warnings.map((w) => w.code), []);
     assert.equal(h.history.length, 1); assert.equal(h.history[0].name, 'Scenario: Place image');
@@ -464,12 +464,14 @@ describe('m3 find_tag, busy, and what only the panel can reach', () => {
     assert.deepEqual(h.panel('ping').result.panel, { price_checks_stopped: true });
   });
   test('price checks stopped: a bridge of another version loaded in the same After Effects keeps them stopped', () => {
-    const code = fs.readFileSync(path.join(HOST_DIR, 'dist', 'scenario_after_effects.test.jsx'), 'utf8').replace('var VERSION = "0.1.0"', 'var VERSION = "0.1.1"');
+    const built = fs.readFileSync(path.join(HOST_DIR, 'dist', 'scenario_after_effects.test.jsx'), 'utf8');
+    const code = built.replace('var VERSION = "' + VERSION + '"', 'var VERSION = "99.0.0"');
+    assert.notEqual(code, built);
     for (const stopped of [true, false]) {
       const h = host();
       if (stopped) h.panel('panel_state', { price_checks_stopped: true });
       vm.runInContext(code, h.context); h.api = vm.runInContext('this.__scenarioAE', h.context);
-      assert.equal(h.api.version, '0.1.1');
+      assert.equal(h.api.version, '99.0.0');
       assert.deepEqual(h.panel('ping').result.panel, { price_checks_stopped: stopped });
     }
   });

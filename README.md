@@ -1,6 +1,6 @@
 # Scenario for After Effects
 
-Version 0.1.0, not released. Brings Scenario's generated images, video, audio and 3D models into the After Effects project you have open: for you through a docked panel, for an AI agent through a local MCP server that lands what the agent generated with hosted Scenario MCP [C3]. Every change is one Edit > Undo step, and the plugin never saves, closes or opens a project [C8]. After Effects 27.0, macOS first [C20].
+Version 0.1.0, not released. Brings Scenario's generated images, video, audio and 3D models into the After Effects project you have open: for you through a docked panel, for an AI agent through a local MCP server that lands what the agent generated with hosted Scenario MCP [C3]. Every change is one Edit > Undo step, and the plugin never saves, closes or opens a project [C8]. After Effects 27.0, macOS first [C20]. <!-- x-release-please-version -->
 
 ## State
 
@@ -10,7 +10,7 @@ Version 0.1.0, not released. Brings Scenario's generated images, video, audio an
 
 ## Install
 
-Download the zip from [after-effects.scenario.com/download/latest](https://after-effects.scenario.com/download/latest) [C401] or from the [releases page](https://github.com/scenario-labs/after-effects-plugin/releases), where GitHub names it `Scenario.for.After.Effects.0.1.0.zip` (GitHub stores no spaces in file names: rename it to `Scenario for After Effects 0.1.0.zip`) [C400]. Compare `shasum -a 256 "Scenario for After Effects 0.1.0.zip"` with the value published beside the download, the line of its `.zip.sha256`, unzip it, then run `bash "Scenario for After Effects 0.1.0/Install Scenario for After Effects.command"` with After Effects quit [C246] [C2]. The full steps, and what to do when Window > Extensions has no Scenario entry, are in the [user guide](docs/USER_GUIDE.md). The installer copy in `installer/` refuses to run: build the release first (below) [C31]. `dist/` holds the packaged release built by `tools/package.py`; a `dist/` built before a change of the sources or the documents is stale until it is built again.
+Download the zip from [after-effects.scenario.com/download/latest](https://after-effects.scenario.com/download/latest) [C401] or from the [releases page](https://github.com/scenario-labs/after-effects-plugin/releases), where GitHub names it `Scenario.for.After.Effects.X.Y.Z.zip`, X.Y.Z being the version (GitHub stores no spaces in file names: rename it to `Scenario for After Effects X.Y.Z.zip`) [C400]. Compare `shasum -a 256 "Scenario for After Effects X.Y.Z.zip"` with the value published beside the download, the line of its `.zip.sha256`, unzip it, then run `bash "Scenario for After Effects X.Y.Z/Install Scenario for After Effects.command"` with After Effects quit [C246] [C2]. The full steps, and what to do when Window > Extensions has no Scenario entry, are in the [user guide](docs/USER_GUIDE.md). The installer copy in `installer/` refuses to run: build the release first (below) [C31]. `dist/` holds the packaged release built by `tools/package.py`; a `dist/` built before a change of the sources or the documents is stale until it is built again.
 
 ## Layout
 
@@ -42,7 +42,7 @@ A release is built, signed and attached to its draft by the release workflow onc
     python3 host/build.py               build the bridge
     python3 panel/build.py              copy the shared data into panel/shared/
     python3 tools/sign_panel.py         sign the panel (a release only: the signature is never committed)
-    python3 tools/package.py            build dist/Scenario for After Effects 0.1.0/, its .zip and .zip.sha256
+    python3 tools/package.py            build dist/Scenario for After Effects <version>/, its .zip and .zip.sha256
 
 Signing needs the certificate, its password and Adobe's ZXPSignCmd, never kept in the repository [C364]. Without the signing step the build is unsigned and its panel loads only with CEP debug mode on [C305]. Other commands:
 

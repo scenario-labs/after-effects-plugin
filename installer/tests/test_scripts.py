@@ -35,6 +35,9 @@ NEVER_REACHED = REAL_TOOLS + ("/opt/homebrew/bin", "/usr/local/bin", "$HOME/.cla
 DATA = "Library/Application Support/Scenario/After Effects"
 PANEL = "Library/Application Support/Adobe/CEP/extensions/com.scenario.aftereffects.panel"
 PY_REL = DATA + "/app/server/.venv/bin/python"
+# The version of this build, set by release-please in the release PR (release-please-config.json).
+VERSION = re.search(r'^version = "([^"]+)"$', (PLUGIN / "server" / "pyproject.toml").read_text(encoding="utf-8"), re.M).group(1)
+RELEASE = "Scenario for After Effects " + VERSION
 
 pytestmark = pytest.mark.skipif(sys.platform != "darwin", reason="the macOS scripts")
 
@@ -662,7 +665,7 @@ def test_the_release_lists_every_payload_file_with_its_sha256_and_the_installers
     assert r.returncode == 0
     assert package().verify_list(str(release)) == []
     manifest = json.loads((release / "RELEASE.json").read_text())
-    assert manifest["payload_list_sha256"] == list_sha and manifest["version"] == "0.1.0"
+    assert manifest["payload_list_sha256"] == list_sha and manifest["version"] == VERSION
 
 
 def plugin_copy(tmp_path):
@@ -715,15 +718,15 @@ def test_check_passes_on_a_fresh_build_and_fails_on_a_file_only_in_dist_or_a_cha
     copy, mod = plugin_copy(tmp_path)
     assert mod.main([]) == 0
     said = capsys.readouterr().out
-    dist = copy / "dist" / "Scenario for After Effects 0.1.0"
-    zipped = copy / "dist" / "Scenario for After Effects 0.1.0.zip"
+    dist = copy / "dist" / RELEASE
+    zipped = copy / "dist" / (RELEASE + ".zip")
     zip_sha = hashlib.sha256(zipped.read_bytes()).hexdigest()
-    assert "package: release archive sha256 %s  Scenario for After Effects 0.1.0.zip" % zip_sha in said
-    assert (copy / "dist" / "Scenario for After Effects 0.1.0.zip.sha256").read_text() == "%s  Scenario for After Effects 0.1.0.zip\n" % zip_sha
+    assert "package: release archive sha256 %s  %s.zip" % (zip_sha, RELEASE) in said
+    assert (copy / "dist" / (RELEASE + ".zip.sha256")).read_text() == "%s  %s.zip\n" % (zip_sha, RELEASE)
     with zipfile.ZipFile(zipped) as z:
         names = z.namelist()
-        assert "Scenario for After Effects 0.1.0/payload/VERSION" in names and "Scenario for After Effects 0.1.0/SHA256SUMS.txt" in names
-        assert (z.getinfo("Scenario for After Effects 0.1.0/" + INSTALL.name).external_attr >> 16) & 0o777 == 0o755
+        assert RELEASE + "/payload/VERSION" in names and RELEASE + "/SHA256SUMS.txt" in names
+        assert (z.getinfo(RELEASE + "/" + INSTALL.name).external_attr >> 16) & 0o777 == 0o755
     assert mod.main(["--check"]) == 0
     assert "check passed" in capsys.readouterr().out
     extra = dist / "payload" / "panel" / "extra.js"
@@ -757,7 +760,7 @@ def test_an_unsigned_panel_is_said_and_recorded_in_the_release_manifest(tmp_path
     assert mod.main([]) == 0
     out = capsys.readouterr().out
     assert "package: panel is not signed: it loads only when CEP debug mode is on" in out.splitlines()
-    manifest = json.loads((copy / "dist" / "Scenario for After Effects 0.1.0" / "RELEASE.json").read_text())
+    manifest = json.loads((copy / "dist" / RELEASE / "RELEASE.json").read_text())
     assert manifest["signed"] is False
     assert not (copy / "panel" / "META-INF").exists()
 
@@ -1060,7 +1063,7 @@ def test_an_unsigned_panel_is_said_before_continue_and_after_the_menu_path(tmp_p
         r = run(rel / INSTALL.name, home, "--yes")
         assert r.returncode == 0, r.stderr
         lines = r.stdout.splitlines()
-        assert lines.count(UNSIGNED_BEFORE) == 1 and lines.index(UNSIGNED_BEFORE) < lines.index("Installed: Scenario for After Effects 0.1.0.")
+        assert lines.count(UNSIGNED_BEFORE) == 1 and lines.index(UNSIGNED_BEFORE) < lines.index("Installed: %s." % RELEASE)
         menu = [i for i, l in enumerate(lines) if "Window > Extensions > Scenario." in l]
         assert len(menu) == 1 and lines[menu[0] + 1] == UNSIGNED_AFTER, r.stdout
 
@@ -1160,13 +1163,13 @@ PS_UNINSTALL = PLUGIN / "installer" / "uninstall.ps1"
 
 
 def ps_const(text, name):
-    m = re.search(r"^\$%s = '([^']*)'$" % name, text, re.M)
+    m = re.search(r"^\$%s = '([^']*)'(?:  # x-release-please-version)?$" % name, text, re.M)
     assert m, "no constant %s" % name
     return m.group(1)
 
 
 def sh_const(text, name):
-    m = re.search(r'^%s="([^"]*)"$' % name, text, re.M)
+    m = re.search(r'^%s="([^"]*)"(?:  # x-release-please-version)?$' % name, text, re.M)
     assert m, "no constant %s" % name
     return m.group(1)
 

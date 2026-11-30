@@ -4,8 +4,9 @@ Only the maintainers release: no published release, and no submission to Adobe o
 
 ## What runs by itself
 
-- **The release pull request.** On each push to `main`, `.github/workflows/release-please.yml` keeps one pull request open, titled `chore(release): release after-effects-plugin X.Y.Z`. It adds the release's entry at the top of `CHANGELOG.md`, from the Conventional Commit titles on `main`, and sets `.release-please-manifest.json` to `X.Y.Z`. It changes no other file.
-- **Its version check.** CI fails that pull request while the sources hold another version than `X.Y.Z` (the step "The sources hold the release PR's version" of `.github/workflows/ci.yml`), so `ci-ok` keeps it from being merged.
+- **The release pull request.** On each push to `main`, `.github/workflows/release-please.yml` keeps one pull request open, titled `chore(release): release after-effects-plugin X.Y.Z`. It adds the release's entry at the top of `CHANGELOG.md`, from the Conventional Commit titles on `main`, sets `.release-please-manifest.json` to `X.Y.Z`, and sets `X.Y.Z` in every file listed under `extra-files` in `release-please-config.json`: the sources (`server/pyproject.toml`, `server/src/scenario_after_effects/__init__.py` and `catalog.py`, `panel/build.py`, `panel/CSXS/manifest.xml`, the two installers), the files generated from them (`server/uv.lock`, `shared/catalog.json`, `panel/shared/version.json`, `docs/MCP.md`) and the documents that name the version of this build. Nobody sets the version by hand.
+- **Its version check.** The release pull request runs the four suites and the checks like any other, on the new version. CI also fails it when a source holds another version than `X.Y.Z` (the step "The sources hold the release PR's version" of `.github/workflows/ci.yml`), so `ci-ok` keeps it from being merged: the fix is in `release-please-config.json`, in a pull request to `main`, never on the release branch.
+- **A new file that holds the version.** List it under `extra-files`. A JSON or TOML file takes a path to the value (`"type": "json"` or `"toml"`, with `jsonpath`); any other file takes `"type": "generic"` and a `x-release-please-version` comment at the end of the line, which release-please bumps (only the first version on that line), or `x-release-please-start-version` and `x-release-please-end` comments around lines that cannot carry one, such as a code block. A line that names the version beside another version, or names it twice, writes it `X.Y.Z` instead. A test reads the version from its source (`server/pyproject.toml`, `shared/catalog.json` or the panel's `VERSION`), never writes it out.
 - **The draft.** Merging the release pull request makes release-please create a draft release and its tag `after-effects-plugin-vX.Y.Z` on the merge commit. The job "check the draft release" checks that the tagged sources hold `X.Y.Z` and that the release is a draft of that commit. If it fails, do not publish the draft.
 - **The signed build.** The job "sign and build the release" then waits for a maintainer to approve it (the `release` environment). It fetches ZXPSignCmd 4.1.3 (SHA-256 pinned in `tools/sign_panel.py`), signs and verifies the panel, builds the release with `tools/package.py`, which refuses a panel whose signature does not match, runs the installer suite, builds the handbook as one HTML file, attests the zip and the handbook (GitHub build attestations), and attaches the zip, its `.zip.sha256` and the handbook to the draft. Its summary shows the SHA-256 line to publish.
 - **The site.** Publishing the release runs `.github/workflows/pages.yml`, which publishes after-effects.scenario.com from the newest published release: its page with the version filled in and the release switch on, the handbook built from its documents, and its zip under `/download/`, served only once its SHA-256 and its attestation check. Until then the site offers no download.
@@ -14,20 +15,13 @@ Only the maintainers release: no published release, and no submission to Adobe o
 ## Steps
 
 1. **Choose the version.** The release pull request proposes the next version from the commit types: before 1.0.0, a `feat` raises the minor version and a `fix` the patch version. For another version, merge a pull request whose squash message ends with the footer `Release-As: X.Y.Z`.
-2. **Set the version in the sources**, in a pull request of its own titled `chore(release): set the version to X.Y.Z`:
-   - `server/pyproject.toml`, `server/src/scenario_after_effects/__init__.py`, `server/src/scenario_after_effects/catalog.py`, `panel/build.py`, `panel/CSXS/manifest.xml` (both versions), `installer/Install Scenario for After Effects.command` and `installer/install.ps1`;
-   - then, from the repository root, `(cd server && uv lock && uv run python -m scenario_after_effects.gen)`, `python3 panel/build.py` and `python3 host/build.py`;
-   - the documents and tests that name the old version (`git grep -n -F 'OLD.VERSION'` lists them);
-   - run the four suites and the three checks of `AGENTS.md`.
-
-   Once it is merged, release-please updates its pull request and the version check passes.
-3. **Merge the release pull request.** Read its changelog entry first. release-please rewrites its branch on every push to `main`, so do not edit the entry there: correct the draft release's notes before publishing it (the public changelog is posted from them), and `CHANGELOG.md` in a pull request after the release.
-4. **Approve the signed build.** In the release-please run of the merge commit, approve the job "sign and build the release". When it is done, the draft holds the zip and its `.zip.sha256`; publish the SHA-256 line from the job's summary apart from the download, beside its link.
-5. **Publish the draft** on GitHub, or with `gh release edit after-effects-plugin-vX.Y.Z --draft=false`. Check that the notes appear on www.scenario.com/changelog.
+2. **Merge the release pull request** once its checks pass. Read its changelog entry first. release-please rewrites its branch on every push to `main`, so do not edit the entry there: correct the draft release's notes before publishing it (the public changelog is posted from them), and `CHANGELOG.md` in a pull request after the release.
+3. **Approve the signed build.** In the release-please run of the merge commit, approve the job "sign and build the release". When it is done, the draft holds the zip and its `.zip.sha256`; publish the SHA-256 line from the job's summary apart from the download, beside its link.
+4. **Publish the draft** on GitHub, or with `gh release edit after-effects-plugin-vX.Y.Z --draft=false`. Check that the notes appear on www.scenario.com/changelog.
 
 ## The first release
 
-Nothing is released yet, so `.release-please-manifest.json` holds `0.0.0` and `release-please-config.json` sets `initial-version` to `0.1.0`: the first release pull request proposes 0.1.0, the version the sources already hold, and step 2 has nothing to change. Its changelog entry lists the commits on `main` and goes above the hand-written 0.1.0 sections of `CHANGELOG.md`.
+The first release pull request proposed 0.1.0, from `initial-version` in `release-please-config.json`, the version the sources already held. Its changelog entry went above the hand-written 0.1.0 sections of `CHANGELOG.md`.
 
 ## What it needs
 

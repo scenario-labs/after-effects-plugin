@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_scripts import INSTALL, PANEL, PLUGIN, plugin_copy, ready_home, run, staged  # noqa: E402
+from test_scripts import INSTALL, PANEL, PLUGIN, RELEASE, plugin_copy, ready_home, run, staged  # noqa: E402
 
 pytestmark = pytest.mark.skipif(sys.platform != "darwin", reason="the macOS scripts")
 
@@ -127,7 +127,7 @@ def test_a_signed_panel_is_said_recorded_listed_and_installed_with_its_signature
     out = capsys.readouterr().out.splitlines()
     assert "package: panel is signed (self-signed certificate); After Effects 27.0 on macOS loaded it with debug mode off (2026-11-26)" in out
     assert not [l for l in out if "not signed" in l]
-    release = copy / "dist" / "Scenario for After Effects 0.1.0"
+    release = copy / "dist" / RELEASE
     assert json.loads((release / "RELEASE.json").read_text())["signed"] is True
     listed = [l.split("  ", 1)[1] for l in (release / "SHA256SUMS.txt").read_text().splitlines()]
     assert "payload/panel/META-INF/signatures.xml" in listed and "payload/panel/mimetype" in listed
@@ -292,7 +292,7 @@ def test_a_download_opens_on_its_own_readme_and_holds_no_developer_page_and_no_e
     assert readme != (PLUGIN / "README.md").read_text()
     for heading in ("## Tests", "## Layout", "## State"):
         assert heading not in readme
-    for must in ('shasum -a 256 "Scenario for After Effects 0.1.0.zip"', 'bash "Scenario for After Effects 0.1.0/Install Scenario for After Effects.command"',
+    for must in ('shasum -a 256 "%s.zip"' % RELEASE, 'bash "%s/Install Scenario for After Effects.command"' % RELEASE,
                  "docs/USER_GUIDE.md", "docs/KNOWN_LIMITATIONS.md"):
         assert must in readme
     for doc in ("docs/USER_GUIDE.md", "docs/KNOWN_LIMITATIONS.md", "docs/CLAIMS.md", "docs/MCP.md", "LICENSE", "PRIVACY.md", "SECURITY.md"):

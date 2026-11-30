@@ -10,7 +10,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { createWorld, target, KEY, SECRET, BASIC, PROMPT, answers, flush } = require("./helpers/fakes-controller.js");
+const { createWorld, target, KEY, SECRET, BASIC, PROMPT, VERSION, answers, flush } = require("./helpers/fakes-controller.js");
 const { projectRecord } = require("./helpers/mock-scenario.js");
 const { T } = require("../core/texts.js");
 const sha = require("../core/util/sha256.js");
@@ -100,7 +100,7 @@ const NOT_PAYING = {
     await w.ctl.open("get_help");
   },
   "a bridge answer that names a paid action": async (w) => {
-    w.host.on("ping", { ok: true, result: { version: "0.1.0", scripting_pref: true, generate: true, confirm: true, panel: { price_checks_stopped: false } } });
+    w.host.on("ping", { ok: true, result: { version: VERSION, scripting_pref: true, generate: true, confirm: true, panel: { price_checks_stopped: false } } });
     w.host.on("target", { ok: true, result: Object.assign(target(), { generate: true, approved_cost: "12" }) });
     await w.ctl.refresh();
   },

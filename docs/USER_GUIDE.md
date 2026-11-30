@@ -1,6 +1,6 @@
 # User Guide
 
-Scenario for After Effects 0.1.0, development build, by [Scenario](https://www.scenario.com). Not released.
+Scenario for After Effects 0.1.0, development build, by [Scenario](https://www.scenario.com). Not released. <!-- x-release-please-version -->
 
 Scenario for After Effects brings Scenario's generated images, video, audio and 3D models into the After Effects project you have open. You generate from a panel docked in After Effects: select a layer, type a prompt, see the price, click, and the result lands on that layer as one Edit > Undo step. An AI agent (Claude Code, Codex, Cursor or Claude Desktop) can also work in your project through a local server installed with the plugin: it generates with Scenario MCP and then lands, fits, lights, checks and tags the result in your comp. <!-- C3, C4, C6, C7, C8 -->
 
@@ -48,6 +48,8 @@ Scenario for After Effects brings Scenario's generated images, video, audio and 
 
 ## Install
 
+<!-- x-release-please-start-version -->
+
 1. **Unzip** the download `Scenario for After Effects 0.1.0.zip`.
 2. **Check the download** before you run anything from it. In Terminal, in the folder that holds the zip:
 
@@ -61,6 +63,7 @@ Scenario for After Effects brings Scenario's generated images, video, audio and 
    ```sh
    bash "Scenario for After Effects 0.1.0/Install Scenario for After Effects.command"
    ```
+   <!-- x-release-please-end -->
 
    The installer is not notarized, and whether macOS opens it with a double-click after a download was not tested: run it with `bash` as above. <!-- C2 -->
 
@@ -84,7 +87,7 @@ It does not use sudo, does not change an After Effects preference and writes no 
 
 **The questions.** "Which AI clients should get the entry of this plugin's local server?", then one question per client (Claude Code, Codex, Cursor, Claude Desktop), then, when you picked at least one, "Also add hosted Scenario MCP (it generates, with your own Scenario sign-in in the client)?". Every question defaults to no; answering no to "Continue?" writes nothing. Without questions: `--yes`, with `--clients claude_code,codex,cursor,claude_desktop` and `--hosted`. <!-- C35, C36, C37 -->
 
-**What it does, in order.** While it works it prints a progress line for each download ("Downloading uv 0.13.6 from files.pythonhosted.org ..." and "Installing the local server (Python 3.11.13 from github.com, packages from pypi.org) ..."), and at the end "Installed: Scenario for After Effects 0.1.0." with a "To remove it:" line that gives the uninstaller's command. <!-- C39, C41, C43 -->
+**What it does, in order.** While it works it prints a progress line for each download ("Downloading uv 0.13.6 from files.pythonhosted.org ..." and "Installing the local server (Python 3.11.13 from github.com, packages from pypi.org) ..."), and at the end "Installed: Scenario for After Effects X.Y.Z." (X.Y.Z being the version) with a "To remove it:" line that gives the uninstaller's command. <!-- C39, C41, C43 -->
 
 1. Creates the plugin's folders under `~/Library/Application Support/Scenario/After Effects/`, readable by your account only. It changes the mode only of folders it makes: a folder that was already there, the plugin's or Adobe's, keeps its mode. It never writes through a link, a folder or a file inside its `app/` folder alike: "<path> is a link. This installer does not write through a link." <!-- C38, C300, C354 -->
 2. Downloads `uv` 0.13.6 from files.pythonhosted.org over https with no redirect, checks its SHA-256 against the value written in the installer, and keeps it in `<app>/bin/` (never system-wide). A download with another checksum is not unpacked and stops the install: "The uv download does not have the expected checksum. Nothing from it was kept." Your own `uv`, if you have one, is not used. <!-- C39, C241, C40 -->

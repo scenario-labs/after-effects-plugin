@@ -26,6 +26,27 @@
         { "type": "refactor", "section": "Code Refactoring" },
         { "type": "build", "section": "Build System" },
         { "type": "style", "section": "Styles" }
+      ],
+      "extra-files": [
+        { "type": "toml", "path": "server/pyproject.toml", "jsonpath": "$.project.version" },
+        { "type": "toml", "path": "server/uv.lock", "jsonpath": "$.package[?(@.name.value==='scenario-after-effects')].version" },
+        { "type": "json", "path": "shared/catalog.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "panel/shared/version.json", "jsonpath": "$.version" },
+        { "type": "generic", "path": "server/src/scenario_after_effects/__init__.py" },
+        { "type": "generic", "path": "server/src/scenario_after_effects/catalog.py" },
+        { "type": "generic", "path": "panel/build.py" },
+        { "type": "generic", "path": "panel/CSXS/manifest.xml" },
+        { "type": "generic", "path": "installer/Install Scenario for After Effects.command" },
+        { "type": "generic", "path": "installer/install.ps1" },
+        { "type": "generic", "path": "docs/MCP.md" },
+        { "type": "generic", "path": "README.md" },
+        { "type": "generic", "path": "PRIVACY.md" },
+        { "type": "generic", "path": "SECURITY.md" },
+        { "type": "generic", "path": "THIRD_PARTY_NOTICES.md" },
+        { "type": "generic", "path": "docs/CLAIMS.md" },
+        { "type": "generic", "path": "docs/KNOWN_LIMITATIONS.md" },
+        { "type": "generic", "path": "docs/USER_GUIDE.md" },
+        { "type": "generic", "path": "tools/release/README.md" }
       ]
     }
   }
