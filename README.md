@@ -12,6 +12,14 @@ Version 0.1.0, not released. Brings Scenario's generated images, video, audio an
 
 Download the zip from [after-effects.scenario.com/download/latest](https://after-effects.scenario.com/download/latest) [C401] or from the [releases page](https://github.com/scenario-labs/after-effects-plugin/releases), where GitHub names it `Scenario.for.After.Effects.X.Y.Z.zip`, X.Y.Z being the version (GitHub stores no spaces in file names: rename it to `Scenario for After Effects X.Y.Z.zip`) [C400]. Compare `shasum -a 256 "Scenario for After Effects X.Y.Z.zip"` with the value published beside the download, the line of its `.zip.sha256`, unzip it, then run `bash "Scenario for After Effects X.Y.Z/Install Scenario for After Effects.command"` with After Effects quit [C246] [C2]. The full steps, and what to do when Window > Extensions has no Scenario entry, are in the [user guide](docs/USER_GUIDE.md). The installer copy in `installer/` refuses to run: build the release first (below) [C31]. `dist/` holds the packaged release built by `tools/package.py`; a `dist/` built before a change of the sources or the documents is stale until it is built again.
 
+## Agent skill
+
+`skills/scenario-after-effects/` is the skill for an agent that works in After Effects through this plugin's local server: the connection, the switches, the ten tools, how a call ends, and what to do with no person to ask [C402]. Install it with the skills CLI:
+
+    npx skills add scenario-labs/after-effects-plugin --skill scenario-after-effects
+
+That command was not run; the skills CLI lists the skill from a checkout [C404]. Generating stays with hosted Scenario MCP and Scenario's own skills (`npx skills add scenario-labs/skills`). The plugin's download holds no skill [C158].
+
 ## Layout
 
 | Folder | What it holds |
@@ -23,6 +31,7 @@ Download the zip from [after-effects.scenario.com/download/latest](https://after
 | `installer/` | macOS `.command` and Windows `.ps1` installers and uninstallers, `lib/`, tests |
 | `tools/` | `sign_panel.py` (panel signature), `package.py` (release folder), `claims.py` (claims check), `release/README.md` (the first page of a download) |
 | `docs/` | User guide, MCP reference, claims, known limitations |
+| `skills/` | The published skill, `scenario-after-effects/SKILL.md`, checked by `tools/validate_skills.py` |
 | `site/` | The page for after-effects.scenario.com, with its media; the handbook is built from the docs when the site is published (`tools/handbook/`), and `tools/site_check.py` and `tests/site/` check it |
 | `dist/` | The packaged release, built by `tools/package.py` |
 
@@ -33,7 +42,7 @@ Download the zip from [after-effects.scenario.com/download/latest](https://after
     cd panel && python3 build.py --check && node --test test/*.test.js
     cd server && uv run --locked pytest ../installer/tests -q -p no:cacheprovider
 
-On 2026-11-30: bridge 254, server 451 (15 skipped), panel 654, installer 168 (1 skipped).
+On 2026-12-13: bridge 254, server 451 (15 skipped), panel 654, installer 176 (1 skipped).
 
 ## Release and claims
 
@@ -49,6 +58,8 @@ Signing needs the certificate, its password and Adobe's ZXPSignCmd, never kept i
     python3 tools/package.py --check    build in a temporary folder and compare with dist/
     python3 tools/claims.py --check     the claims table and the documents agree
     python3 tools/claims.py --count     claims per label
+    uv run --no-project --python 3.12 tools/validate_skills.py
+                                        the published skill: the Agent Skills specification and the house rules
 
 ## Documents
 
@@ -56,6 +67,7 @@ Signing needs the certificate, its password and Adobe's ZXPSignCmd, never kept i
 - [MCP reference](docs/MCP.md): the ten tools, generated from `catalog.py`
 - [Known limitations](docs/KNOWN_LIMITATIONS.md) and [claims](docs/CLAIMS.md)
 - [Privacy](PRIVACY.md), [Security](SECURITY.md), [Changelog](CHANGELOG.md)
+- [The scenario-after-effects skill](skills/scenario-after-effects/SKILL.md) for an agent that uses the plugin's tools
 - [Agent instructions](AGENTS.md) for anyone working on this code
 
 ## License
