@@ -34,16 +34,19 @@ Instructions for anyone, person or AI agent, who changes this code. Read [README
     panel/test/           the panel suite (node --test), with a fake Scenario API and a fake bridge
     shared/               catalog.json, errors.json, models.json, scenario-api.json
     installer/            the macOS .command scripts, the Windows .ps1 scripts (never run), lib/scenario_install.py
-    installer/tests/      the installer suite and the claims check's own tests (pytest)
+    installer/tests/      the installer suite, the claims check's own tests and the skills check's (pytest)
     tools/                package.py, claims.py, sign_panel.py, public_check.py (nothing out of place in a public
                           repository), commitlint/ (the commit message check, for CI and contributors), site_check.py,
                           handbook/ (builds the site's handbook from the docs), release/stamp-site.js (fills the page
-                          with the release), site_proxy/ (the Vercel project in front of the site)
+                          with the release), site_proxy/ (the Vercel project in front of the site), validate_skills.py
+                          (the published skills: the Agent Skills specification and the house rules)
     .github/              issue forms, the pull request template, dependency updates and the workflows
                           (CI, commit and title checks, links, Scorecard, release-please, public changelog,
                           the Plugins project board)
     .agents/skills/       the pull request skills shared by Scenario's repositories (pr-summary, pr-squash-message,
                           pr-handle-comments), linked from .claude/skills/; copies, kept identical across repositories
+    skills/               the published skill, scenario-after-effects/SKILL.md: what an agent needs to use the local
+                          server's tools; installed with the skills CLI, in no release (see "The published skill")
     tests/live/           the live test driver (live.py and its scripts: dump.jsx, fixture.jsx, undo.jsx, panelcall.jsx); it runs against the real After Effects,
                           so only on the owner's word; its records go to evidence/live/, outside this repository
     docs/                 USER_GUIDE.md, MCP.md (generated), CLAIMS.md, KNOWN_LIMITATIONS.md
@@ -69,11 +72,11 @@ Run all four before calling a change done, and say the counts. Each line starts 
     (cd panel && python3 build.py --check && node --test test/*.test.js)
     (cd server && uv run --locked pytest ../installer/tests -q -p no:cacheprovider)
 
-Counts on 2026-11-30: bridge 254, server 451 (15 skipped), panel 654, installer 168 (1 skipped). The installer suite's `test_the_table_of_this_build_passes` runs the claims check. The server suite takes about a minute; each server test has a limit of 120 s (`server/tests/conftest.py`), past which that test fails and the run goes on.
+Counts on 2026-12-13: bridge 254, server 451 (15 skipped), panel 654, installer 176 (1 skipped). The installer suite's `test_the_table_of_this_build_passes` runs the claims check. The server suite takes about a minute; each server test has a limit of 120 s (`server/tests/conftest.py`), past which that test fails and the run goes on.
 
 ## Checks, commits and pull requests
 
-Three checks run beside the suites, each from the repository root: `cd server && uv run --locked python -m scenario_after_effects.gen --check` (generated files up to date), `python3 tools/claims.py --check` (the claims table) and `python3 tools/public_check.py` (no machine path, email address, private pointer or em dash in a tracked file). CI (`.github/workflows/ci.yml`) runs the four suites and the three checks on macOS for every push and pull request; it builds the bridge first, since `host/dist/` is not in the repository and the installer suite needs it.
+Three checks run beside the suites, each from the repository root: `cd server && uv run --locked python -m scenario_after_effects.gen --check` (generated files up to date), `python3 tools/claims.py --check` (the claims table) and `python3 tools/public_check.py` (no machine path, email address, private pointer or em dash in a tracked file). CI (`.github/workflows/ci.yml`) runs the four suites and the three checks on macOS for every push and pull request; it builds the bridge first, since `host/dist/` is not in the repository and the installer suite needs it. Its `skills` job runs a fourth check, `uv run --no-project --python 3.12 tools/validate_skills.py` (see "The published skill").
 
 The repository is public: no machine paths, personal or customer names, email addresses, internal decision numbers or secrets, in code, documents, commit messages or pull requests. Pull requests are squash-merged, so a pull request title is a Conventional Commit with a scope from `tools/commitlint/commitlint.config.mjs` (for example `fix(panel): keep the button in view on short panels`), and CI checks the title and every commit message. [CONTRIBUTING.md](CONTRIBUTING.md) has the rest. The shared skills under `.agents/skills/` write a pull request's description, its squash message and the answers to its review comments; their commitlint here is `tools/commitlint/node_modules/.bin/commitlint --config tools/commitlint/commitlint.config.mjs`.
 
@@ -90,7 +93,16 @@ The bridge runs only as the copy in After Effects' Startup scripts folder, polls
 3. Write the server side in `tools.py` (read) or `tools_change.py` (change): check paths and files before any job, send jobs through `calls.py`, answer within the call limit with `still_running` when needed.
 4. Write the bridge side in `host/src/60_tools_read.jsx` or `70_tools_change.jsx`. A changing tool opens one undo group named `Scenario agent: <action>`, needs the first switch when an agent calls, and is taken back by one Edit > Undo on failure.
 5. Add tests on both sides, including a forced failure on the fault build and the refusal with the switch off. `server/tests/test_round2.py::test_every_tool_lists_every_error_its_jobs_can_answer` and the bridge's catalog tests catch a missing error type.
-6. Run the four suites, update the guide's "Agents" section, add the claim rows in `docs/CLAIMS.md`, and add a line to `CHANGELOG.md`.
+6. Run the four suites, update the guide's "Agents" section and the published skill, add the claim rows in `docs/CLAIMS.md`, and add a line to `CHANGELOG.md`.
+
+## The published skill
+
+`skills/scenario-after-effects/SKILL.md` is read by agents that use the plugin, not by people who change it. `npx skills add scenario-labs/after-effects-plugin --skill scenario-after-effects` installs it [C404]; no release holds it [C158].
+
+- **Sources.** Every tool, input, state, error and limit the skill states is in `docs/MCP.md`, `docs/USER_GUIDE.md` or `docs/KNOWN_LIMITATIONS.md`. Generation belongs to hosted Scenario MCP and to the skills of scenario-labs/skills: the skill names them and teaches none of their steps beyond the price check and the download. It teaches no other way into After Effects than the local server's tools.
+- **Format.** Agent Skills (agentskills.io). The frontmatter is `name`, `description` and `license`, nothing else; the description starts "Use when", names when to load the skill and stays under 500 characters; the body opens on an Overview and holds a Quick reference, one worked example run end to end and Common mistakes, with 1000 words as the aim and never past 2500. It names no generative model, and every approval and paid step says what happens with no person to ask.
+- **The check.** `uv run --no-project --python 3.12 tools/validate_skills.py` runs the Agent Skills reference validator, skills-ref, at the commit its header names, then the house rules above [C403]. `python3 tools/validate_skills.py --house` runs the house rules alone. The installer suite holds them too, and checks the skill against `shared/catalog.json` and `shared/errors.json`: the ten tools are named, each input written in a call is an input of that tool, each error type and call state exists [C402]. A tool renamed in the catalog makes that test fail until the skill follows.
+- **No claim ids.** The skill is loaded into an agent's context, where an id is noise. It states nothing that the documents above do not carry with their ids, and the test above holds it to the catalog.
 
 ## The site
 
@@ -115,7 +127,7 @@ Every checkable fact in README.md, AGENTS.md, PRIVACY.md, SECURITY.md, docs/USER
     python3 tools/claims.py --check     exit 0 when the table and the documents agree
     python3 tools/claims.py --count     claims per label
 
-A "tested offline" row names the test file in backticks and the test title in double quotes, found word for word in that file (a Python test by its function name). A "verified live" row must name a file under `evidence/` or `tests/live/`. The records under `evidence/` are kept by the maintainers outside this repository: in a clone without that folder the check takes such a path as named and reads nothing from it. A "not tested" row says in words what was read or not done. Ids C1 to C199 belong to the guide and are all used; C200 to C299 belong to PRIVACY.md and SECURITY.md; new ids of any document continue after the highest (C401 on 2026-11-30). Reuse an id only for the same claim; never renumber. When a test is renamed, run the check: it names every row that lost its evidence.
+A "tested offline" row names the test file in backticks and the test title in double quotes, found word for word in that file (a Python test by its function name). A "verified live" row must name a file under `evidence/` or `tests/live/`. The records under `evidence/` are kept by the maintainers outside this repository: in a clone without that folder the check takes such a path as named and reads nothing from it. A "not tested" row says in words what was read or not done. Ids C1 to C199 belong to the guide and are all used; C200 to C299 belong to PRIVACY.md and SECURITY.md; new ids of any document continue after the highest (C404 on 2026-12-13). The published skill carries no id: it states only what `docs/MCP.md` and the documents above already hold. Reuse an id only for the same claim; never renumber. When a test is renamed, run the check: it names every row that lost its evidence.
 
 ## What agents and people read since round 4
 

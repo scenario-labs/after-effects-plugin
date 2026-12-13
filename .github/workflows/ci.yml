@@ -90,12 +90,31 @@ jobs:
           sys.exit(1 if bad else 0)
           PY
 
+  # The published skills under skills/: the Agent Skills specification, through
+  # its reference validator at the commit tools/validate_skills.py names in its
+  # header, then the house rules of that file. uv reads the header and installs
+  # the validator for this run only; it is in no lock file of the repository.
+  skills:
+    name: skills
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.9"
+          enable-cache: false
+      - name: The published skills follow the Agent Skills specification and the house rules
+        run: uv run --no-project --python 3.12 tools/validate_skills.py
+
   # The one check the main rulesets require from this workflow, so jobs can be
   # added or renamed without touching the rulesets. Do not rename it.
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [test]
+    needs: [test, skills]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
