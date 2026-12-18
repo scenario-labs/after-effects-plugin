@@ -90,12 +90,31 @@ jobs:
           sys.exit(1 if bad else 0)
           PY
 
+  # The shared MCP standard of Scenario plug-ins (scenario-labs/components,
+  # policy/mcp.md) on tests/mcp/tools.json, the snapshot of the server's tools
+  # that server/tests/test_mcp_snapshot.py keeps up to date.
+  mcp-check:
+    name: MCP standard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # components runs on Node 24 or later.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - uses: scenario-labs/components/mcp-check@1a72a6491a76504dedb1f8891a6efb501781aa0b # v0.3.0
+        with:
+          snapshot: tests/mcp/tools.json
+
   # The one check the main rulesets require from this workflow, so jobs can be
   # added or renamed without touching the rulesets. Do not rename it.
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [test]
+    needs: [test, mcp-check]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
