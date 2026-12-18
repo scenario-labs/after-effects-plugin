@@ -49,6 +49,7 @@ Instructions for anyone, person or AI agent, who changes this code. Read [README
     docs/                 USER_GUIDE.md, MCP.md (generated), CLAIMS.md, KNOWN_LIMITATIONS.md
     site/                 the page for after-effects.scenario.com (index.html) and its media; checked by tools/site_check.py
     tests/site/           the site's tests (node --test): the page, the stamp, the handbook builder and the proxy
+    tests/mcp/            tools.json: the server's instructions and tools/list as it sends them, for CI's mcp-check
     dist/                 the packaged release; dist/archive/ keeps earlier builds
 
 ## Single sources of truth
@@ -69,11 +70,13 @@ Run all four before calling a change done, and say the counts. Each line starts 
     (cd panel && python3 build.py --check && node --test test/*.test.js)
     (cd server && uv run --locked pytest ../installer/tests -q -p no:cacheprovider)
 
-Counts on 2026-11-30: bridge 254, server 451 (15 skipped), panel 654, installer 168 (1 skipped). The installer suite's `test_the_table_of_this_build_passes` runs the claims check. The server suite takes about a minute; each server test has a limit of 120 s (`server/tests/conftest.py`), past which that test fails and the run goes on.
+Counts on 2026-12-18: bridge 254, server 456 (15 skipped), panel 654, installer 168 (1 skipped). The installer suite's `test_the_table_of_this_build_passes` runs the claims check. The server suite takes about a minute; each server test has a limit of 120 s (`server/tests/conftest.py`), past which that test fails and the run goes on.
 
 ## Checks, commits and pull requests
 
 Three checks run beside the suites, each from the repository root: `cd server && uv run --locked python -m scenario_after_effects.gen --check` (generated files up to date), `python3 tools/claims.py --check` (the claims table) and `python3 tools/public_check.py` (no machine path, email address, private pointer or em dash in a tracked file). CI (`.github/workflows/ci.yml`) runs the four suites and the three checks on macOS for every push and pull request; it builds the bridge first, since `host/dist/` is not in the repository and the installer suite needs it.
+
+The server meets the shared MCP standard of Scenario plug-ins (`policy/mcp.md` in scenario-labs/components, MCP-1 to MCP-7): a title and the four hints on every tool, a description of at most 2,048 characters with a `Returns:` line and no `Args:` block, every argument described in its `inputSchema` (snake_case, at most 4,500 B per schema), instructions of at most 2,048 characters [C402]. `server/tests/test_mcp_snapshot.py` runs the server over stdio and fails when `tests/mcp/tools.json` differs from its instructions and `tools/list` [C403]; after a change to the catalog, refresh it with `cd server && UPDATE_MCP_SNAPSHOT=1 uv run --locked pytest -q tests/test_mcp_snapshot.py` and commit it. CI's `mcp-check` job runs the standard's check on that file, at the components release pinned by commit [C404]. `tools/list` sends `provenance` as one described object, which keeps `import_result` within 4,500 B; the server checks every field of it, and a refusal names the field [C405].
 
 The repository is public: no machine paths, personal or customer names, email addresses, internal decision numbers or secrets, in code, documents, commit messages or pull requests. Pull requests are squash-merged, so a pull request title is a Conventional Commit with a scope from `tools/commitlint/commitlint.config.mjs` (for example `fix(panel): keep the button in view on short panels`), and CI checks the title and every commit message. [CONTRIBUTING.md](CONTRIBUTING.md) has the rest. The shared skills under `.agents/skills/` write a pull request's description, its squash message and the answers to its review comments; their commitlint here is `tools/commitlint/node_modules/.bin/commitlint --config tools/commitlint/commitlint.config.mjs`.
 
@@ -90,7 +93,7 @@ The bridge runs only as the copy in After Effects' Startup scripts folder, polls
 3. Write the server side in `tools.py` (read) or `tools_change.py` (change): check paths and files before any job, send jobs through `calls.py`, answer within the call limit with `still_running` when needed.
 4. Write the bridge side in `host/src/60_tools_read.jsx` or `70_tools_change.jsx`. A changing tool opens one undo group named `Scenario agent: <action>`, needs the first switch when an agent calls, and is taken back by one Edit > Undo on failure.
 5. Add tests on both sides, including a forced failure on the fault build and the refusal with the switch off. `server/tests/test_round2.py::test_every_tool_lists_every_error_its_jobs_can_answer` and the bridge's catalog tests catch a missing error type.
-6. Run the four suites, update the guide's "Agents" section, add the claim rows in `docs/CLAIMS.md`, and add a line to `CHANGELOG.md`.
+6. Run the four suites, refresh `tests/mcp/tools.json` (above), update the guide's "Agents" section, add the claim rows in `docs/CLAIMS.md`, and add a line to `CHANGELOG.md`.
 
 ## The site
 
@@ -115,7 +118,7 @@ Every checkable fact in README.md, AGENTS.md, PRIVACY.md, SECURITY.md, docs/USER
     python3 tools/claims.py --check     exit 0 when the table and the documents agree
     python3 tools/claims.py --count     claims per label
 
-A "tested offline" row names the test file in backticks and the test title in double quotes, found word for word in that file (a Python test by its function name). A "verified live" row must name a file under `evidence/` or `tests/live/`. The records under `evidence/` are kept by the maintainers outside this repository: in a clone without that folder the check takes such a path as named and reads nothing from it. A "not tested" row says in words what was read or not done. Ids C1 to C199 belong to the guide and are all used; C200 to C299 belong to PRIVACY.md and SECURITY.md; new ids of any document continue after the highest (C401 on 2026-11-30). Reuse an id only for the same claim; never renumber. When a test is renamed, run the check: it names every row that lost its evidence.
+A "tested offline" row names the test file in backticks and the test title in double quotes, found word for word in that file (a Python test by its function name). A "verified live" row must name a file under `evidence/` or `tests/live/`. The records under `evidence/` are kept by the maintainers outside this repository: in a clone without that folder the check takes such a path as named and reads nothing from it. A "not tested" row says in words what was read or not done. Ids C1 to C199 belong to the guide and are all used; C200 to C299 belong to PRIVACY.md and SECURITY.md; new ids of any document continue after the highest (C405 on 2026-12-18). Reuse an id only for the same claim; never renumber. When a test is renamed, run the check: it names every row that lost its evidence.
 
 ## What agents and people read since round 4
 
