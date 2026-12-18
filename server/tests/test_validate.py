@@ -146,7 +146,8 @@ def test_tools_list_meets_the_shared_mcp_standard():
         assert all(re.fullmatch(r"[a-z][a-z0-9_]*", k) and v.get("description") for k, v in schema["properties"].items()), t["name"]
         assert all(len(d) <= 1024 for d in _descriptions(schema)), t["name"]
     hints = {t["name"]: t["annotations"] for t in catalog.TOOLS}
-    assert hints["tag_layer"]["idempotentHint"] is True, "an identical tag changes nothing and leaves no undo step"
+    # with no comp named, a changing tool acts in the comp active when the call starts: a repeat may act in another one
+    assert not any(h["idempotentHint"] for h in hints.values() if not h["readOnlyHint"])
     assert not any(h["openWorldHint"] for h in hints.values()), "no tool reaches the network"
 
 

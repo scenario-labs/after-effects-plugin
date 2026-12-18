@@ -162,7 +162,7 @@
               "boolean",
               "null"
             ],
-            "description": "path is the first frame of an image sequence, alone in its folder.",
+            "description": "video, with fps: path is the first frame of an image sequence, alone in its folder.",
             "default": false
           },
           "comp_id": {
@@ -1342,7 +1342,7 @@
     {
       "annotations": {
         "destructiveHint": true,
-        "idempotentHint": true,
+        "idempotentHint": false,
         "openWorldHint": false,
         "readOnlyHint": false,
         "title": "Tag layer"

@@ -19,7 +19,7 @@ Rules shared by all tools are in `SPEC.md` 3.1 (names, argument groups, targets,
 | `swap_placeholder` | change | 180 s | yes, one undo step | destructiveHint | `probe_file`, `queued`, `apply` | `Scenario agent: Replace placeholder` |
 | `export_frames` | read; capture with `layer_ids` or `layer_names` | 900 s | only with layer isolation: one undo step that leaves nothing visible | none | `queued`, `capture`, `sheet` | `Scenario agent: Capture` |
 | `check_integration` | read; capture with `element_layer_ids` | 900 s | only with layer isolation: one undo step that leaves nothing visible | none | `queued`, `capture`, `gates` | `Scenario agent: Capture` |
-| `tag_layer` | change | 30 s | yes, one undo step | destructiveHint, idempotentHint | `queued`, `apply` | `Scenario agent: Tag layer` |
+| `tag_layer` | change | 30 s | yes, one undo step | destructiveHint | `queued`, `apply` | `Scenario agent: Tag layer` |
 | `read_tags` | read | 60 s | no | readOnlyHint, idempotentHint | `queued`, `read` |  |
 | `wait_for_call` | read | 170 s | no | readOnlyHint, idempotentHint |  |  |
 
@@ -134,7 +134,7 @@ Returns: outcome, changed, undo_name, comp_id, layer_ids, item_ids, placed, item
 | `alpha` | `straight` \| `premultiplied` |  | `"straight"` | How to read the alpha of an image or video. |
 | `matte_color` | list of number (0 to 1) (3 to 3) |  |  | premultiplied only: matte color, R, G, B in 0 to 1. |
 | `fps` | number (1 to 240) |  |  | video: the frame rate it was made at; conformed when the file differs. |
-| `sequence` | boolean |  | `false` | path is the first frame of an image sequence, alone in its folder. |
+| `sequence` | boolean |  | `false` | video, with fps: path is the first frame of an image sequence, alone in its folder. |
 | `comp_id` | integer (1 to ) |  |  | Comp id, from scenario_status or an earlier result. Default: the active comp. |
 | `comp_name` | string |  |  | Exact comp name; two comps with that name give AmbiguousName. |
 | `project_token` | string |  |  | project.token of scenario_status: the call then works only in that project, else ProjectChanged. Without it, a changing tool reads the token when the call starts. |

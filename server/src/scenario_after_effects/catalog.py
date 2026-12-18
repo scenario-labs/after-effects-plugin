@@ -389,7 +389,7 @@ TOOLS = [
             "alpha": _str("How to read the alpha of an image or video.", enum=["straight", "premultiplied"], default="straight"),
             "matte_color": _arr({"type": "number", "minimum": 0, "maximum": 1}, "premultiplied only: matte color, R, G, B in 0 to 1.", 3, 3),
             "fps": _num("video: the frame rate it was made at; conformed when the file differs.", 1, 240),
-            "sequence": _bool("path is the first frame of an image sequence, alone in its folder.", False),
+            "sequence": _bool("video, with fps: path is the first frame of an image sequence, alone in its folder.", False),
             **COMP,
             "place": _bool("false imports into the project only. true with no comp named and none active: NoActiveComp. hdri is "
                            "imported only.", True),
@@ -652,7 +652,7 @@ TOOLS = [
         output={**CHANGE_OUT, "tag": "The tag as written, without prompt and negativePrompt (you have them)."},
         side_effects="Changes the comment of the layer and/or item, one undo step. The comp is looked up only when a layer is named.",
         errors=["SwitchOff"] + TARGET_ERRORS + ITEM_ERRORS + ["CommentFull"],
-        annotations=dict(CHANGING, idempotentHint=True)),         # the same tag again changes nothing and leaves no undo step
+        annotations=CHANGING),
     _tool(
         "read_tags", "read", "Read tags",
         "List the Scenario layers and items (those whose tag has an asset id or a job id) of one comp or of the whole project, with the model "

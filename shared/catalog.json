@@ -720,7 +720,7 @@
           },
           "sequence": {
             "type": "boolean",
-            "description": "path is the first frame of an image sequence, alone in its folder.",
+            "description": "video, with fps: path is the first frame of an image sequence, alone in its folder.",
             "default": false
           },
           "comp_id": {
@@ -1874,7 +1874,7 @@
               "boolean",
               "null"
             ],
-            "description": "path is the first frame of an image sequence, alone in its folder.",
+            "description": "video, with fps: path is the first frame of an image sequence, alone in its folder.",
             "default": false
           },
           "comp_id": {
@@ -2238,7 +2238,7 @@
               "boolean",
               "null"
             ],
-            "description": "path is the first frame of an image sequence, alone in its folder.",
+            "description": "video, with fps: path is the first frame of an image sequence, alone in its folder.",
             "default": false
           },
           "comp_id": {
@@ -5371,7 +5371,7 @@
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
-        "idempotentHint": true,
+        "idempotentHint": false,
         "openWorldHint": false,
         "title": "Tag layer"
       },
