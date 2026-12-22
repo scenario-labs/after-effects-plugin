@@ -17,7 +17,8 @@ MCP_MD = PLUGIN / "docs" / "MCP.md"
 PACKAGE_ERRORS = Path(__file__).resolve().parent / "errors.json"    # the copy the installed server reads
 
 MAX_TOOLS_LIST = 40000        # characters of tools/list (PS SPEC 7.1)
-MAX_DESCRIPTION = 2500
+MAX_DESCRIPTION = 2048        # characters of a description: the shared MCP standard (MCP-3), Claude Code's cut
+HINTS = ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"]     # every tool sets all four (MCP-2)
 
 # Errors only the bridge sees on a job file; the agent gets another type (shared/errors.json says which).
 BRIDGE_ONLY = ["Expired", "BadJson"]
@@ -166,7 +167,10 @@ def mcp_md(errors):
     L.append("Rules shared by all tools are in `SPEC.md` 3.1 (names, argument groups, targets, times, results, errors), 2.3 (calls, "
              "the %d s answer, time limits, call states) and 2.5 (the switches and the three classes). `null` means omitted: every "
              "optional input accepts it. An argument that does not apply is refused, unless its value equals its default (it then "
-             "changes nothing). No output field is required." % catalog.CALL_ANSWER_S)
+             "changes nothing). No output field is required. Each tool sets all four hints; a hint the table below does not name is "
+             "false. `tools/list` sends `provenance` as one described object, to keep each input schema within the 4,500 B of "
+             "Scenario's MCP standard; the server checks it against the fields listed here, and a refusal names the field."
+             % catalog.CALL_ANSWER_S)
     L.append("")
     L.append("## Server instructions (sent at initialize)")
     L.append("")
@@ -174,11 +178,11 @@ def mcp_md(errors):
     L.append("")
     L.append("## Tools")
     L.append("")
-    L.append("| Tool | Class (at most) | Time limit of the call | Changes the project | Hints | Stages | Edit > Undo names |")
+    L.append("| Tool | Class (at most) | Time limit of the call | Changes the project | Hints that are true | Stages | Edit > Undo names |")
     L.append("|---|---|---|---|---|---|---|")
     for t in catalog.TOOLS:
         a = t["annotations"]
-        hint = "readOnlyHint" if a["readOnlyHint"] else ("destructiveHint" if a["destructiveHint"] else "neither")
+        hint = ", ".join(h for h in HINTS if a[h]) or "none"
         L.append("| `%s` | %s | %d s | %s | %s | %s | %s |" % (
             t["name"], class_text(t), t["time_limit_s"], changes_text(t), hint, ", ".join("`%s`" % x for x in t["stages"]),
             ", ".join("`Scenario agent: %s`" % x for x in t["undo"])))
@@ -218,13 +222,13 @@ def mcp_md(errors):
         L.append("")
         L.append(t["description"])
         L.append("")
-        props = t["inputSchema"]["properties"]
+        props = t["checked_schema"]["properties"]
         if props:
             L.append("**Inputs**")
             L.append("")
             L.append("| Name | Type | Required | Default | Meaning |")
             L.append("|---|---|---|---|---|")
-            L += rows(props, t["inputSchema"].get("required", []))
+            L += rows(props, t["checked_schema"].get("required", []))
             L.append("")
             for group in t["groups"]:
                 L.append(group_text(group))
