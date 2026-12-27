@@ -6,11 +6,13 @@
 // What each port may reach is fixed here, whatever the caller asks:
 //   files    names inside <data>/panel/, never a link, never a path with a separator the name rule does not allow;
 //   store    one keychain service; the secret goes on standard input, never in an argument list;
-//   net      fetch reaches the API host only, with no redirect; download reaches the origins of scenario-api.json only,
-//            https only, no credential header, one redirect at most and only to the same host;
+//   net      fetch reaches the API host and the identity provider of scenario-api.json only, with no redirect; download
+//            reaches the origins of scenario-api.json only, https only, no credential header, one redirect at most and only
+//            to the same host;
 //   host     one text is ever given to evalScript: the panelCall line of SPEC 2.4, built from two ASCII string literals;
 //   tool     the installed interpreter by its absolute path, a fixed argument list, shell false, an allow-listed environment;
-//   open     https links to the scenario.com hosts of scenario-api.json only.
+//   open     https links to the scenario.com hosts of scenario-api.json only; openPage, the sign-in page the identity
+//            provider named: https, no user name or password in it.
 // Nothing here listens to a CEP event, a file, a folder or a port (SPEC 5.4, One path).
 
 (function () {
@@ -59,6 +61,7 @@
     var root = env.dataRoot || (windows ? path.join(appData, "Scenario", "After Effects") : path.join(home, "Library", "Application Support", "Scenario", "After Effects"));
     var DIR = { panel: path.join(root, "panel"), work: path.join(root, "work"), imports: path.join(root, "imports"), clients: path.join(root, "clients"), app: path.join(root, "app") };
     var apiHost = new URL(API.base_url).host.toLowerCase();
+    var issuerHost = new URL(API.oauth.issuer).host.toLowerCase();
 
     // ---- small file helpers. Every path is made here from a checked name; a link is never followed.
 
@@ -345,7 +348,8 @@
       };
     }
 
-    // fetch(url, init) for the API host only. A redirect is an error. Resolves { status, headers: {get}, text() }.
+    // fetch(url, init) for the API host and the identity provider only. A redirect is an error. Resolves
+    // { status, headers: {get}, text() }.
     function fetch(url, init) {
       init = init || {};
       return new Promise(function (resolve, reject) {
@@ -356,8 +360,9 @@
           reject(fail("Internal", "Not a URL."));
           return;
         }
-        if (u.protocol !== "https:" || u.host.toLowerCase() !== apiHost || u.username || u.password) {
-          reject(fail("Internal", "This panel talks to Scenario's API host only."));
+        var h = u.host.toLowerCase();
+        if (u.protocol !== "https:" || (h !== apiHost && h !== issuerHost) || u.username || u.password) {
+          reject(fail("Internal", "This panel talks to Scenario's API host and sign-in only."));
           return;
         }
         var body = init.body === undefined || init.body === null ? null : Buf.from(String(init.body), "utf8");
@@ -855,6 +860,23 @@
       return (await run("/usr/bin/open", [u.toString()], {})).code === 0;
     }
 
+    // The sign-in page of a browser sign-in, as the identity provider named it (core/auth/oauth.js checks it is https).
+    async function openPage(url) {
+      var u;
+      try {
+        u = new URL(String(url));
+      } catch (e) {
+        return false;
+      }
+      if (u.protocol !== "https:" || u.username || u.password) return false;
+      if (win.cep && win.cep.util && typeof win.cep.util.openURLInDefaultBrowser === "function") {
+        win.cep.util.openURLInDefaultBrowser(u.toString());
+        return true;
+      }
+      if (windows) return false;
+      return (await run("/usr/bin/open", [u.toString()], {})).code === 0;
+    }
+
     async function clients() {
       var out = [];
       if (!isDir(DIR.clients)) return out;
@@ -895,6 +917,7 @@
       fs: fsPort,
       path: { join: path.join, dirname: path.dirname },
       open: open,
+      openPage: openPage,
       copy: copy,
       clients: clients,
       random: {

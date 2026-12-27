@@ -23,10 +23,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.9"
           python-version: "3.11"
@@ -90,6 +90,25 @@ jobs:
           sys.exit(1 if bad else 0)
           PY
 
+  # The shared MCP standard of Scenario plug-ins (scenario-labs/components,
+  # policy/mcp.md) on tests/mcp/tools.json, the snapshot of the server's tools
+  # that server/tests/test_mcp_snapshot.py keeps up to date.
+  mcp-check:
+    name: MCP standard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # components runs on Node 24 or later.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - uses: scenario-labs/components/mcp-check@1a72a6491a76504dedb1f8891a6efb501781aa0b # v0.3.0
+        with:
+          snapshot: tests/mcp/tools.json
+
   # The published skills under skills/: the Agent Skills specification, through
   # its reference validator at the commit tools/validate_skills.py names in its
   # header, then the house rules of that file. uv reads the header and installs
@@ -102,7 +121,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.9"
           enable-cache: false
@@ -114,7 +133,7 @@ jobs:
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [test, skills]
+    needs: [test, mcp-check, skills]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

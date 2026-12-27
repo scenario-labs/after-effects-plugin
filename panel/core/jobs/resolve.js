@@ -57,9 +57,10 @@ function createResolver(o) {
     return new Date(ms === undefined ? now() : ms).toISOString();
   }
 
-  async function promptText(id) {
+  // rec: the row the look-up is for; its requests name its own Scenario project (jobs-api.js forRow).
+  async function promptText(rec, id) {
     if (Object.prototype.hasOwnProperty.call(texts, id)) return texts[id];
-    var t = await jobsApi.getText(o.client, id);
+    var t = await jobsApi.getText(jobsApi.forRow(o.client, rec), id);
     texts[id] = t;
     return t;
   }
@@ -82,7 +83,7 @@ function createResolver(o) {
     if (typeof got !== "string") return false;
     if (hashOf(got) === rec.prompt_sha256) return true;
     if (!assetsMod.validAssetId(got)) return false;
-    var t = await promptText(got);
+    var t = await promptText(rec, got);
     return !!t && t.full && hashOf(t.text) === rec.prompt_sha256;
   }
 
@@ -109,7 +110,7 @@ function createResolver(o) {
     var pages = 0;
     var rows = [];
     do {
-      var page = await jobsApi.listJobs(o.client, { created_after: iso(from), page_token: token, page_size: CFG.page_size });
+      var page = await jobsApi.listJobs(jobsApi.forRow(o.client, rec), { created_after: iso(from), page_token: token, page_size: CFG.page_size });
       pages++;
       for (var i = 0; i < page.jobs.length; i++) rows.push(page.jobs[i]);
       token = page.next;
@@ -141,7 +142,7 @@ function createResolver(o) {
       }
       try {
         if (rec.job_id) {
-          var read = await jobsApi.getJob(o.client, rec.job_id, o.blockedTexts);
+          var read = await jobsApi.getJob(jobsApi.forRow(o.client, rec), rec.job_id, o.blockedTexts);
           out.candidates.push(candidate(read, true, "job id"));
           out.complete = true;
         } else {

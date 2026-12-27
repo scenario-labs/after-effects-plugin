@@ -24,6 +24,7 @@ const controllerMod = require("../../core/controller.js");
 const accountMod = require("../../core/auth/account.js");
 const clientMod = require("../../core/scenario/client.js");
 const { createMockScenario, answers, projectRecord, fakeStore } = require("./mock-scenario.js");
+const { installOAuth } = require("./mock-oauth.js");
 const { createClock, createRandom, createDataFolder, createFiles, createNet, flush, HEAD, fileOf } = require("./fakes-jobs.js");
 
 const KEY = "api_TESTKEY0000";
@@ -34,6 +35,11 @@ const PROMPT = "a lighthouse at dusk, TESTPROMPT0001";
 const PROJECT_PATH = "/Users/test/Projects/spot.aep";
 const VERSION = controllerMod.VERSION;
 const DRY = "?dryRun=true";
+
+// A price check's query: the flag alone, or with the project of a browser sign-in after it.
+function isDry(r) {
+  return r.search === DRY || /^\?dryRun=true&projectId=[^&]+$/.test(r.search);
+}
 
 // A PNG of the given size in pixels and in bytes (header and IHDR only).
 function png(width, height, length = 64) {
@@ -162,9 +168,9 @@ function createWorld(opts = {}) {
     if (!list.length) return undefined;
     return list.length > 1 ? list.shift() : list[0];
   }
-  mock.setFallback((r) => {
+  const fallback = (r) => {
     if (r.method === "POST" && /^\/v1\/generate\//i.test(r.path)) {
-      if (r.search === DRY) {
+      if (isDry(r)) {
         for (const fn of scen.beforePrice) fn(r);
         const a = take(scen.prices);
         const v = typeof a === "function" ? a(r) : a;
@@ -189,7 +195,11 @@ function createWorld(opts = {}) {
     m = /^\/v1\/assets\/(asset_[A-Za-z0-9_-]+)$/.exec(r.path);
     if (r.method === "GET" && m) return answers.asset(m[1]);
     return undefined;
-  });
+  };
+  mock.setFallback(fallback);
+  // Sign in with Scenario (opts.oauth: mock-oauth.js options): the identity provider on the same fake.
+  const idp = opts.oauth ? installOAuth(mock, Object.assign({ then: fallback }, opts.oauth)) : null;
+  const pages = [];
 
   // The work folder and the encoder.
   const work = { made: [], removed: [], swept: [], files: new Map(), seq: 0 };
@@ -276,6 +286,14 @@ function createWorld(opts = {}) {
     log: (t) => logs.push(t),
     clients: async () => clientsSeen.list
   };
+  if (idp) {
+    ports.oauthTarget = idp.target;
+    ports.oauthSleep = async () => {};
+    ports.openPage = async (url) => {
+      pages.push(url);
+      return true;
+    };
+  }
 
   if (opts.signedIn !== false) {
     data.files.set("account.json", JSON.stringify({ v: 1, key_hash: KEY_HASH }));
@@ -302,11 +320,13 @@ function createWorld(opts = {}) {
     logs,
     clientsSeen,
     signals,
+    idp,
+    pages,
     ports,
     flush,
     // Paid requests: every POST to /generate that is not the price check.
-    paid: () => mock.requests.filter((r) => r.method === "POST" && /^\/v1\/generate\//i.test(r.path) && r.search !== DRY),
-    priceChecks: () => mock.requests.filter((r) => r.method === "POST" && /^\/v1\/generate\//i.test(r.path) && r.search === DRY),
+    paid: () => mock.requests.filter((r) => r.method === "POST" && /^\/v1\/generate\//i.test(r.path) && !isDry(r)),
+    priceChecks: () => mock.requests.filter((r) => r.method === "POST" && /^\/v1\/generate\//i.test(r.path) && isDry(r)),
     uploads: () => mock.requests.filter((r) => r.method === "POST" && r.path === "/v1/assets"),
     // The ledger rows as written on disk (the fake data folder).
     disk() {

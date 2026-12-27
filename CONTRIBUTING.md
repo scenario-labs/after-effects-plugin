@@ -38,7 +38,7 @@ Two things CI cannot do for you:
 - Write the pull request title as a Conventional Commit people can read: release-please turns the titles into the changelog. Do not edit version fields or the generated part of `CHANGELOG.md` ([RELEASING.md](RELEASING.md)).
 - Keep one concern per pull request and fill the template briefly: the checks you ran with their counts, any action needed after merge and any known gap. Tick only what you ran.
 - Say how each claim was checked, as the docs do (*verified live*, *tested offline* or *not tested*), and add or update its row in `docs/CLAIMS.md`.
-- Never edit `docs/MCP.md` or `shared/catalog.json` by hand: they are generated from `server/src/scenario_after_effects/catalog.py`.
+- Never edit `docs/MCP.md` or `shared/catalog.json` by hand: they are generated from `server/src/scenario_after_effects/catalog.py`. After a change to the catalog, also refresh `tests/mcp/tools.json`, the snapshot of the server's tools that CI checks against Scenario's MCP standard: `cd server && UPDATE_MCP_SNAPSHOT=1 uv run --locked pytest -q tests/test_mcp_snapshot.py`.
 - Show panel changes with before/after screenshots, attached to the pull request rather than committed.
 - The repository is public: no machine paths, personal or customer names, email addresses, secrets or em dashes. `python3 tools/public_check.py` checks what it can.
 
