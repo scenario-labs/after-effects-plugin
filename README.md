@@ -14,11 +14,11 @@ Download the zip from [after-effects.scenario.com/download/latest](https://after
 
 ## Agent skill
 
-`skills/scenario-after-effects/` is the skill for an agent that works in After Effects through this plugin's local server: the connection, the switches, the ten tools, how a call ends, and what to do with no person to ask [C402]. Install it with the skills CLI:
+`skills/scenario-after-effects/` is the skill for an agent that works in After Effects through this plugin's local server: the connection, the switches, the ten tools, how a call ends, and what to do with no person to ask [C438]. Install it with the skills CLI:
 
     npx skills add scenario-labs/after-effects-plugin --skill scenario-after-effects
 
-That command was not run; the skills CLI lists the skill from a checkout [C404]. Generating stays with hosted Scenario MCP and Scenario's own skills (`npx skills add scenario-labs/skills`). The plugin's download holds no skill [C158].
+That command was not run; the skills CLI lists the skill from a checkout [C440]. Generating stays with hosted Scenario MCP and Scenario's own skills (`npx skills add scenario-labs/skills`). The plugin's download holds no skill [C158].
 
 ## Layout
 
