@@ -31,7 +31,8 @@ def _min_length(validator, limit, instance, schema):
 # value the bridge would refuse is refused here first, with this module's sentence
 Validator = validators.extend(Draft202012Validator, {"maxLength": _max_length, "minLength": _min_length})
 
-_NULLABLE = {t["name"]: Validator(t["inputSchema"]) for t in catalog.TOOLS}
+# the full schema of each tool: tools/list sends provenance as one described object (catalog.PROVENANCE_LISTED), checked here
+_NULLABLE = {t["name"]: Validator(t["checked_schema"]) for t in catalog.TOOLS}
 _STRICT = {name: Validator(schema) for name, schema in catalog.STRICT_INPUT.items()}
 
 
@@ -45,7 +46,7 @@ def _where(error):
 def _reason(error):
     v, rule = error.validator, error.validator_value
     if v == "additionalProperties":
-        return "is not an argument of this tool" if not error.absolute_path else "holds a field this tool does not know"
+        return "is not an argument of this tool"          # a nested field is named by _schema_check
     if v == "required":
         missing = [n for n in rule if n not in error.instance]
         return "is missing: %s" % ", ".join(missing)
@@ -69,6 +70,12 @@ def _schema_check(validator, args):
     if e.validator == "additionalProperties" and not e.absolute_path:
         extra = sorted(set(e.instance) - set(e.schema.get("properties", {})))
         where = ", ".join(str(x)[:64] for x in extra[:5])
+    elif e.validator == "additionalProperties":
+        # a field of a nested object (provenance, model_fit, ...): named with the fields it takes, since tools/list may not list them
+        known = list(e.schema.get("properties", {}))
+        extra = sorted(set(e.instance) - set(known))
+        raise refused("InvalidParameter", "%s.%s is not a field of %s, which takes %s." % (
+            where, str(extra[0])[:64], where, ", ".join(known)))
     elif e.validator == "required":
         where = where or "An argument"
     raise refused("InvalidParameter", "%s %s." % (where or "The arguments", _reason(e)))

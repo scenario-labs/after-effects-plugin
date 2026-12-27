@@ -1,3 +1,4 @@
+<!-- x-release-please-start-version -->
 # Scenario for After Effects 0.1.0
 
 Scenario inside Adobe After Effects 27.0: a docked panel that generates on the selected layer with the price shown before you pay, and tools that let an AI agent land, fit, light, check and tag generated media in the project you have open.
@@ -23,6 +24,7 @@ Unzip, then in Terminal, in the folder that holds the unzipped folder:
 ```sh
 bash "Scenario for After Effects 0.1.0/Install Scenario for After Effects.command"
 ```
+<!-- x-release-please-end -->
 
 The installer lists what it will write, under your home folder only, and asks before it writes. It downloads about 190 MB (its own copy of `uv`, Python and the local server's packages). It does not use sudo, does not change an After Effects preference and does not ask for a Scenario key.
 

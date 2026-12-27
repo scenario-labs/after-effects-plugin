@@ -49,6 +49,7 @@ Instructions for anyone, person or AI agent, who changes this code. Read [README
     docs/                 USER_GUIDE.md, MCP.md (generated), CLAIMS.md, KNOWN_LIMITATIONS.md
     site/                 the page for after-effects.scenario.com (index.html) and its media; checked by tools/site_check.py
     tests/site/           the site's tests (node --test): the page, the stamp, the handbook builder and the proxy
+    tests/mcp/            tools.json: the server's instructions and tools/list as it sends them, for CI's mcp-check
     dist/                 the packaged release; dist/archive/ keeps earlier builds
 
 ## Single sources of truth
@@ -69,11 +70,13 @@ Run all four before calling a change done, and say the counts. Each line starts 
     (cd panel && python3 build.py --check && node --test test/*.test.js)
     (cd server && uv run --locked pytest ../installer/tests -q -p no:cacheprovider)
 
-Counts on 2026-11-30: bridge 254, server 451 (15 skipped), panel 740, installer 168 (1 skipped). The installer suite's `test_the_table_of_this_build_passes` runs the claims check. The server suite takes about a minute; each server test has a limit of 120 s (`server/tests/conftest.py`), past which that test fails and the run goes on.
+Counts on 2026-12-27: bridge 254, server 456 (15 skipped), panel 740, installer 168 (1 skipped). The installer suite's `test_the_table_of_this_build_passes` runs the claims check. The server suite takes about a minute; each server test has a limit of 120 s (`server/tests/conftest.py`), past which that test fails and the run goes on.
 
 ## Checks, commits and pull requests
 
 Three checks run beside the suites, each from the repository root: `cd server && uv run --locked python -m scenario_after_effects.gen --check` (generated files up to date), `python3 tools/claims.py --check` (the claims table) and `python3 tools/public_check.py` (no machine path, email address, private pointer or em dash in a tracked file). CI (`.github/workflows/ci.yml`) runs the four suites and the three checks on macOS for every push and pull request; it builds the bridge first, since `host/dist/` is not in the repository and the installer suite needs it.
+
+The server meets the shared MCP standard of Scenario plug-ins (`policy/mcp.md` in scenario-labs/components, MCP-1 to MCP-7): a title and the four hints on every tool, a description of at most 2,048 characters with a `Returns:` line and no `Args:` block, every argument described in its `inputSchema` (snake_case, at most 4,500 B per schema), instructions of at most 2,048 characters [C402]. `server/tests/test_mcp_snapshot.py` runs the server over stdio and fails when `tests/mcp/tools.json` differs from its instructions and `tools/list` [C403]; after a change to the catalog, refresh it with `cd server && UPDATE_MCP_SNAPSHOT=1 uv run --locked pytest -q tests/test_mcp_snapshot.py` and commit it. CI's `mcp-check` job runs the standard's check on that file, at the components release pinned by commit [C404]. `tools/list` sends `provenance` as one described object, which keeps `import_result` within 4,500 B; the server checks every field of it, and a refusal names the field [C405].
 
 The repository is public: no machine paths, personal or customer names, email addresses, internal decision numbers or secrets, in code, documents, commit messages or pull requests. Pull requests are squash-merged, so a pull request title is a Conventional Commit with a scope from `tools/commitlint/commitlint.config.mjs` (for example `fix(panel): keep the button in view on short panels`), and CI checks the title and every commit message. [CONTRIBUTING.md](CONTRIBUTING.md) has the rest. The shared skills under `.agents/skills/` write a pull request's description, its squash message and the answers to its review comments; their commitlint here is `tools/commitlint/node_modules/.bin/commitlint --config tools/commitlint/commitlint.config.mjs`.
 
@@ -90,7 +93,7 @@ The bridge runs only as the copy in After Effects' Startup scripts folder, polls
 3. Write the server side in `tools.py` (read) or `tools_change.py` (change): check paths and files before any job, send jobs through `calls.py`, answer within the call limit with `still_running` when needed.
 4. Write the bridge side in `host/src/60_tools_read.jsx` or `70_tools_change.jsx`. A changing tool opens one undo group named `Scenario agent: <action>`, needs the first switch when an agent calls, and is taken back by one Edit > Undo on failure.
 5. Add tests on both sides, including a forced failure on the fault build and the refusal with the switch off. `server/tests/test_round2.py::test_every_tool_lists_every_error_its_jobs_can_answer` and the bridge's catalog tests catch a missing error type.
-6. Run the four suites, update the guide's "Agents" section, add the claim rows in `docs/CLAIMS.md`, and add a line to `CHANGELOG.md`.
+6. Run the four suites, refresh `tests/mcp/tools.json` (above), update the guide's "Agents" section, add the claim rows in `docs/CLAIMS.md`, and add a line to `CHANGELOG.md`.
 
 ## The site
 
@@ -106,7 +109,7 @@ after-effects.scenario.com is published as photoshop.scenario.com is. `site/inde
 
 `python3 tools/package.py` builds `dist/Scenario for After Effects <version>/`: the installers and uninstallers, the built bridge, the panel without its tests, the server's sources with its project and lock files, the installer's Python helper, and the documents. It writes `SHA256SUMS.txt` (the SHA-256 of every payload file and of both uninstallers), writes the panel's hash and the list's own SHA-256 into the installers, and writes `RELEASE.json` (name, version, the panel's hash, the list's hash, `signed`). It also makes a reproducible `.zip` of the folder and writes its SHA-256 beside it as `<name>.zip.sha256`; it prints that line, to publish apart from the download. A previous build, folder, zip and `.sha256`, goes to `dist/archive/`. `python3 tools/package.py --check` builds in a temporary folder, compares the folder and the zip with `dist/`, checks the release's `SHA256SUMS.txt` against its files, and writes nothing there. The panel's signature is not kept in the sources: `panel/META-INF/` and `panel/mimetype` are ignored by git, so a change to the panel never waits for a signature, and a build from the sources is unsigned (the package step says so and records `"signed": false`) [C54, C305]. A release is signed when it is built: the release workflow runs `python3 tools/sign_panel.py` once a maintainer approves it ([RELEASING.md](RELEASING.md)), and only a maintainer runs it by hand (see Rules). It uses Adobe's ZXPSignCmd 4.1.3 and a self-signed certificate; the certificate and its password are secrets of the `release` environment, and they and the tool are never in the repository [C364]. Once signed, any change to a shipped file under `panel/` (other than `panel/test/` and `panel/build.py`) breaks the signature, and `tools/package.py` refuses to build until the panel is signed again. Order for a signed build: `python3 host/build.py`, `python3 panel/build.py`, `python3 tools/sign_panel.py` (the maintainers' step), `python3 tools/package.py`. A download opens on `tools/release/README.md` and holds no developer README, no AGENTS.md and no `docs/archive/` [C365]. Rebuild after any change to the sources or the documents, then run the installer suite again.
 
-A release starts from the release pull request that release-please keeps open; [RELEASING.md](RELEASING.md) has the steps, from setting the version to publishing the draft.
+A release starts from the release pull request that release-please keeps open; [RELEASING.md](RELEASING.md) has the steps, from merging it to publishing the draft. release-please sets the version in every file that holds it, listed under `extra-files` in `release-please-config.json`: a new file that names the version goes in that list, with a `x-release-please-version` marker on its line, or the version written `X.Y.Z` when the line is not one to bump.
 
 ## Claims
 
@@ -115,7 +118,7 @@ Every checkable fact in README.md, AGENTS.md, PRIVACY.md, SECURITY.md, docs/USER
     python3 tools/claims.py --check     exit 0 when the table and the documents agree
     python3 tools/claims.py --count     claims per label
 
-A "tested offline" row names the test file in backticks and the test title in double quotes, found word for word in that file (a Python test by its function name). A "verified live" row must name a file under `evidence/` or `tests/live/`. The records under `evidence/` are kept by the maintainers outside this repository: in a clone without that folder the check takes such a path as named and reads nothing from it. A "not tested" row says in words what was read or not done. Ids C1 to C199 belong to the guide and are all used; C200 to C299 belong to PRIVACY.md and SECURITY.md; new ids of any document continue after the highest (C437 on 2026-12-01). Reuse an id only for the same claim; never renumber. When a test is renamed, run the check: it names every row that lost its evidence.
+A "tested offline" row names the test file in backticks and the test title in double quotes, found word for word in that file (a Python test by its function name). A "verified live" row must name a file under `evidence/` or `tests/live/`. The records under `evidence/` are kept by the maintainers outside this repository: in a clone without that folder the check takes such a path as named and reads nothing from it. A "not tested" row says in words what was read or not done. Ids C1 to C199 belong to the guide and are all used; C200 to C299 belong to PRIVACY.md and SECURITY.md; new ids of any document continue after the highest (C437 on 2026-12-27). Reuse an id only for the same claim; never renumber. When a test is renamed, run the check: it names every row that lost its evidence.
 
 ## What agents and people read since round 4
 

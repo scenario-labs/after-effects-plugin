@@ -55,8 +55,9 @@ reviews:
         dashes, machine paths, email addresses or personal names.
     - path: "{RELEASING.md,CHANGELOG.md,release-please-config.json,.release-please-manifest.json,.github/workflows/**}"
       instructions: >-
-        Release and CI files. release-please edits no version in the sources: flag a file that
-        holds the version and is missing from the version checks of ci.yml and release-please.yml,
-        and release steps that no longer match tools/package.py or AGENTS.md. Every action is
+        Release and CI files. release-please sets the version in the files listed under extra-files
+        in release-please-config.json: flag a file that holds the version and is missing from that
+        list or from the version checks of ci.yml and release-please.yml, and release steps that no
+        longer match tools/package.py or AGENTS.md. Every action is
         pinned to a full commit SHA. The jobs pr-title, commits and ci-ok are required checks and
         keep their names.

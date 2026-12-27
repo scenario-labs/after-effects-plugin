@@ -6,7 +6,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { createWorld, target, PROMPT, answers, flush } = require("./helpers/fakes-controller.js");
+const { createWorld, target, PROMPT, VERSION, answers, flush } = require("./helpers/fakes-controller.js");
 const { T } = require("../core/texts.js");
 const API = require("../shared/scenario-api.json");
 
@@ -84,7 +84,7 @@ test("before the first ping answers the link is checking, with no text", async (
 
 test("a panel that starts while After Effects is busy stays checking until a ping answers", async () => {
   const w = createWorld();
-  w.host.on("ping", BUSY, BUSY, { ok: true, result: { version: "0.1.0", scripting_pref: true, panel: { price_checks_stopped: false } } });
+  w.host.on("ping", BUSY, BUSY, { ok: true, result: { version: VERSION, scripting_pref: true, panel: { price_checks_stopped: false } } });
   await w.start();
   let v = w.ctl.view();
   assert.equal(v.link.state, "checking");
@@ -118,7 +118,7 @@ test("a busy ping keeps the target, the quote and the link line, and the next go
   assert.ok(v.under.includes(T.host_busy));
   assert.equal(w.priceChecks().length, checks, "the quote was not reset");
   assert.equal(w.host.calls("panel_state").length, stateCalls, "panel_state is not sent again for a busy ping");
-  w.host.on("ping", { ok: true, result: { version: "0.1.0", scripting_pref: true, panel: { price_checks_stopped: false } } });
+  w.host.on("ping", { ok: true, result: { version: VERSION, scripting_pref: true, panel: { price_checks_stopped: false } } });
   await w.ctl.refresh();
   await w.settle(600);
   const after = w.ctl.view();
@@ -214,7 +214,7 @@ test("panel_state is sent again when the link comes back up", async () => {
   w.host.on("ping", new Error("gone"));
   await w.ctl.refresh();
   assert.equal(w.host.calls("panel_state").length, 1, "nothing is told to a missing bridge");
-  w.host.on("ping", { ok: true, result: { version: "0.1.0", scripting_pref: true, panel: { price_checks_stopped: false } } });
+  w.host.on("ping", { ok: true, result: { version: VERSION, scripting_pref: true, panel: { price_checks_stopped: false } } });
   await w.ctl.refresh();
   assert.equal(w.host.calls("panel_state").length, 2);
 });

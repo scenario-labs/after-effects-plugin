@@ -603,4 +603,7 @@ class CompItem extends Item {
   }
 }
 
-module.exports = { FakeHost, AE_COMM, HOST_DIR, signed, SIGNATURES };
+// The version of this build, which the bridge takes from the catalog (host/build.py).
+const VERSION = CATALOG.version;
+
+module.exports = { FakeHost, AE_COMM, HOST_DIR, signed, SIGNATURES, VERSION };

@@ -4,7 +4,7 @@ const { test, describe, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { FakeHost } = require('./fakehost.js');
+const { FakeHost, VERSION } = require('./fakehost.js');
 
 const hosts = [];
 function host(opts) { const h = new FakeHost(opts); hosts.push(h); h.run(1); return h; }
@@ -32,7 +32,7 @@ describe('m1 scenario_status', () => {
     const r = h.call('scenario_status');
     assert.equal(r.ok, true); assert.equal(r.outcome, null); assert.equal(r.changed, false); assert.equal(r.undo_name, null);
     const s = r.result;
-    assert.equal(s.plugin_version, '0.1.0'); assert.equal(s.protocol, 1); assert.equal(s.after_effects_version, '27.0x47');
+    assert.equal(s.plugin_version, VERSION); assert.equal(s.protocol, 1); assert.equal(s.after_effects_version, '27.0x47');
     assert.deepEqual(s.switches, { agents_may_modify: false, agents_may_switch_renderer: false, available: true });
     assert.match(s.project.token, /^[0-9]{13}-[0-9]+$/); delete s.project.token;
     assert.deepEqual(s.project, { name: null, path: null, unsaved_changes: false, items: h.items.length, bpc: 8, color_engine: 'adobe', working_space: 'sRGB IEC61966-2.1', linearized: false });
