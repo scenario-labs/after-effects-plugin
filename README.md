@@ -42,7 +42,7 @@ That command was not run; the skills CLI lists the skill from a checkout [C440].
     cd panel && python3 build.py --check && node --test test/*.test.js
     cd server && uv run --locked pytest ../installer/tests -q -p no:cacheprovider
 
-On 2026-12-27: bridge 254, server 456 (15 skipped), panel 740, installer 176 (1 skipped).
+On 2026-12-27: bridge 254, server 456 (15 skipped), panel 740, installer 177 (1 skipped).
 
 ## Release and claims
 

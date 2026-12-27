@@ -111,8 +111,10 @@ jobs:
 
   # The published skills under skills/: the Agent Skills specification, through
   # its reference validator at the commit tools/validate_skills.py names in its
-  # header, then the house rules of that file. uv reads the header and installs
-  # the validator for this run only; it is in no lock file of the repository.
+  # header, the house rules of that file, then the checks of the public skills
+  # repository (scenario-labs/skills) at the commit that file names. uv reads the
+  # header and installs the validator for this run only; it is in no lock file of
+  # the repository.
   skills:
     name: skills
     runs-on: ubuntu-24.04
@@ -125,7 +127,13 @@ jobs:
         with:
           version: "0.13.9"
           enable-cache: false
-      - name: The published skills follow the Agent Skills specification and the house rules
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: "11.21.0"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: The published skills follow the specification, the house rules and the checks of scenario-labs/skills
         run: uv run --no-project --python 3.12 tools/validate_skills.py
 
   # The one check the main rulesets require from this workflow, so jobs can be

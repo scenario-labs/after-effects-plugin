@@ -9,7 +9,7 @@
 
     uv run --no-project --python 3.12 tools/validate_skills.py     exit 0 when every skill passes, 1 with the problems listed
 
-Two checks per skill:
+Three checks per skill:
 
   - the Agent Skills specification (https://agentskills.io), through its reference validator, skills-ref, taken at the
     commit named in the header above. uv reads that header and installs it for the run; nothing is added to the
@@ -17,21 +17,32 @@ Two checks per skill:
   - the house rules below, which the specification does not hold: the frontmatter is name, description and license
     and nothing else; the description starts "Use when" and stays under 500 characters; the body is at most 2500
     words; a skill that names a sibling skill carries the sentence that says how to load a missing one, word for
-    word; no skill tells an agent to install skills.
+    word; no skill tells an agent to install skills;
+  - the checks of Scenario's public skills repository, scenario-labs/skills, themselves: its style, supporting files,
+    formatting and spelling checks, taken at SKILLS_COMMIT and run on a temporary copy of that repository with the
+    skills of this one beside its own. Needs git, Node.js, pnpm and the network. The skills live here, with the plugin
+    they teach: nothing is sent to that repository.
 
 The house rules need nothing installed, so the installer suite runs them (installer/tests/test_validate_skills.py).
-`--house` runs them alone, without the reference validator.
+`--house` runs them alone.
 
-Nothing is changed.
+Nothing is changed in this repository.
 """
 
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 SKILLS = os.path.join(REPO, "skills")
+
+# The release of scenario-labs/skills whose checks are run: skills-v0.65.0. Move both together.
+SKILLS_REPO = "https://github.com/scenario-labs/skills.git"
+SKILLS_COMMIT = "b203e84d4452d3c387e6f35cb5e1c785e304ec54"
 
 FIELDS = ["name", "description", "license"]
 DESCRIPTION_STARTS = "Use when"
@@ -136,6 +147,40 @@ def problems(skills=None, reference=True):
     return out
 
 
+def skills_repo_problems(skills=None):
+    """What the checks of scenario-labs/skills say of the skills of this repository, one entry per check that fails."""
+    found = folders(skills)
+    # in a git hook these name this repository's index, and git would write there
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    out = []
+    with tempfile.TemporaryDirectory(prefix="scenario-skills-") as tmp:
+        def run(*command):
+            return subprocess.run(command, cwd=tmp, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+
+        for command in (["git", "init", "-q"], ["git", "fetch", "-q", "--depth", "1", SKILLS_REPO, SKILLS_COMMIT],
+                        ["git", "checkout", "-q", "FETCH_HEAD"],
+                        ["pnpm", "install", "--frozen-lockfile", "--ignore-scripts"]):
+            done = run(*command)
+            if done.returncode:
+                return ["scenario-labs/skills could not be set up, %s failed: %s" % (" ".join(command[:2]), done.stdout.strip())]
+        ours = []
+        for folder in found:
+            path = "skills/" + os.path.basename(folder)
+            if os.path.exists(os.path.join(tmp, path)):
+                return ["%s: scenario-labs/skills holds a skill of that name too" % path]
+            shutil.copytree(folder, os.path.join(tmp, path))
+            ours.append(path)
+        # its file check reads what git tracks
+        run("git", "add", "--", *ours)
+        for name, command in (("style", ["./scripts/check-style.sh"]), ("supporting files", ["./scripts/check-skill-files.sh"]),
+                              ("formatting", ["pnpm", "exec", "prettier", "--check", *ours]),
+                              ("spelling", ["pnpm", "exec", "cspell", "--no-progress", "--relative", *[p + "/**/*.md" for p in ours]])):
+            done = run(*command)
+            if done.returncode:
+                out.append("scenario-labs/skills, %s:\n%s" % (name, done.stdout.strip()))
+    return out
+
+
 def main(argv):
     args = argv[1:]
     if [a for a in args if a != "--house"]:
@@ -143,6 +188,11 @@ def main(argv):
         return 2
     try:
         found = problems(reference="--house" not in args)
+        if "--house" not in args:
+            found += skills_repo_problems()
+    except FileNotFoundError as e:
+        print("The checks of scenario-labs/skills need git, Node.js and pnpm: %s" % e)
+        return 2
     except ImportError:
         print("The reference validator is not installed. Run this file through uv, which reads its header:")
         print("    uv run --no-project --python 3.12 tools/validate_skills.py")

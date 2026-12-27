@@ -1,6 +1,7 @@
 """tools/validate_skills.py: the house rules of the published skills, and the skill of this checkout against the catalog.
 
-The Agent Skills reference validator is not installed in this suite: CI runs it through uv (the skills job).
+The Agent Skills reference validator and the checks of scenario-labs/skills are not run in this suite: CI runs them (the
+skills job).
 """
 
 import importlib.util
@@ -82,13 +83,19 @@ def test_the_reference_validator_is_taken_at_a_commit(check):
     assert len(pins) == 1 and re.fullmatch(r"[0-9a-f]{40}", pins[0]), pins
 
 
+def test_the_checks_of_the_skills_repository_are_taken_at_a_commit(check):
+    assert check.SKILLS_REPO == "https://github.com/scenario-labs/skills.git"
+    assert re.fullmatch(r"[0-9a-f]{40}", check.SKILLS_COMMIT)
+
+
 def _catalog():
     with open(PLUGIN / "shared" / "catalog.json", encoding="utf-8") as f:
         return {t["name"]: t for t in json.load(f)["tools"]}
 
 
 def _inputs(schema, found=None):
-    """Every input name of a tool, at any depth."""
+    """Every input name of a tool, at any depth. Read from checked_schema, what the server checks: inputSchema, what
+    tools/list sends, gives provenance as one described object without its fields."""
     found = set() if found is None else found
     for name, sub in (schema.get("properties") or {}).items():
         found.add(name)
@@ -108,13 +115,13 @@ def test_the_skill_names_every_tool_and_only_inputs_the_catalog_has():
     assert len(calls) >= len(tools), calls
     for tool, args in calls:
         assert tool in tools, tool
-        unknown = [a for a in re.findall(r"[a-z_]+", args) if a not in _inputs(tools[tool]["inputSchema"])]
+        unknown = [a for a in re.findall(r"[a-z_]+", args) if a not in _inputs(tools[tool]["checked_schema"])]
         assert unknown == [], "%s: %s" % (tool, unknown)
     # a call written `tool` with `{"input": ...}` in the worked example
-    examples = re.findall(r"`([a-z_]+)` with `(\{.*?\})`", text)
+    examples = re.findall(r"`([a-z_]+)` with\s+`(\{[^`]*\})`", text)
     assert {t for t, _ in examples} >= {"import_result", "fit_model", "export_frames", "add_environment_light", "check_integration"}
     for tool, payload in examples:
-        unknown = [k for k in re.findall(r'"([a-z_0-9]+)":', payload) if k not in _inputs(tools[tool]["inputSchema"])]
+        unknown = [k for k in re.findall(r'"([a-z_0-9]+)":', payload) if k not in _inputs(tools[tool]["checked_schema"])]
         assert unknown == [], "%s: %s" % (tool, unknown)
 
 
