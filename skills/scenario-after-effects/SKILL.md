@@ -145,14 +145,16 @@ A call answers within 50 s. An unfinished one answers `still_running: true` with
 - It does not fail when the call failed. Read `state`: `queued` or `running` (wait again), `done`
   (`result` holds the tool's result), `failed` (`error`), or `interrupted` (`CallInterrupted`: the
   server that ran the call is gone).
-- It answers only the session that started the call. Another session gets `JobNotFound`.
+- While the server that ran the call lives, it answers only the session that started it: another
+  gets `JobNotFound`. After a restart of the same client, call it with the old `call_id`: it still
+  gives the call's result or error, and a `late_result`. Records are kept 24 hours.
 - After you cancel a changing call, read `busy.call_id` in `scenario_status` before calling again.
 
 A failed call carries `outcome`, `changed`, `started` and, once the call had begun, `call_id`:
 
 | `outcome`     | Meaning                                       | Next                                                                                |
 | ------------- | --------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `not_started` | Nothing changed                               | Fix the cause, call again                                                           |
+| `not_started` | Nothing changed                               | Fix the cause, call again; with `pending_job` set, wait for `late_result` first     |
 | `rolled_back` | The tool took its change back                 | Fix the cause, call again                                                           |
 | `partial`     | `stayed` lists what stayed in the project     | Tell the person, with `undo_name`, before any new call; unattended, report and stop |
 | `committed`   | The change landed before the error            | Never call again                                                                    |
@@ -186,24 +188,29 @@ person holds After Effects, or two jobs of this server already wait.
 4. `import_result` with
    `{"path": "/Users/me/shot/robot.glb", "kind": "model3d", "comp_id": 12, "project_token": "<token>", "provenance": {"asset_id": "<id>", "job_id": "<id>", "model_id": "<id>", "model_name": "<name>"}}`.
    Keep `layer_ids[0]`.
-5. `fit_model` with `{"comp_id": 12, "layer_id": <model>, "height_fraction": 0.4, "floor_y": 900}`.
+5. `fit_model` with
+   `{"comp_id": 12, "project_token": "<token>", "layer_id": <model>, "height_fraction": 0.4, "floor_y": 900}`.
    `floor_y` is the ground line where the model stands, in comp pixels from the top: read it from an
    `export_frames` of the plate first. `recenter`, on by default, measures the visible matte and
    corrects the horizontal position. With a camera layer, or `z` other than 0, the offset is
    reported and not applied.
-6. `export_frames` with `{"comp_id": 12, "frames": [0]}`, then read `sheet`. Take from it a box of
-   sunlit ground, a box of shadowed ground and the sun's direction. Use the sun the task or the
-   person gives. Otherwise estimate it from the plate's shadows and say it is an estimate.
+6. `export_frames` with `{"comp_id": 12, "project_token": "<token>", "frames": [0]}`, then read
+   `sheet`. Take from it a box of sunlit ground, a box of shadowed ground and the sun's direction.
+   Use the sun the task or the person gives. Otherwise estimate it from the plate's shadows and say
+   it is an estimate.
 7. `add_environment_light` with
-   `{"comp_id": 12, "plate_layer_id": <plate>, "sun": {"az": -40, "el": 35}, "plate_lit": [x, y, w, h], "plate_shadow": [x, y, w, h], "add_sun": {"shadows": true}}`.
+   `{"comp_id": 12, "project_token": "<token>", "plate_layer_id": <plate>, "sun": {"az": -40, "el": 35}, "plate_lit": [x, y, w, h], "plate_shadow": [x, y, w, h], "add_sun": {"shadows": true}}`.
    The boxes are pixels of the captured comp frame. `az` is degrees from straight away from the
    camera, negative to the left. `calibrated` is always false: the light is a base for the person to
    adjust.
 8. `check_integration` with
-   `{"comp_id": 12, "element_layer_ids": [<model>], "plate_layer_ids": [<plate>], "rendered": true}`.
+   `{"comp_id": 12, "project_token": "<token>", "element_layer_ids": [<model>], "plate_layer_ids": [<plate>], "rendered": true}`.
    A captured frame costs up to five renders, so the call can answer `still_running`: call
-   `wait_for_call` until `state` is `done`. Read `verdict`, then each frame's `gates` (`name`,
-   `pass`, `value`, `limit`) and `skipped`, and look at the frames in `dir`.
+   `wait_for_call` while `state` is `queued` or `running`. On `failed` or `interrupted` the check
+   gave no verdict: report the error. On `done`, read `verdict`, then each frame's `gates` (`name`,
+   `pass`, `value`, `limit`) and `skipped`, and look at the frames in `dir`. Read `warnings` too:
+   `flags_not_restored` means the capture left layers hidden or shown, whatever the verdict. Tell
+   the person before any other change.
 9. Report the failed gates with their values and limits, each `undo_name`, and that the project is
    unsaved. A failed gate is usually fixed in After Effects (grade, shadow, position), not by
    generating again. Regenerate only after the person's yes. Unattended, regenerate only when the

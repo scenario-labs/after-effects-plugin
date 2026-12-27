@@ -56,7 +56,7 @@ SIBLING_SENTENCE = (
     "tool schemas and flag the gap."
 )
 SIBLING = re.compile(r"`(scenario(?:-[a-z0-9]+)*)`")
-INSTALL_COMMAND = re.compile(r"\bskills(?:@\S*)? +add\b")
+INSTALL_COMMAND = re.compile(r"\bskills(?:@\S*)?\s+add\b")
 FIELD = re.compile(r"^([A-Za-z][A-Za-z0-9_-]*):(?: (.*))?$")
 
 

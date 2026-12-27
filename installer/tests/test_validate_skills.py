@@ -56,6 +56,7 @@ def test_what_the_house_rules_refuse(check):
         "a sibling named without the sentence": (GOOD + "See the `scenario-image` skill.\n", "does not carry the sibling sentence"),
         "the sentence with a word changed": (GOOD + "See the `scenario` skill.\n" + sentence.replace("ask the user", "ask the person") + "\n", "does not carry the sibling sentence"),
         "an install command": (GOOD + "Run npx skills add some/repo.\n", "installs skills"),
+        "an install command with a tab": (GOOD + "Run npx skills\tadd some/repo.\n", "installs skills"),
     }
     for name, (text, said) in cases.items():
         got = check.house_problems("a-skill", text)
