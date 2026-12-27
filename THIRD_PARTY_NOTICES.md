@@ -72,11 +72,11 @@ The list is the closure of the server's runtime dependencies in `server/uv.lock`
 | httpcore2 | 2.17.0 | BSD-3-Clause |
 | httpx2 | 2.17.0 | BSD-3-Clause |
 | idna | 3.20 | BSD-3-Clause |
-| imageio-ffmpeg | 0.8.1 | BSD-2-Clause (see the open check below) |
+| imageio-ffmpeg | 0.8.2 | BSD-2-Clause (see the open check below) |
 | jsonschema | 4.26.0 | MIT |
 | jsonschema-specifications | 2025.9.1 | MIT |
-| mcp | 2.3.0 | MIT |
-| mcp-types | 2.3.0 | MIT |
+| mcp | 2.4.0 | MIT |
+| mcp-types | 2.4.0 | MIT |
 | numpy | 2.4.6 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 |
 | opencv-python-headless | 5.1.0.95 | Apache 2.0 for OpenCV; MIT for the packaging (see below) |
 | opentelemetry-api | 1.45.2 | Apache-2.0 |
@@ -107,7 +107,7 @@ The wheel's `METADATA` gives "Apache 2.0". Its `LICENSE.txt` is the MIT licence,
 
 This check is open. Nothing below is a conclusion.
 
-`imageio-ffmpeg` 0.8.1 ships a prebuilt ffmpeg program, `imageio_ffmpeg/binaries/ffmpeg-macos-aarch64-v9.0` (52,070,376 bytes; it reports "FFmpeg version 9.0"). The server calls it to read and encode video files on the user's computer.
+`imageio-ffmpeg` 0.8.2 ships a prebuilt ffmpeg program, `imageio_ffmpeg/binaries/ffmpeg-macos-aarch64-v9.0` (52,070,376 bytes; it reports "FFmpeg version 9.0"). The server calls it to read and encode video files on the user's computer.
 
 - The wheel's licence, BSD-2-Clause, covers the `imageio-ffmpeg` Python code.
 - No licence file for the binary itself is in the wheel. The `README.md` beside the binary says only that the executables are placed there by the build tools.
