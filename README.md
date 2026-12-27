@@ -59,7 +59,7 @@ Signing needs the certificate, its password and Adobe's ZXPSignCmd, never kept i
     python3 tools/claims.py --check     the claims table and the documents agree
     python3 tools/claims.py --count     claims per label
     uv run --no-project --python 3.12 tools/validate_skills.py
-                                        the published skill: the Agent Skills specification and the house rules
+                                        the published skill: the specification, the house rules and the checks of scenario-labs/skills
 
 ## Documents
 

@@ -84,8 +84,8 @@ SwitchOff: Ask the person to turn on 'Agents may modify the project' in the Scen
 ```
 
 Ask the person, then call again once `scenario_status` shows the switch on. Unattended, report the
-switch and stop. Read `switches` before any paid generation: a result that cannot land is CU spent
-for nothing.
+switch and stop that part: go on only with parts of the task that do not depend on it. Read
+`switches` before any paid generation: a result that cannot land is CU spent for nothing.
 
 `import_result` with `kind: "model3d"` and `add_environment_light` need the Advanced 3D renderer:
 
@@ -120,7 +120,7 @@ for nothing.
   - `hdri` is imported into the project and never placed.
   - WebM with alpha and SRT answer `UnsupportedType`.
 - **`provenance`** needs `asset_id` or `job_id`. Add `model_id` and `model_name`, so the layer stays
-  traceable.
+  traceable. For a file that did not come from Scenario, leave `provenance` out: never invent an id.
 - **Targets**: pass ids. A name is looked up again by each job, and two matches answer
   `AmbiguousName`.
 - **One project**: pass `project_token` on each call of a sequence. Another project open, or a Save
@@ -148,7 +148,7 @@ A call answers within 50 s. An unfinished one answers `still_running: true` with
 - It answers only the session that started the call. Another session gets `JobNotFound`.
 - After you cancel a changing call, read `busy.call_id` in `scenario_status` before calling again.
 
-A failed call carries `outcome`, `changed` and `started`:
+A failed call carries `outcome`, `changed`, `started` and, once the call had begun, `call_id`:
 
 | `outcome`     | Meaning                                       | Next                                                                                |
 | ------------- | --------------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -187,8 +187,10 @@ person holds After Effects, or two jobs of this server already wait.
    `{"path": "/Users/me/shot/robot.glb", "kind": "model3d", "comp_id": 12, "project_token": "<token>", "provenance": {"asset_id": "<id>", "job_id": "<id>", "model_id": "<id>", "model_name": "<name>"}}`.
    Keep `layer_ids[0]`.
 5. `fit_model` with `{"comp_id": 12, "layer_id": <model>, "height_fraction": 0.4, "floor_y": 900}`.
-   `recenter`, on by default, measures the visible matte and corrects the horizontal position. With
-   a camera layer, or `z` other than 0, the offset is reported and not applied.
+   `floor_y` is the ground line where the model stands, in comp pixels from the top: read it from an
+   `export_frames` of the plate first. `recenter`, on by default, measures the visible matte and
+   corrects the horizontal position. With a camera layer, or `z` other than 0, the offset is
+   reported and not applied.
 6. `export_frames` with `{"comp_id": 12, "frames": [0]}`, then read `sheet`. Take from it a box of
    sunlit ground, a box of shadowed ground and the sun's direction. Use the sun the task or the
    person gives. Otherwise estimate it from the plate's shadows and say it is an estimate.
