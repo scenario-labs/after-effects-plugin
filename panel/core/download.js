@@ -123,7 +123,7 @@ function createDownloader(o) {
       var part = null;
       var refused = false;
       try {
-        var info = await jobsApi.getAsset(o.client, assetId);
+        var info = await jobsApi.getAsset(jobsApi.forRow(o.client, rec), assetId);
         if (!allowed(info.url)) throw final("ResultUnreachable", "Stored on a host this plugin can't reach.");
         var where = await folderFor(kind, projectDir);
         part = o.path.join(where.dir, ".scenario-" + tail6(assetId) + "-" + now() + "-" + ++attempts + ".part");

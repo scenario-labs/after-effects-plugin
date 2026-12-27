@@ -54,9 +54,17 @@ function createRunner(o) {
     return new Date(now()).toISOString();
   }
 
+  // A row this account follows: made with the key now saved, or by the person now signed in with Scenario, in
+  // whichever of their projects (its requests name that project).
   function mine(rec) {
     var acc = o.account();
-    return !!acc && !!rec && rec.key_hash === acc.key_hash;
+    if (!acc || !rec) return false;
+    if (rec.key_hash === acc.key_hash) return true;
+    return !!(acc.person_hash && rec.person_hash === acc.person_hash && rec.scenario_project);
+  }
+
+  function clientOf(rec) {
+    return jobsApi.forRow(o.client, rec);
   }
 
   function later(id, ms, fn) {
@@ -98,7 +106,7 @@ function createRunner(o) {
       if (!rec || (rec.state !== "queued" && rec.state !== "generating") || !rec.job_id || !mine(rec)) return rec;
       var read;
       try {
-        read = await jobsApi.getJob(o.client, rec.job_id);
+        read = await jobsApi.getJob(clientOf(rec), rec.job_id);
       } catch (e) {
         if (e && e.type === "JobNotFound") {
           recordError("JobNotFound");
@@ -209,11 +217,11 @@ function createRunner(o) {
     if (typeof kept === "string") return kept;
     if (!rec.job_id || !rec.prompt_param) return null;
     try {
-      var read = await jobsApi.getJob(o.client, rec.job_id);
+      var read = await jobsApi.getJob(clientOf(rec), rec.job_id);
       var got = read.input ? read.input[rec.prompt_param] : null;
       if (typeof got !== "string") return null;
       if (!/^asset_[A-Za-z0-9_-]{1,128}$/.test(got)) return got;
-      var t = await jobsApi.getText(o.client, got);
+      var t = await jobsApi.getText(clientOf(rec), got);
       return t && t.full ? t.text : null;
     } catch (e) {
       return null;
