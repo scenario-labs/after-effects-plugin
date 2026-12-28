@@ -41,7 +41,6 @@
         { "type": "generic", "path": "docs/MCP.md" },
         { "type": "generic", "path": "README.md" },
         { "type": "generic", "path": "PRIVACY.md" },
-        { "type": "generic", "path": "SECURITY.md" },
         { "type": "generic", "path": "THIRD_PARTY_NOTICES.md" },
         { "type": "generic", "path": "docs/CLAIMS.md" },
         { "type": "generic", "path": "docs/KNOWN_LIMITATIONS.md" },

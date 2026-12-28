@@ -13,7 +13,7 @@ Include what an investigation needs: the affected part (the Scenario panel, the 
 
 ## Supported versions
 
-Security fixes go into the latest release only, currently version 0.1.0. <!-- x-release-please-version -->
+Security fixes go into the latest release only: see the [releases page](https://github.com/scenario-labs/after-effects-plugin/releases).
 
 ## Scope
 
