@@ -457,7 +457,7 @@ What may remain after an uninstall with every question answered yes: the `Scenar
 
 **Versions.** SemVer from 0.1.0; bridge, kit, server and panel share one version; the mailbox has an integer protocol version. A server newer than the running bridge answers `VersionMismatch` ("restart After Effects").
 
-**Licence and distribution.** MIT licence ([LICENSE](../../LICENSE)). The source is public; no release has been published. Submission to Adobe's marketplace and a certificate from a certificate authority are the maintainers' decisions.
+**Licence and distribution.** MIT licence ([LICENSE](../../LICENSE)). The source is public; releases are published on GitHub. Submission to Adobe's marketplace and a certificate from a certificate authority are the maintainers' decisions.
 
 ## 10. Tests, labels, reviews
 

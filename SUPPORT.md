@@ -7,7 +7,7 @@ Scenario for After Effects is an open-source After Effects plugin (a docked pane
 - Start with the [User Guide](docs/USER_GUIDE.md), including [When something goes wrong](docs/USER_GUIDE.md#when-something-goes-wrong) and [If the panel does not appear](docs/USER_GUIDE.md#if-the-panel-does-not-appear), and [Known limitations](docs/KNOWN_LIMITATIONS.md) for what this build does not do yet.
 - For agents (Claude Code, Codex, Cursor, Claude Desktop), see [Working with an AI agent](docs/USER_GUIDE.md#working-with-an-ai-agent) and the [tool reference](docs/MCP.md).
 - For models, Creative Units and account settings, see the [Scenario Knowledge Base](https://help.scenario.com).
-- For changes between builds, read the [changelog](CHANGELOG.md). Nothing is released yet: every build is a development build.
+- For changes between versions, read the [changelog](CHANGELOG.md). Published versions are on the [releases page](https://github.com/scenario-labs/after-effects-plugin/releases).
 
 ## Bugs, change requests and questions
 

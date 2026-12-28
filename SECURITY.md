@@ -13,7 +13,7 @@ Include what an investigation needs: the affected part (the Scenario panel, the 
 
 ## Supported versions
 
-Nothing is released yet. Version 0.1.0 is a development build; fixes go into the next one. Once a release ships, security fixes go into the latest release only. <!-- x-release-please-version -->
+Security fixes go into the latest release only: see the [releases page](https://github.com/scenario-labs/after-effects-plugin/releases).
 
 ## Scope
 

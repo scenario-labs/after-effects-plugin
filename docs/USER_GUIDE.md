@@ -1,6 +1,6 @@
 # User Guide
 
-Scenario for After Effects 0.1.0, development build, by [Scenario](https://www.scenario.com). Not released. <!-- x-release-please-version -->
+Scenario for After Effects 0.1.0, by [Scenario](https://www.scenario.com). <!-- x-release-please-version -->
 
 Scenario for After Effects brings Scenario's generated images, video, audio and 3D models into the After Effects project you have open. You generate from a panel docked in After Effects: select a layer, type a prompt, see the price, click, and the result lands on that layer as one Edit > Undo step. An AI agent (Claude Code, Codex, Cursor or Claude Desktop) can also work in your project through a local server installed with the plugin: it generates with Scenario MCP and then lands, fits, lights, checks and tags the result in your comp. <!-- C3, C4, C6, C7, C8 -->
 
