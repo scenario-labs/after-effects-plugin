@@ -3,7 +3,7 @@
 
 Scenario inside Adobe After Effects 27.0: a docked panel that generates on the selected layer with the price shown before you pay, and tools that let an AI agent land, fit, light, check and tag generated media in the project you have open.
 
-This build was tested outside After Effects only. Nothing in it has run inside After Effects yet. `docs/KNOWN_LIMITATIONS.md` lists what that leaves open.
+The plugin has been run inside After Effects 27.0 on macOS, on Apple silicon: the install, the panel, the sign-in, paid images and the agent tools. A paid video, a change made by a real AI client and Windows have not been run. `docs/KNOWN_LIMITATIONS.md` lists what is open.
 
 ## Before you install
 
