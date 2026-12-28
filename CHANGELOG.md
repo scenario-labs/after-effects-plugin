@@ -2,6 +2,48 @@
 
 All notable changes to Scenario for After Effects are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.0](https://github.com/scenario-labs/after-effects-plugin/compare/after-effects-plugin-v0.1.0...after-effects-plugin-v0.2.0) (2026-12-28)
+
+
+### Features
+
+* **panel:** sign in with Scenario in the browser ([#27](https://github.com/scenario-labs/after-effects-plugin/issues/27)) ([3982127](https://github.com/scenario-labs/after-effects-plugin/commit/39821276b2109410c4ec5d282ec6d611f2d11ebf))
+* **repo:** add the scenario-after-effects skill and its check ([#35](https://github.com/scenario-labs/after-effects-plugin/issues/35)) ([f5179a1](https://github.com/scenario-labs/after-effects-plugin/commit/f5179a1c7f66a1662101bac6d78bca27adede1d2))
+* **server:** meet the shared MCP standard and check it in CI ([#36](https://github.com/scenario-labs/after-effects-plugin/issues/36)) ([996e69c](https://github.com/scenario-labs/after-effects-plugin/commit/996e69c71a624b45faf534c6ec1823432f34adac))
+
+
+### Bug Fixes
+
+* **ci:** keep the firewall header on www.scenario.com when a link redirects ([#41](https://github.com/scenario-labs/after-effects-plugin/issues/41)) ([f6e149a](https://github.com/scenario-labs/after-effects-plugin/commit/f6e149a30cb7c2c7898ef7741628bd0a068f2a32))
+* **deps:** bump mcp to 2.3.0 and port the server to its handlers ([#24](https://github.com/scenario-labs/after-effects-plugin/issues/24)) ([66fa705](https://github.com/scenario-labs/after-effects-plugin/commit/66fa7050cb611c2a17b0a87a420f2a7415117044))
+* **deps:** bump the runtime group across 1 directory with 2 updates ([#39](https://github.com/scenario-labs/after-effects-plugin/issues/39)) ([807088b](https://github.com/scenario-labs/after-effects-plugin/commit/807088b086069d5eccee7ebcad0d2dcf7c428ef9))
+* **site:** fetch the release zip by the name GitHub stores it under ([#28](https://github.com/scenario-labs/after-effects-plugin/issues/28)) ([85e4527](https://github.com/scenario-labs/after-effects-plugin/commit/85e4527554714c97b7dca218e6eb5b06385e218e))
+
+
+### Documentation
+
+* **deps:** name mcp 2.4.0 and imageio-ffmpeg 0.8.2 in the third-party notices ([#42](https://github.com/scenario-labs/after-effects-plugin/issues/42)) ([0d06bef](https://github.com/scenario-labs/after-effects-plugin/commit/0d06bef1ff59141b430488c743f089bd3887c1d6))
+* **repo:** say what a lost server costs a running capture ([#44](https://github.com/scenario-labs/after-effects-plugin/issues/44)) ([af2370e](https://github.com/scenario-labs/after-effects-plugin/commit/af2370eaeb3ee9d233ad54484e718d84efd5e8d8))
+* **repo:** stop saying that nothing is released ([#45](https://github.com/scenario-labs/after-effects-plugin/issues/45)) ([cddbaf4](https://github.com/scenario-labs/after-effects-plugin/commit/cddbaf43bee43562c3c890ac71db6d559ef4c088))
+
+
+### Miscellaneous Chores
+
+* **deps:** bump es-toolkit from 1.52.0 to 1.54.0 in /tools/commitlint ([#38](https://github.com/scenario-labs/after-effects-plugin/issues/38)) ([f105303](https://github.com/scenario-labs/after-effects-plugin/commit/f1053032e9e3dc4c30b919143484645aa7c5db81))
+* **deps:** bump the commitlint group across 1 directory with 2 updates ([#32](https://github.com/scenario-labs/after-effects-plugin/issues/32)) ([2132e55](https://github.com/scenario-labs/after-effects-plugin/commit/2132e55d41fe1bbf1d60054ac5f7a8b1d13242cf))
+* **repo:** ignore the .orca folder Orca keeps its workspaces in ([#30](https://github.com/scenario-labs/after-effects-plugin/issues/30)) ([5873973](https://github.com/scenario-labs/after-effects-plugin/commit/587397395703605c8be832b7f0314828d6a8d537))
+
+
+### Continuous Integration
+
+* **deps:** bump the actions group across 1 directory with 5 updates ([#40](https://github.com/scenario-labs/after-effects-plugin/issues/40)) ([2999a2e](https://github.com/scenario-labs/after-effects-plugin/commit/2999a2ebcb6f3ca2256dda58f0a1a6a50591d451))
+* **release:** let release-please set the version in every file that holds it ([#31](https://github.com/scenario-labs/after-effects-plugin/issues/31)) ([e0539fa](https://github.com/scenario-labs/after-effects-plugin/commit/e0539fa2289f13d0bfb47ce076abfb6b9a31a93b))
+
+
+### Tests
+
+* **server:** stop two round 3 tests racing a slow machine ([#43](https://github.com/scenario-labs/after-effects-plugin/issues/43)) ([02893d7](https://github.com/scenario-labs/after-effects-plugin/commit/02893d7d5c962456865834aaea2a7d31723a76f3))
+
 ## 0.1.0 (2026-11-30)
 
 
