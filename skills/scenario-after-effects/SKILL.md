@@ -164,6 +164,11 @@ A failed call carries `outcome`, `changed`, `started` and, once the call had beg
 
 - After `JobInterrupted`, read `scenario_status` and `read_tags` first, and compare with what the
   project held before the call.
+- After `CallInterrupted`, only a changing job can still give a `late_result`. A capture that was
+  running (`export_frames`, `check_integration`, `add_environment_light` with a plate) gives none:
+  the record says `not_started`, yet the capture may have left layers hidden or shown. Before
+  calling again, ask the person to check layer visibility and Edit > Undo for
+  `Scenario agent: Capture`. Unattended, report and stop.
 - No `late_result` within a few minutes: ask the person to look at After Effects, where a dialog may
   be open, and at Edit > Undo for `Scenario agent: <action>`. Unattended, report and stop.
 
