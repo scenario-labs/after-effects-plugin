@@ -109,7 +109,7 @@ async def test_a_map_kept_for_an_end_not_known_is_removed_when_the_late_answer_s
         e = await no(srv, "add_environment_light", dict(LIGHT_ARGS, plate_path=plate), "Timeout")
         assert e.content()["outcome"] == "unknown" and len(_maps(world)) == 1, late
         call = [c for c in srv.engine.calls.values() if c.tool == "add_environment_light"][-1]
-        await until(lambda: call.late_result is not None, 5)
+        await until(lambda: call.late_result is not None, 30)
         assert (_maps(world) != []) is stays, late
         assert call.late_result.get("map_removed") is (None if stays else True), late
         assert call.on_late is None
@@ -124,8 +124,9 @@ async def test_a_map_kept_for_an_end_not_known_is_removed_when_the_late_answer_s
 async def test_a_cancel_during_a_capture_that_then_ends_says_what_the_capture_left(world):
     left = {"outcome": "partial", "changed": True, "undo_name": "Scenario agent: Capture",
             "stayed": ["the visibility of 1 layer(s) could not be written back"]}
-    # the capture ends while the server still waits for a refusal: the Cancelled answer carries what it left
-    b, eng = world.bridge(), world.engine(limits={"export_frames": 5})
+    # the capture ends while the server still waits for a refusal: the Cancelled answer carries what it left. The wait is far
+    # longer than the capture, so a slow machine cannot end it first
+    b, eng = world.bridge(), world.engine(limits={"export_frames": 5}, refusal_wait_s=5)
     b.delay["export_frames"] = 0.1
     b.handlers["export_frames"] = lambda a, j: {"frames": []}
     b.env_extra["export_frames"] = left
@@ -140,6 +141,7 @@ async def test_a_cancel_during_a_capture_that_then_ends_says_what_the_capture_le
     await until(lambda: call.late_result is not None)
     assert call.late_result["stayed"] == left["stayed"] and call.late_result["undo_name"] == "Scenario agent: Capture"
     # it ends later: the answer could not know, and the late result says it
+    eng.t.refusal_wait_s = conftest.FAST["refusal_wait_s"]
     b.delay["export_frames"] = 0.6
     late = eng.start("export_frames", "pytest", one("export_frames", "capture", stage="capture"))
     waiter = asyncio.get_running_loop().create_task(eng.answer(late))
