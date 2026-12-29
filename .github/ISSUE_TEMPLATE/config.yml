@@ -6,3 +6,12 @@ contact_links:
   - name: Scenario Knowledge Base
     url: https://help.scenario.com
     about: How the platform, models and credits work.
+  - name: Scenario documentation
+    url: https://docs.scenario.com
+    about: The Scenario documentation.
+  - name: User guide
+    url: https://github.com/scenario-labs/after-effects-plugin/blob/main/docs/USER_GUIDE.md
+    about: How to install and use the plugin, and what to do when something goes wrong.
+  - name: Support
+    url: https://github.com/scenario-labs/after-effects-plugin/blob/main/SUPPORT.md
+    about: Where to look and whom to ask.
