@@ -48,6 +48,15 @@ body:
       description: The verbatim error text. Paste text, not a screenshot, so it is searchable.
     validations:
       required: true
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often it happens
+      options:
+        - Every time
+        - Sometimes
+        - Once
+        - Not sure
   - type: input
     id: after_effects_version
     attributes:
