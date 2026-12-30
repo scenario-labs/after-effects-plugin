@@ -33,8 +33,10 @@ async function waitFor(url, version, waitMs, intervalMs) {
   const end = Date.now() + waitMs;
   for (;;) {
     const answer = await read(url);
-    if (answer.version === version || Date.now() + intervalMs >= end) return answer;
-    await new Promise((resolve) => setTimeout(resolve, intervalMs));
+    const left = end - Date.now();
+    if (answer.version === version || left <= 0) return answer;
+    // The last read comes when the wait ends, not an interval before.
+    await new Promise((resolve) => setTimeout(resolve, Math.min(intervalMs, left)));
   }
 }
 

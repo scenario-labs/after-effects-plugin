@@ -58,6 +58,12 @@ test("the check fails when Pages keeps the version before, and says how to publi
   assert.match(stdout, /gh workflow run pages\.yml --ref main/);
 });
 
+test("the check reads once more when the wait ends, however long the interval", async (t) => {
+  const { url, paths } = await pages(t, served("0.2.0"), served("0.2.1"));
+  assert.equal((await run(url, "0.2.1", "0.5", "30")).code, 0);
+  assert.equal(paths.length, 2);
+});
+
 test("the check retries an answer it cannot read, and names it when it stays", async (t) => {
   const recovers = await pages(t, { status: 503, body: "" }, { status: 200, body: "<html>" }, served("0.2.1"));
   assert.equal((await run(recovers.url, "0.2.1", "20", "0.01")).code, 0);
