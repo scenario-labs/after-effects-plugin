@@ -2,6 +2,28 @@
 
 All notable changes to Scenario for After Effects are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.1](https://github.com/scenario-labs/after-effects-plugin/compare/after-effects-plugin-v0.2.0...after-effects-plugin-v0.2.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** update the server's runtime packages ([#50](https://github.com/scenario-labs/after-effects-plugin/issues/50)) ([0c148c8](https://github.com/scenario-labs/after-effects-plugin/commit/0c148c8289b72c2a56da35a9e51a2429720af23b))
+
+
+### Documentation
+
+* **docs:** say what the published 0.2.0 showed in After Effects ([#46](https://github.com/scenario-labs/after-effects-plugin/issues/46)) ([9081144](https://github.com/scenario-labs/after-effects-plugin/commit/9081144f9576e4ab8bae2416a57b3a372ee33bbc))
+
+
+### Miscellaneous Chores
+
+* align the standard files with the public repositories list ([#48](https://github.com/scenario-labs/after-effects-plugin/issues/48)) ([7f37720](https://github.com/scenario-labs/after-effects-plugin/commit/7f377206161bb0d2cd32cc3e4b31e7f4ea89b824))
+
+
+### Continuous Integration
+
+* **deps:** leave package updates to the weekly job ([#49](https://github.com/scenario-labs/after-effects-plugin/issues/49)) ([00aadb3](https://github.com/scenario-labs/after-effects-plugin/commit/00aadb316c3cdfa2b8c4255ecadb0a6e60e3f5cb))
+
 ## [0.2.0](https://github.com/scenario-labs/after-effects-plugin/compare/after-effects-plugin-v0.1.0...after-effects-plugin-v0.2.0) (2026-12-28)
 
 
