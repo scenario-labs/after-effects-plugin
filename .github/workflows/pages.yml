@@ -76,8 +76,11 @@ jobs:
       attestations: read
     # The attempt that built the artifact: deploy refuses an artifact built in
     # an earlier attempt of the run (see deploy).
+    # The release it built, for check: empty before the first release.
     outputs:
       attempt: ${{ steps.attempt.outputs.attempt }}
+      tag: ${{ steps.release.outputs.tag }}
+      version: ${{ steps.release.outputs.version }}
     steps:
       - id: attempt
         run: echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
@@ -221,6 +224,8 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     steps:
       # A full rerun builds again from main and the newest release, so it
       # publishes what is current. Rerunning only this job would deploy the
@@ -236,3 +241,30 @@ jobs:
           fi
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # A deploy that reports success is not proof: for 0.2.1 it passed and Pages
+  # still served 0.2.0 (tools/release/check-live.js). Its own job, so that no
+  # code of the repository runs with the permission to publish. It waits up to
+  # five minutes, and the next run waits for it (concurrency above), so no other
+  # publish changes the site under it. When it fails, start the workflow again
+  # by hand. Before the first release there is no version to look for.
+  check:
+    needs: [build, deploy]
+    if: needs.build.outputs.tag != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Pages serves the version this run built
+        env:
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: node tools/release/check-live.js "$PAGE_URL" "$VERSION"
