@@ -1,5 +1,5 @@
 <!-- x-release-please-start-version -->
-# Scenario for After Effects 0.2.1
+# Scenario for After Effects 0.2.2
 
 Scenario inside Adobe After Effects 27.0: a docked panel that generates on the selected layer with the price shown before you pay, and tools that let an AI agent land, fit, light, check and tag generated media in the project you have open.
 
@@ -11,7 +11,7 @@ The plugin has been run inside After Effects 27.0 on macOS, on Apple silicon: th
 - Check the download. In Terminal, in the folder that holds the zip:
 
   ```sh
-  shasum -a 256 "Scenario for After Effects 0.2.1.zip"
+  shasum -a 256 "Scenario for After Effects 0.2.2.zip"
   ```
 
   Compare the result with the value published beside the download link. If they differ, do not run anything from the download.
@@ -22,7 +22,7 @@ The plugin has been run inside After Effects 27.0 on macOS, on Apple silicon: th
 Unzip, then in Terminal, in the folder that holds the unzipped folder:
 
 ```sh
-bash "Scenario for After Effects 0.2.1/Install Scenario for After Effects.command"
+bash "Scenario for After Effects 0.2.2/Install Scenario for After Effects.command"
 ```
 <!-- x-release-please-end -->
 

@@ -2,6 +2,13 @@
 
 All notable changes to Scenario for After Effects are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.2](https://github.com/scenario-labs/after-effects-plugin/compare/after-effects-plugin-v0.2.1...after-effects-plugin-v0.2.2) (2026-12-30)
+
+
+### Continuous Integration
+
+* **site:** fail the publish when the site does not serve the release's version ([#51](https://github.com/scenario-labs/after-effects-plugin/issues/51)) ([ff7820c](https://github.com/scenario-labs/after-effects-plugin/commit/ff7820cb3d2358909acec70082eee40a9d49a2f1))
+
 ## [0.2.1](https://github.com/scenario-labs/after-effects-plugin/compare/after-effects-plugin-v0.2.0...after-effects-plugin-v0.2.1) (2026-12-30)
 
 
